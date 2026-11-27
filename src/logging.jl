@@ -111,10 +111,13 @@ function _format_entry(entry::LogEntry)
     # `entry.html` is already ANSI-converted; wrap it in a row that
     # carries the cell-id badge for attribution. We use raw HTML
     # interpolation here because `entry.html` is trusted output from
-    # our own ANSI-to-HTML pipeline.
+    # our own ANSI-to-HTML pipeline. `HTML` rather than
+    # `Bonito.DontEscape`: the entries are re-rendered through a live
+    # session, which serializes them with MsgPack, and Bonito 5.3 has
+    # a MsgPack mapping for `HTML{String}` only.
     return DOM.div(
         DOM.span(label; class = "console-cell-id"),
-        Bonito.DontEscape(entry.html);
+        HTML(entry.html);
         class = "console-entry",
     )
 end
