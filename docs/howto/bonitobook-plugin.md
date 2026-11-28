@@ -198,6 +198,6 @@ The Book constructor arguments (`folder`, `replace_style`, `all_blocks_as_cell`)
 For module-based plugins, pass the module directly:
 
 ```julia
-create_book("my-plugin.md"; plugin=BonitoBook.LLMChatBooks, theme="dark")
-book("my-plugin.md"; plugin=BonitoBook.LLMChatBooks, theme="dark")
+create_book("my-talk.md"; plugin=BonitoBook.SlideshowBooks, branding_text="My Talk")
+book("my-talk.md"; plugin=BonitoBook.SlideshowBooks, branding_text="My Talk")
 ```

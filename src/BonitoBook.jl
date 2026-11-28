@@ -90,7 +90,6 @@ include("export.jl")
 include("import.jl")
 include("completions.jl")
 include("interact.jl")
-include("mcp_julia_server.jl")
 include("plugin_templates.jl")
 
 """
@@ -105,7 +104,7 @@ end
 # Include plugins as submodules
 include("../plugins/Slideshow/book.jl")
 
-export Book, MCPJuliaServer, Collapsible, Components, LoggingWidget, export_zip, import_zip, InteractiveError
+export Book, Collapsible, Components, LoggingWidget, export_zip, import_zip, InteractiveError
 export InlineBook, current_book
 export LanguageEval, JuliaEval, eval_code, get_language_evaluators
 export ALL_LANGUAGES

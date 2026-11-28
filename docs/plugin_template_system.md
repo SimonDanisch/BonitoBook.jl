@@ -45,9 +45,9 @@ Output:
 Available Plugins:
 ══════════════════════════════════════════════════════════════════════
 
-📦 LLMChat
-   Module: LLMChatBooks
-   Interactive LLM chat notebook with streaming responses, tool use, and file editing
+📦 Slideshow
+   Module: SlideshowBooks
+   Presentation-style plugin for BonitoBook with:
    ✓ Has template folder
 
 ══════════════════════════════════════════════════════════════════════
@@ -57,11 +57,11 @@ Available Plugins:
 
 ```julia
 # Get info about a specific plugin
-plugin = get_plugin_info("LLMChat")
+plugin = get_plugin_info("Slideshow")
 
 # Access plugin metadata
-println(plugin.name)           # "LLMChat"
-println(plugin.module_name)    # "LLMChatBooks"
+println(plugin.name)           # "Slideshow"
+println(plugin.module_name)    # "SlideshowBooks"
 println(plugin.description)    # Plugin description
 println(plugin.template_path)  # Path to template folder
 ```
@@ -82,15 +82,15 @@ end
 ### Basic usage
 
 ```julia
-# Create a book using the LLMChat plugin template
-folder = create_book_from_plugin("mybook.md", "LLMChat")
+# Create a book using the Slideshow plugin template
+folder = create_book_from_plugin("mybook.md", "Slideshow")
 ```
 
 This will:
 1. Create the `.mybook-bbook/` folder structure
 2. Create a `book.jl` that loads the plugin
 3. Copy all template files from the plugin's `bbook/` folder
-4. Set up the basic directory structure (`data/`, `ai/`, etc.)
+4. Set up the basic directory structure (`data/`, etc.)
 
 ### Advanced options
 
@@ -98,13 +98,12 @@ This will:
 # Create book with all options
 folder = create_book_from_plugin(
     "mybook.md",
-    "LLMChat",
+    "Slideshow",
     copy_template = true,      # Copy template files (default: true)
     copy_data = true,          # Copy data folder (default: false)
     template_vars = Dict(      # Template variable substitution
-        "BOOK_TITLE" => "My Custom Chat",
-        "AUTHOR" => "John Doe",
-        "DEFAULT_MODEL" => "claude-3-sonnet"
+        "BOOK_TITLE" => "My Talk",
+        "AUTHOR" => "John Doe"
     )
 )
 ```
@@ -121,7 +120,7 @@ author = "{{AUTHOR}}"
 
 **After instantiation:**
 ```toml
-title = "My Custom Chat"
+title = "My Talk"
 author = "John Doe"
 ```
 
@@ -314,16 +313,16 @@ Apply template variable substitution to files.
 
 ## Examples
 
-### Example 1: Create LLM Chat book
+### Example 1: Create a slideshow
 
 ```julia
 using BonitoBook
 
 # Create with defaults
-folder = create_book_from_plugin("chat.md", "LLMChat")
+folder = create_book_from_plugin("talk.md", "Slideshow")
 
 # Open in browser
-book = Book("chat.md")
+book = Book("talk.md")
 display(book)
 ```
 
@@ -331,12 +330,12 @@ display(book)
 
 ```julia
 folder = create_book_from_plugin(
-    "research_chat.md",
-    "LLMChat",
+    "research_talk.md",
+    "Slideshow",
     copy_template = true,
     copy_data = false,
     template_vars = Dict(
-        "BOOK_TITLE" => "Research Assistant",
+        "BOOK_TITLE" => "Research Talk",
         "AUTHOR" => "Dr. Smith"
     )
 )
@@ -358,7 +357,7 @@ initialize_plugin_template("mybook.md")
 list_plugins()
 
 # Get detailed info
-plugin = get_plugin_info("LLMChat")
+plugin = get_plugin_info("Slideshow")
 println("Template path: $(plugin.template_path)")
 println("Description: $(plugin.description)")
 
@@ -371,5 +370,4 @@ end
 ## See Also
 
 - [How to Create Custom Styling](howto/customize-styling.md)
-- [LLMChat Plugin Documentation](../plugins/LLMChat/README.md)
-- [Book Structure Guide](book-structure.md)
+- [Slideshow Plugin Documentation](../plugins/Slideshow/README.md)

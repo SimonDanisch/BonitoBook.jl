@@ -30,7 +30,6 @@ mutable struct Book <: AbstractBook
     cells::Vector{CellEditor}
     runner::Any
     progress::Observable{Tuple{Bool,Float64}}
-    mcp_server::Any
     session::Union{Session,Nothing}
     widgets::Dict{String,Any}
     global_logging_widget::Any
@@ -252,7 +251,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
         end
     end
     book = Book(
-        markdown_file, folder, editors, runner, progress, nothing, nothing, Dict{String,Any}(),
+        markdown_file, folder, editors, runner, progress, nothing, Dict{String,Any}(),
         global_logging_widget, style_eval, spinner, current_cell, theme_preference, monaco_theme,
         cell_id_counter, Ref(UInt64(0)), nothing, logging_mode, console_log,
     )
@@ -1112,7 +1111,6 @@ end
 function Bonito.jsrender(session::Session, book::Book)
     book.session = session
     session.metadata[:current_book] = book
-    add_julia_mpc_route!(book)
 
     file_editor = TabbedFileEditor()
     book.widgets["file_editor"] = file_editor
