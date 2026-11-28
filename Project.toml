@@ -40,7 +40,7 @@ BonitoBookPythonCallExt = ["PythonCall", "CondaPkg"]
 [compat]
 ANSIColoredPrinters = "0.0.1"
 Base64 = "1"
-Bonito = "4.2, 5"
+Bonito = "5"
 BonitoWidgets = "0.1.4"
 CommonMark = "1"
 CondaPkg = "0.2"
@@ -60,7 +60,7 @@ TOML = "1"
 Typst_jll = "0.14"
 UUIDs = "1"
 ZipFile = "0.9, 0.10"
-julia = "1.10"
+julia = "1.11"
 p7zip_jll = "17"
 
 [extras]
