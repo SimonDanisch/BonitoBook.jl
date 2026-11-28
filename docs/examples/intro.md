@@ -1,7 +1,7 @@
 ````markdown (editor=false, logging=false, output=true, id=1)
 # Getting Started
 
-BonitoBook is a Julia-native interactive notebook system built on [Bonito.jl](https://simondanisch.github.io/Bonito.jl/stable/) that seamlessly combines multi-language execution, AI integration, and modern web-based editing in one powerful platform.
+BonitoBook is a Julia-native interactive notebook system built on [Bonito.jl](https://simondanisch.github.io/Bonito.jl/stable/) that seamlessly combines multi-language execution and modern web-based editing in one powerful platform.
 
 # Installation
 
@@ -115,11 +115,6 @@ The hidden folder structure looks like this:
 mybook.md                # Main content file
 .mybook-bbook/           # Hidden folder structure (or .bbook/ for shared)
 ├── style.jl             # Custom styling (lazy-loaded from template)
-├── ai/                  # AI configs (lazy-loaded from template)
-│   ├── claude-config.toml
-│   ├── claude-system-prompt.md
-│   ├── promptingtools-config.toml
-│   └── promptingtools-system-prompt.md
 ├── data/                # Store data files here
 │   └── data.csv
 ├── meta.toml            # Version tracking (auto-created)
@@ -165,10 +160,6 @@ MyJuliaProject/
 ```
 
 The zip export feature packages everything into a reproducible, shareable archive including the project environment and all associated data, which can be directly loaded by using `book("path/to/zipfile")`.
-
-## AI Integration
-
-The current implementation is based on a generic chat, which can use different chat agents to talk with. Those agents are currently installed as Package extensions on [ClaudeCodeSDK](https://github.com/AtelierArith/ClaudeCodeSDK.jl/) and on [PromptingTools](https://github.com/svilupp/PromptingTools.jl). Install those and use them, to activate them. By default, if both are loaded, Claude Code is preferred, since the integration is better and the agentic features are just more mature.
 
 ````
 ````markdown (editor=false, logging=false, output=true, id=2)
@@ -182,11 +173,6 @@ The hidden folder structure looks like this:
 mybook.md                # Main content file
 .mybook-bbook/           # Hidden folder structure (or .bbook/ for shared)
 ├── style.jl             # Custom styling (lazy-loaded from template)
-├── ai/                  # AI configs (lazy-loaded from template)
-│   ├── claude-config.toml
-│   ├── claude-system-prompt.md
-│   ├── promptingtools-config.toml
-│   └── promptingtools-system-prompt.md
 ├── data/                # Store data files here
 │   └── data.csv
 ├── meta.toml            # Version tracking (auto-created)
@@ -232,10 +218,6 @@ MyJuliaProject/
 ```
 
 The zip export feature packages everything into a reproducible, shareable archive including the project environment and all associated data, which can be directly loaded by using `book("path/to/zipfile")`.
-
-## AI Integration
-
-The current implementation is based on a generic chat, which can use different chat agents to talk with. Those agents are currently installed as Package extensions on [ClaudeCodeSDK](https://github.com/AtelierArith/ClaudeCodeSDK.jl/) and on [PromptingTools](https://github.com/svilupp/PromptingTools.jl). Install those and use them, to activate them. By default, if both are loaded, Claude Code is preferred, since the integration is better and the agentic features are just more mature.
 
 ````
 ```markdown (editor=false, logging=false, output=true, id=4)
@@ -414,9 +396,9 @@ ax.plot([1, 2, 3, 4], [1, 4, 2, 3])
 fig # Automatically displays in notebook
 ```
 ````markdown (editor=false, logging=false, output=true, id=11)
-## Sidebar system
+## Files and console
 
-Features collapsible sidebars for tools, file browser, chat, and custom widgets with configurable positioning and behavior.
+The book's style and other files open in tabs in a panel beside the cells, and the log console in a panel below them.
 
 ## @edit and Revise.jl support
 

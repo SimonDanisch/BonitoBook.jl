@@ -243,7 +243,6 @@ function initialize_file_for_editing(bbook_folder::String, relative_path::String
         mkpath(bbook_folder)
         # Create basic structure
         mkpath(joinpath(bbook_folder, "data"))
-        mkpath(joinpath(bbook_folder, "ai"))
         # Create meta.toml
         template_meta = joinpath(get_template_path(), "meta.toml")
         meta_path = joinpath(bbook_folder, "meta.toml")
@@ -317,7 +316,6 @@ function create_book_structure(bookfile::String; replace_style=false)
         mkpath(folder)
         mkpath(joinpath(folder, "data"))
         mkpath(joinpath(folder, ".versions"))  # For version backups
-        mkpath(joinpath(folder, "ai"))
 
         # Create meta.toml
         template_meta = joinpath(get_template_path(), "meta.toml")

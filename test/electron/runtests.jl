@@ -16,7 +16,7 @@
 # whenever you touch:
 #   - cell lifecycle (insert / delete / move / cell_id assignment)
 #   - the AsyncRunner / eval pipeline
-#   - sidebar / layout CSS or breakpoint behaviour
+#   - layout CSS, breakpoint or touch behaviour, the toolbar, the file panel
 #   - any Monaco.js wiring that touches the BOOK registry
 
 # `BonitoBook` must be in Main scope — individual test files reference
@@ -42,6 +42,8 @@ const FILES = [
     "test_eval_race.jl",     # ~20s — 30 concurrent runs, source mutation, interrupts
     "test_export_menu.jl",   # ~90s — saving-menu buttons + WGLMakie PNG capture
     "test_logging.jl",       # ~40s — vanishing-cell regression + 4-mode picker
+    "test_file_editor.jl",   # ~30s — the files next to the cells, and the style editor
+    "test_mobile.jl",        # ~60s — a phone: scrolling, taps, the cell bar, outline, files
 ]
 
 # (file, label, pass, fail) — populated as each test runs.

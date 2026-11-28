@@ -6,12 +6,14 @@ function generate_style(book;
         editor_max_width = "95vw",
         max_height_large = "80vh",
         max_height_medium = "60vh",
-        border_radius_small = "0.1875rem",
-        border_radius_large = "0.3125rem",
+        border_radius_small = "0.375rem",
+        border_radius_large = "0.625rem",
         transition_fast = "0.1s ease-out",
         transition_slow = "0.2s ease-in",
-        text_font = "'Inter', 'Roboto', 'Arial', sans-serif",
-        mono_font = "SFMono-Regular, Consolas, Liberation Mono, Menlo, Courier, monospace",
+        text_font = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+        mono_font = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace",
+        page_padding = "1rem",
+        toolbar_height = "3rem",
         spacing_xxs = "0.125rem",
         spacing_xs = "0.25rem",
         spacing_sm = "0.5rem",
@@ -38,15 +40,16 @@ function generate_style(book;
         z_popup = "2000",
         z_popup_close = "2001",
         bg_primary_light = "#ffffff",
-        text_primary_light = "#24292e",
-        text_secondary_light = "#555555",
-        border_primary_light = "rgba(0, 0, 0, 0.1)",
-        border_secondary_light = "#ccc",
-        shadow_color_soft_light = "rgba(0, 0, 51, 0.2)",
+        bg_secondary_light = "#f6f8fa",
+        text_primary_light = "#1f2328",
+        text_secondary_light = "#59636e",
+        border_primary_light = "rgba(0, 0, 0, 0.12)",
+        border_secondary_light = "rgba(0, 0, 0, 0.22)",
+        shadow_color_soft_light = "rgba(0, 0, 0, 0.14)",
         shadow_color_button_light = "rgba(0, 0, 0, 0.2)",
         shadow_color_inset_light = "rgba(0, 0, 0, 0.2)",
         glow_color_light = "rgba(0, 150, 51, 0.8)",
-        hover_bg_light = "#ddd",
+        hover_bg_light = "rgba(0, 0, 0, 0.07)",
         menu_hover_bg_light = "rgba(0, 0, 0, 0.05)",
         accent_blue_light = "#0366d6",
         icon_color_light = "#666666",
@@ -57,17 +60,18 @@ function generate_style(book;
         scrollbar_thumb_light = "#c1c1c1",
         scrollbar_thumb_hover_light = "#a8a8a8",
         bg_primary_dark = "#1e1e1e",
-        text_primary_dark = "rgb(212, 212, 212)",
-        text_secondary_dark = "rgb(212, 212, 212)",
-        border_primary_dark = "rgba(255, 255, 255, 0.1)",
-        border_secondary_dark = "rgba(255, 255, 255, 0.1)",
-        shadow_color_soft_dark = "rgba(255, 255, 255, 0.2)",
+        bg_secondary_dark = "#27272a",
+        text_primary_dark = "rgb(220, 220, 224)",
+        text_secondary_dark = "rgb(155, 158, 168)",
+        border_primary_dark = "rgba(255, 255, 255, 0.12)",
+        border_secondary_dark = "rgba(255, 255, 255, 0.22)",
+        shadow_color_soft_dark = "rgba(0, 0, 0, 0.55)",
         shadow_color_button_dark = "rgba(255, 255, 255, 0.2)",
         shadow_color_inset_dark = "rgba(0, 0, 0, 0.5)",
         glow_color_dark = "rgba(10, 155, 55, 0.5)",
         hover_bg_dark = "rgba(255, 255, 255, 0.1)",
         menu_hover_bg_dark = "rgba(255, 255, 255, 0.05)",
-        accent_blue_dark = "#0366d6",
+        accent_blue_dark = "#4daafc",
         icon_color_dark = "#cccccc",
         icon_hover_color_dark = "#ffffff",
         icon_filter_dark = "invert(1)",
@@ -139,6 +143,8 @@ function generate_style(book;
                 "--transition-slow" => transition_slow,
                 "--text-font" => text_font,
                 "--mono-font" => mono_font,
+                "--page-padding" => page_padding,
+                "--toolbar-height" => toolbar_height,
                 # Common spacing
                 "--spacing-xxs" => spacing_xxs,
                 "--spacing-xs" => spacing_xs,
@@ -170,11 +176,12 @@ function generate_style(book;
                 "--z-popup" => z_popup,
                 "--z-popup-close" => z_popup_close,
                 # Reusable box-shadow patterns (use theme-specific color variables)
-                "--shadow-soft" => "0 0 var(--spacing-xs) 0 var(--shadow-color-soft)",
+                "--shadow-soft" => "0 4px 16px 0 var(--shadow-color-soft)",
                 "--shadow-button" => "0 1px var(--shadow-blur-sm) 0 var(--shadow-color-button)",
                 "--shadow-inset" => "inset 1px 1px var(--shadow-blur-sm) 0 var(--shadow-color-inset)",
                 "--shadow-focus" => "0 0 0 var(--spacing-xss) var(--shadow-color-soft)",
-                "--shadow-glow" => "0 0 var(--spacing-xs) 0 var(--accent-blue)",
+                "--shadow-glow" => "0 0 0 1px var(--accent-blue)",
+                "--accent-soft" => "color-mix(in srgb, var(--accent-blue) 28%, transparent)",
                 "--shadow-glow-animation" => "0 0 var(--shadow-blur-md) 0 var(--glow-color)",
             )
         ),
@@ -202,11 +209,29 @@ function generate_style(book;
                 "margin" => "0",
                 "-webkit-font-smoothing" => "antialiased",
                 "-moz-osx-font-smoothing" => "grayscale",
-                "font-family" => "var(--text-font)"
+                "font-family" => "var(--text-font)",
+                # the cells scroll, not the page: nothing to pull down or bounce
+                "overscroll-behavior" => "none"
+            ),
+            # The widgets of BonitoWidgets (menus, the tabs of the file editor)
+            # take the colors of the book, whichever theme it has.
+            CSS(
+                ":root:root",
+                "--bw-bg" => "var(--bg-secondary)",
+                "--bw-bg-panel" => "var(--bg-primary)",
+                "--bw-bg-bar" => "var(--bg-secondary)",
+                "--bw-bg-hover" => "var(--hover-bg)",
+                "--bw-bg-subtle" => "var(--hover-bg)",
+                "--bw-text" => "var(--text-primary)",
+                "--bw-text-muted" => "var(--text-secondary)",
+                "--bw-accent" => "var(--accent-blue)",
+                "--bw-border" => "var(--border-primary)",
+                "--bw-border-strong" => "var(--border-secondary)",
+                "--bw-font" => "var(--text-font)",
             ),
             CSS("pre",
                 "margin-block" => "var(--spacing-xs) 0px",
-                "font-family" => "'Consolas', 'Monaco', 'Courier New', monospace"
+                "font-family" => "var(--mono-font)"
             ),
             # Fix for Markdown list
             CSS("li p", "display" => "inline"),
@@ -227,6 +252,7 @@ function generate_style(book;
                 CSS(
                     ":root",
                     "--bg-primary" => bg_primary_light,
+                    "--bg-secondary" => bg_secondary_light,
                     "--text-primary" => text_primary_light,
                     "--text-secondary" => text_secondary_light,
                     "--border-primary" => border_primary_light,
@@ -254,6 +280,7 @@ function generate_style(book;
                 CSS(
                     ":root",
                     "--bg-primary" => bg_primary_dark,
+                    "--bg-secondary" => bg_secondary_dark,
                     "--text-primary" => text_primary_dark,
                     "--text-secondary" => text_secondary_dark,
                     "--border-primary" => border_primary_dark,
@@ -303,7 +330,7 @@ function generate_style(book;
 
             # Hide non-essential elements, but keep the content path visible
             CSS(
-                ".book-main-menu, .cell-logging, .sidebar-main-container, .sidebar-tabs, .sidebar-content-container, .book-bottom-panel, .new-cell-menu, .hover-buttons",
+                ".book-menu-container, .cell-logging, .sidebar-main-container, .sidebar-tabs, .sidebar-content-container, .book-file-panel, .book-bottom-panel, .new-cell-menu, .hover-buttons",
                 "display" => "none !important"
             ),
             # Ensure main structure is visible and flows properly, eliminating empty space
@@ -329,42 +356,90 @@ function generate_style(book;
         print_export_styles
     )
 
-    # Mobile responsive styles
+    # Narrow screens and touch screens
     _mobile_styles = Styles(
         Styles(
-        # Tablet breakpoint (768px and below)
             CSS(
-                "@media (max-width: 768px)",
-                CSS(
-                    ":root",
-                    "--editor-width" => "95vw",
-                )
-            ),
-
-            # Mobile breakpoint (480px and below)
-            CSS(
-                "@media (max-width: 480px)",
-                CSS(
-                    ":root",
-                    "--border-radius-large" => "3px",
-                    "--border-radius-small" => "2px"
-                ),
-                # Mobile-specific layout adjustments
+                "@media (max-width: 640px)",
+                CSS(":root", "--page-padding" => "0.75rem"),
                 CSS(
                     ".markdown-body",
                     "overflow-wrap" => "break-word",
                     "word-break" => "break-word"
                 ),
+                # what the toolbar's menu holds instead
+                CSS(".wide-only", "display" => "none !important"),
+                # the files cover the cells instead of standing next to them
+                CSS(
+                    ".book-file-panel.open",
+                    "position" => "fixed",
+                    "inset" => "calc(var(--toolbar-height) + 1px) 0 0 0",
+                    "height" => "auto",
+                    "width" => "100vw",
+                    "max-width" => "none",
+                    "border-left" => "none",
+                    "z-index" => "var(--z-modal)"
+                ),
+                CSS(".book-file-panel-resize", "display" => "none"),
+                # the outline slides in as a drawer over a dimmed page
+                CSS(".book-outline.open", "background-color" => "rgba(0, 0, 0, 0.4)"),
+                CSS(
+                    ".book-outline-sheet",
+                    "top" => "0",
+                    "left" => "0",
+                    "bottom" => "0",
+                    "max-height" => "none",
+                    "width" => "min(20rem, 85vw)",
+                    "border-radius" => "0",
+                    "border-width" => "0 1px 0 0"
+                ),
+            ),
+            CSS("@media (min-width: 641px)", CSS(".narrow-only", "display" => "none !important")),
 
-                # Reposition new cell plus button to avoid cutoff
+            # A finger needs larger targets than a mouse pointer.
+            CSS(
+                "@media (pointer: coarse)",
+                CSS(".small-button", "min-width" => "2.5rem", "min-height" => "2.5rem"),
+                CSS(".hover-buttons .small-button", "min-width" => "2.25rem", "min-height" => "2.25rem"),
+                CSS(".new-cell-menu", "height" => "2rem"),
+                CSS(".book-outline-item", "padding-top" => "0.6rem", "padding-bottom" => "0.6rem"),
+                # A finger dragged up or down over a plot scrolls the page, also over
+                # a plot that handles touches itself (it sets `touch-action: none`
+                # inline). Tapped, such a plot takes every touch (`activate_plot`).
+                CSS(".cell-output canvas", "touch-action" => "pan-y !important"),
                 CSS(
-                    ".new-cell-plus",
-                    "left" => "-0.5rem",
+                    ".cell-output canvas.bb-active",
+                    "touch-action" => "none !important",
+                    "outline" => "2px solid var(--accent-blue)",
+                    "outline-offset" => "-2px"
                 ),
+            ),
+            # Nothing hovers on a touch screen: what a mouse reveals by hovering is
+            # shown for the selected cell, or always.
+            CSS(
+                "@media (hover: none)",
+                # The buttons of the selected cell are a bar at the bottom of the
+                # screen, where a thumb reaches and no cell is covered. It stays
+                # above the keyboard (`--keyboard-inset`, kept by Monaco.js).
                 CSS(
-                    ".new-cell-buttons",
-                    "left" => "-0.5rem",
+                    ".hover-buttons",
+                    "position" => "fixed",
+                    "top" => "auto",
+                    "right" => "auto",
+                    "left" => "50%",
+                    "bottom" => "calc(var(--keyboard-inset, 0px) + max(0.75rem, env(safe-area-inset-bottom)))",
+                    "transform" => "translateX(-50%)",
+                    "gap" => "0.25rem",
+                    "padding" => "0.25rem",
+                    "border-radius" => "0.9rem",
+                    "box-shadow" => "var(--shadow-soft)",
+                    "z-index" => "var(--z-menu)"
                 ),
+                CSS(".bb-cell.bb-selected .hover-buttons", "opacity" => "1", "pointer-events" => "auto"),
+                CSS(".new-cell-plus", "opacity" => "0.6"),
+                # cells are moved by dragging with a mouse
+                CSS(".drag-handle", "display" => "none"),
+                CSS(".tooltip-text", "display" => "none"),
             ),
         ),
         mobile_styles
@@ -389,8 +464,19 @@ function generate_style(book;
             ".monaco-editor-div",
             "padding" => "0",
             "margin" => "0",
-            "width" => "var(--editor-width)",
+            "width" => "100%",
         ),
+        # The code of a cell shows on the cell's own background.
+        CSS(
+            ".cell-editor .monaco-editor",
+            "--vscode-editor-background" => "transparent",
+            "--vscode-editorGutter-background" => "transparent",
+            "outline" => "none"
+        ),
+        # On a touch screen the editor of a cell takes touches only while the cell
+        # is edited (`setup_cell_editor` in Monaco.js): a finger dragged over the
+        # code scrolls the page.
+        CSS(".monaco-editor-div.bb-locked .monaco-editor", "pointer-events" => "none"),
         CSS(
             ".sidebar-widget-content .monaco-editor-div.hide-horizontal",
             "display" => "block !important"
@@ -442,17 +528,21 @@ function generate_style(book;
             "opacity" => "1",
             "transform" => "scaleY(1.2)"
         ),
+        CSS(".bb-cell", "outline" => "none"),
         CSS(
             ".cell-editor",
-            "width" => "fit-content",
+            "width" => "100%",
             "position" => "relative",
             "padding" => "var(--spacing-sm) 0px var(--spacing-sm) 0px",
             "border-radius" => "var(--border-radius-large)",
-            "box-shadow" => "var(--shadow-soft)"
+            "background-color" => "var(--bg-secondary)",
+            "border" => "1px solid transparent",
+            "transition" => "border-color var(--transition-fast), box-shadow var(--transition-fast)"
         ),
         # Cell editor focus highlight - target elements that have both classes
         CSS(
             ".cell-editor.focused",
+            "border-color" => "var(--accent-blue)",
             "box-shadow" => "var(--shadow-glow)",
         ),
 
@@ -460,7 +550,7 @@ function generate_style(book;
         CSS(
             ".cell-logging",
             "max-height" => "500px",
-            "max-width" => "var(--editor-width)",
+            "max-width" => "100%",
             "overflow-y" => "auto",
             "margin" => "0",
             "padding" => "0",
@@ -488,15 +578,36 @@ function generate_style(book;
             "word-wrap" => "break-word"
         ),
 
-        # Hover buttons
+        # The buttons of a cell: a small bar on its upper right edge, shown while
+        # the mouse is over the cell or the cell is edited. Hidden, it takes no
+        # clicks: a tap near the corner of a cell must not delete it.
         CSS(
             ".hover-buttons",
             "position" => "absolute",
-            "right" => "-10px",
-            "top" => "-23px",
+            "right" => "var(--spacing-sm)",
+            "top" => "-1.1rem",
             "z-index" => "var(--z-overlay)",
-            "opacity" => 0.0,
-            "pointer-events" => "auto",
+            "display" => "flex",
+            "gap" => "1px",
+            "padding" => "2px",
+            "background-color" => "var(--bg-primary)",
+            "border" => "1px solid var(--border-primary)",
+            "border-radius" => "var(--border-radius-small)",
+            "box-shadow" => "0 1px 4px 0 var(--shadow-color-soft)",
+            "opacity" => "0",
+            "pointer-events" => "none",
+            "transition" => "opacity var(--transition-fast)"
+        ),
+        CSS(
+            ".bb-cell.bb-hover .hover-buttons, .bb-cell:focus-within .hover-buttons",
+            "opacity" => "1",
+            "pointer-events" => "auto"
+        ),
+        CSS(
+            ".hover-buttons .small-button",
+            "min-width" => "1.6rem",
+            "min-height" => "1.6rem",
+            "padding" => "0.2rem"
         ),
 
         # Drag handle
@@ -548,20 +659,25 @@ function generate_style(book;
         ),
 
         # Cell output
+        # An output is as high as what it shows, so only the cells scroll up and
+        # down. What is wider than the cell scrolls sideways within it.
         CSS(
             ".cell-output",
-            "margin" => "var(--spacing-xs)",
-            "overflow-y" => "auto",
-            "overflow-x" => "visible",
-            "width" => "var(--editor-width)",
-            "-webkit-overflow-scrolling" => "touch",
-            "font-family" => "var(--mono-font)"
+            "margin" => "var(--spacing-sm) 0 0 0",
+            "padding" => "0 2px",
+            "width" => "100%",
+            "overflow-x" => "auto",
+            "font-family" => "var(--mono-font)",
+            "font-size" => "var(--font-size-base)"
         ),
-        # Remove max-height for markdown outputs and use clean font
+        CSS(".cell-output:empty", "margin" => "0"),
+        # A plot is drawn at its own size and scaled down to the cell, keeping its
+        # proportions (its size is an inline style, hence the `!important`).
+        CSS(".cell-output canvas", "max-width" => "100%", "height" => "auto !important"),
         CSS(
             ".cell-output-markdown.cell-output",
-            "max-height" => "none",
-            "overflow-y" => "visible",
+            "margin" => "0",
+            "overflow-x" => "visible",
             "font-family" => "var(--text-font)"
         ),
         # Visibility controls
@@ -601,7 +717,7 @@ function generate_style(book;
             "display" => "flex",
             "flex-direction" => "column",
             "gap" => "var(--spacing-xs)",
-            "min-width" => "320px",
+            "min-width" => "min(320px, 70vw)",
             "padding" => "var(--spacing-sm)"),
         CSS(".logmode-picker-title",
             "font-weight" => "600",
@@ -662,17 +778,17 @@ function generate_style(book;
             "display" => "block",
         ),
 
-        # Loading animation
+        # A running cell: its border pulses in the accent color
         CSS(
             ".loading-cell",
-            "box-shadow" => "var(--shadow-soft)",
-            "animation" => "shadow-pulse 1.5s ease-in-out infinite",
+            "border-color" => "var(--accent-blue)",
+            "animation" => "shadow-pulse 1.4s ease-in-out infinite",
         ),
         CSS(
             "@keyframes shadow-pulse",
-            CSS("0%", "box-shadow" => "var(--shadow-soft)"),
-            CSS("50%", "box-shadow" => "var(--shadow-glow-animation)"),
-            CSS("100%", "box-shadow" => "var(--shadow-soft)")
+            CSS("0%", "box-shadow" => "0 0 0 0 var(--accent-soft)"),
+            CSS("50%", "box-shadow" => "0 0 0 4px var(--accent-soft)"),
+            CSS("100%", "box-shadow" => "0 0 0 0 var(--accent-soft)")
         ),
 
         # Language icon - fixed size to prevent unexpected sizing issues
@@ -765,16 +881,16 @@ function generate_style(book;
     # Markdown and content styling
     _markdown_styles = Styles(
         Styles(
-        # Markdown styling
+        # Text cells: sized and spaced for reading
         CSS(
             ".markdown-body",
             "-ms-text-size-adjust" => "100%",
             "-webkit-text-size-adjust" => "100%",
             "text-size-adjust" => "100%",
             "color" => "var(--text-primary)",
-            "line-height" => "1.5",
+            "line-height" => "1.65",
             "font-family" => "var(--text-font)",
-            "font-size" => "16px",
+            "font-size" => "1rem",
             "word-wrap" => "break-word"
         ),
         CSS(
@@ -793,45 +909,78 @@ function generate_style(book;
         CSS(".markdown-body .anchor:focus", "outline" => "none"),
         CSS(
             ".markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6",
-            "margin-bottom" => "0", "margin-top" => "0"
+            "margin" => "1.1em 0 0.4em 0",
+            "font-weight" => "650",
+            "line-height" => "1.25",
+            "letter-spacing" => "-0.011em",
+            # where the outline scrolls a heading to: a little below the toolbar
+            "scroll-margin-top" => "var(--spacing-lg)"
         ),
-        CSS(".markdown-body h1", "font-size" => "32px", "font-weight" => "600"),
-        CSS(".markdown-body h2", "font-size" => "24px", "font-weight" => "600"),
-        CSS(".markdown-body h3", "font-size" => "20px", "font-weight" => "600"),
-        CSS(".markdown-body h4", "font-size" => "16px", "font-weight" => "600"),
-        CSS(".markdown-body h5", "font-size" => "14px", "font-weight" => "600"),
-        CSS(".markdown-body h6", "font-size" => "12px", "font-weight" => "600"),
+        CSS(".markdown-body h1", "font-size" => "2rem", "margin-top" => "0.6em"),
+        CSS(".markdown-body h2", "font-size" => "1.5rem"),
+        CSS(".markdown-body h3", "font-size" => "1.2rem"),
+        CSS(".markdown-body h4", "font-size" => "1rem"),
+        CSS(".markdown-body h5", "font-size" => "0.875rem"),
+        CSS(".markdown-body h6", "font-size" => "0.8125rem", "color" => "var(--text-secondary)"),
+        CSS(".markdown-body p", "margin" => "0.6em 0"),
+        CSS(".markdown-body ul, .markdown-body ol", "margin" => "0.6em 0", "padding-left" => "1.5em"),
+        CSS(".markdown-body li", "margin" => "0.2em 0"),
         CSS(".markdown-body a", "color" => "var(--accent-blue)", "text-decoration" => "none"),
         CSS(".markdown-body a:hover", "text-decoration" => "underline"),
-        CSS(".markdown-body strong", "font-weight" => "600"),
+        CSS(".markdown-body strong", "font-weight" => "650"),
         CSS(
             ".markdown-body hr",
             "background" => "transparent",
             "border" => "0",
-            "border-bottom" => "1px solid #dfe2e5",
+            "border-bottom" => "1px solid var(--border-primary)",
             "height" => "0",
-            "margin" => "var(--spacing-lg) 0",
+            "margin" => "var(--spacing-xl) 0",
             "overflow" => "hidden"
         ),
+        # a table wider than the cell scrolls sideways on its own
         CSS(
             ".markdown-body table",
+            "display" => "block",
+            "width" => "max-content",
+            "max-width" => "100%",
+            "overflow-x" => "auto",
             "border-collapse" => "collapse",
-            "border-spacing" => "0"
+            "border-spacing" => "0",
+            "margin" => "0.8em 0"
         ),
-        CSS(".markdown-body td, .markdown-body th", "padding" => "0"),
+        CSS(
+            ".markdown-body td, .markdown-body th",
+            "padding" => "0.35em 0.8em",
+            "border" => "1px solid var(--border-primary)"
+        ),
+        CSS(".markdown-body th", "background-color" => "var(--bg-secondary)", "font-weight" => "600"),
         CSS(
             ".markdown-body blockquote",
-            "border-left" => ".25em solid #dfe2e5",
-            "color" => "#6a737d",
+            "border-left" => ".25em solid var(--border-secondary)",
+            "color" => "var(--text-secondary)",
+            "margin" => "0.8em 0",
             "padding" => "0 1em"
         ),
         CSS(
             ".markdown-body code, .markdown-body pre",
-            "font-family" => "SFMono-Regular,Consolas,Liberation Mono,Menlo,Courier,monospace",
-            "font-size" => "12px"
+            "font-family" => "var(--mono-font)",
+            "font-size" => "0.875em"
         ),
-        CSS(".markdown-body pre", "margin-bottom" => "0", "margin-top" => "0"),
-        CSS(".markdown-body img", "border-style" => "none"),
+        CSS(
+            ".markdown-body :not(pre) > code",
+            "background-color" => "var(--bg-secondary)",
+            "border-radius" => "0.3em",
+            "padding" => "0.15em 0.35em"
+        ),
+        CSS(
+            ".markdown-body pre",
+            "background-color" => "var(--bg-secondary)",
+            "border-radius" => "var(--border-radius-large)",
+            "margin" => "0.8em 0",
+            "padding" => "var(--spacing-md) var(--spacing-lg)",
+            "overflow-x" => "auto"
+        ),
+        CSS(".markdown-body img", "border-style" => "none", "max-width" => "100%"),
         CSS(".markdown-body input", "font" => "inherit", "overflow" => "visible"),
         ),
         markdown_styles
@@ -888,21 +1037,22 @@ function generate_style(book;
         CSS(".gap-10", "gap" => "10px"),
         CSS(".full-width", "width" => "100%"),
 
-        # Scrollbar styling
+        # Scrollbar styling: slim, and only the thumb is drawn
         CSS(
             "::-webkit-scrollbar",
-            "width" => "12px",
-            "height" => "12px"
+            "width" => "10px",
+            "height" => "10px"
         ),
         CSS(
             "::-webkit-scrollbar-track",
-            "background" => "var(--scrollbar-track)"
+            "background" => "transparent"
         ),
         CSS(
             "::-webkit-scrollbar-thumb",
             "background-color" => "var(--scrollbar-thumb)",
-            "border-radius" => "6px",
-            "border" => "2px solid var(--scrollbar-track)"
+            "border-radius" => "5px",
+            "border" => "2px solid transparent",
+            "background-clip" => "content-box"
         ),
         CSS(
             "::-webkit-scrollbar-thumb:hover",
@@ -912,47 +1062,40 @@ function generate_style(book;
         CSS(
             "*",
             "scrollbar-width" => "thin",
-            "scrollbar-color" => "var(--scrollbar-thumb) var(--scrollbar-track)"
+            "scrollbar-color" => "var(--scrollbar-thumb) transparent"
         ),
 
-        # Menu and Buttons
+        # Buttons: an icon on the background, with a surface only under the mouse
         CSS(
-            ".small-menu-bar",
-            "z-index" => "var(--z-menu)",
-            "border" => "1px solid var(--border-primary)",
-            "border-radius" => "var(--spacing-sm)",
-            "box-shadow" => "var(--shadow-soft)",
-            "padding" => "6px",
+            ".small-menu-bar, .book-toolbar-group",
             "display" => "flex",
-            "gap" => "4px",
+            "gap" => "2px",
             "align-items" => "center"
         ),
         CSS(
             ".small-button.toggled",
             "color" => "var(--text-primary)",
-            "border" => "none",
             "filter" => "grayscale(100%)",
             "opacity" => "0.5",
-            "box-shadow" => "var(--shadow-inset)",
         ),
         CSS(
             ".small-button",
-            "background-color" => "var(--bg-primary)",
+            "background-color" => "transparent",
             "border" => "none",
-            "border-radius" => "var(--spacing-sm)",
+            "border-radius" => "var(--border-radius-small)",
             "color" => "var(--text-secondary)",
             "cursor" => "pointer",
-            "box-shadow" => "var(--shadow-button)",
-            "transition" => "background-color var(--transition-slow)",
-            "padding" => "var(--spacing-sm)",
-            "margin-right" => "var(--spacing-xs)",
+            "transition" => "background-color var(--transition-fast)",
+            "padding" => "0.35rem",
+            "min-width" => "2rem",
+            "min-height" => "2rem",
             "display" => "inline-flex",
             "align-items" => "center",
             "justify-content" => "center"
         ),
         CSS(
             ".toggle-button.active",
-            "box-shadow" => "var(--shadow-inset)",
+            "background-color" => "var(--hover-bg)",
             "color" => "var(--text-primary)",
         ),
         CSS(
@@ -969,138 +1112,113 @@ function generate_style(book;
             "background-color" => "inherit"
         ),
 
+        # The files: a panel next to the cells with a tab per file
+        # (`TabbedFileEditor`); it covers the cells on a narrow screen.
+        CSS(".book-file-panel-container", "display" => "contents"),
         CSS(
-            ".file-tabs-container",
-            "display" => "flex",
-            "border-bottom" => "1px solid var(--border-primary)",
-            "overflow-x" => "auto",
-            "flex-shrink" => "0"
+            ".book-file-panel",
+            "display" => "none",
+            "position" => "relative",
+            "flex" => "0 0 auto",
+            "flex-direction" => "column",
+            "width" => "var(--file-panel-width, 45vw)",
+            "min-width" => "20rem",
+            "max-width" => "80vw",
+            "height" => "100%",
+            "background-color" => "var(--bg-primary)",
+            "border-left" => "1px solid var(--border-primary)"
         ),
+        CSS(".book-file-panel.open", "display" => "flex"),
         CSS(
-            ".file-tab",
+            ".book-file-panel-resize",
+            "position" => "absolute",
+            "left" => "-3px",
+            "top" => "0",
+            "bottom" => "0",
+            "width" => "6px",
+            "cursor" => "ew-resize",
+            "z-index" => "var(--z-dropdown)",
+            "touch-action" => "none"
+        ),
+        CSS(".book-file-panel-resize:hover", "background-color" => "var(--accent-soft)"),
+        CSS(".book-file-panel-body", "flex" => "1 1 0", "min-height" => "0"),
+        CSS(".file-panel", "display" => "flex", "flex-direction" => "column", "height" => "100%"),
+        CSS(
+            ".file-panel-bar",
             "display" => "flex",
             "align-items" => "center",
-            "padding" => "8px 4px",
-            "border-bottom" => "2px solid transparent",
+            "justify-content" => "space-between",
+            "gap" => "var(--spacing-sm)",
+            "flex" => "0 0 auto",
+            "padding" => "2px var(--spacing-sm) 2px var(--spacing-lg)",
+            "border-bottom" => "1px solid var(--border-primary)"
+        ),
+        CSS(".file-panel-buttons", "display" => "flex", "flex" => "0 0 auto", "gap" => "2px"),
+        # a long path keeps its end, the file name
+        CSS(
+            ".file-panel-path",
+            "font-family" => "var(--mono-font)",
+            "font-size" => "var(--font-size-xs)",
             "color" => "var(--text-secondary)",
-            "cursor" => "pointer",
-            "transition" => "all var(--transition-slow)",
-            "border-radius" => "6px 6px 0 0",
-            "margin-right" => "2px",
-            "user-select" => "none"
-        ),
-        CSS(
-            ".file-tab:hover",
-            "background-color" => "var(--hover-bg)",
-            "color" => "var(--text-primary)",
-        ),
-        CSS(
-            ".file-tab.active",
-            "color" => "var(--text-primary)",
-            "border-bottom-color" => "var(--accent-blue)",
-            "font-weight" => "500"
-        ),
-        CSS(
-            ".file-tab-content",
-            "display" => "flex",
-            "align-items" => "center",
-            "gap" => "6px",
-        ),
-        CSS(
-            ".file-tab-name",
-            "font-size" => "var(--font-size-sm)",
-            "max-width" => "150px",
             "overflow" => "hidden",
             "text-overflow" => "ellipsis",
             "white-space" => "nowrap",
+            "direction" => "rtl",
+            "min-width" => "0"
         ),
-        CSS(
-            ".file-tab-close",
-            "display" => "flex",
-            "align-items" => "center",
-            "justify-content" => "center",
-            "width" => "var(--width-xs)",
-            "height" => "var(--width-xs)",
-            "border-radius" => "50%",
-            "background-color" => "transparent",
-            "border" => "none",
-            "color" => "var(--text-secondary)",
-            "cursor" => "pointer",
-            "font-size" => "var(--font-size-xs)",
-            "line-height" => "1",
-            "transition" => "all var(--transition-slow)",
-        ),
-        CSS(
-            ".file-tab-close:hover",
-            "background-color" => "var(--hover-bg)",
-            "color" => "var(--text-primary)",
-        ),
-        CSS(
-            ".file-tab-add",
-            "display" => "flex",
-            "align-items" => "center",
-            "justify-content" => "center",
-            "padding" => "8px 12px",
-            "background-color" => "transparent",
-            "border" => "none",
-            "color" => "var(--text-secondary)",
-            "cursor" => "pointer",
-            "font-size" => "16px",
-            "line-height" => "1",
-            "transition" => "all var(--transition-slow)",
-            "border-radius" => "6px",
-        ),
-        CSS(
-            ".file-tab-add:hover",
-            "background-color" => "var(--hover-bg)",
-            "color" => "var(--text-primary)",
-        ),
-
+        CSS(".file-panel-editor", "flex" => "1 1 0", "min-height" => "0"),
+        CSS(".file-panel-editor > div", "height" => "100%"),
         CSS(
             ".file-editor",
             "padding" => "0",
             "margin" => "0",
             "width" => "100%",
-            "min-width" => "var(--editor-width)",
-            # 100% of `.editor-container` (which is `flex: 1; min-height: 0`
-            # inside `.tabbed-file-editor`). Sourcing height from the flex
-            # chain rather than viewport units removes a redundant ResizeObserver
-            # path: when the URL bar slides, only `.tabbed-file-editor` reflows
-            # — Monaco's wrapper no longer self-recomputes from `dvh` on top
-            # of that.
+            "min-width" => "0",
             "height" => "100%"
         ),
 
-        CSS(
-            ".sidebar-widget-content .monaco-editor-div.hide-horizontal",
-            "display" => "block !important",
-        ),
-
-        # New Cell Menu - Redesigned
+        # Between two cells: a line with a + that adds a cell like the one above,
+        # and next to it a button per language. A mouse reveals them by hovering.
         CSS(
             ".new-cell-menu",
             "position" => "relative",
             "width" => "100%",
-            "height" => "0.5rem", # Reduced space between cells
-            "display" => "flex",
-            "align-items" => "center",
-            "justify-content" => "center", # Center content to help with alignment
-            "padding-left" => "0", # Remove padding to position plus further left
-        ),
-        CSS(
-            ".new-cell-plus",
-            "position" => "absolute",
-            "left" => "-1rem",
-            "top" => "0",
-            "transform" => "translate(0, -50%)", # Center vertically
+            "height" => "1.25rem",
             "display" => "flex",
             "align-items" => "center",
             "justify-content" => "center",
-            "opacity" => "0.3",
-            "transition" => "opacity 0.2s",
+        ),
+        CSS(
+            ".new-cell-menu::before",
+            "content" => "''",
+            "position" => "absolute",
+            "left" => "0",
+            "right" => "0",
+            "top" => "50%",
+            "height" => "1px",
+            "background-color" => "var(--border-primary)",
+            "opacity" => "0",
+            "transition" => "opacity var(--transition-fast)"
+        ),
+        CSS(".new-cell-menu:hover::before", "opacity" => "1"),
+        CSS(
+            ".new-cell-plus",
+            "position" => "relative",
+            "display" => "flex",
+            "align-items" => "center",
+            "justify-content" => "center",
+            "width" => "1.4rem",
+            "height" => "1.4rem",
+            "border-radius" => "50%",
+            "background-color" => "var(--bg-primary)",
+            "border" => "1px solid var(--border-secondary)",
+            "color" => "var(--text-secondary)",
+            "opacity" => "0",
+            "transition" => "opacity var(--transition-fast)",
             "cursor" => "pointer",
-            "font-size" => "1.2em",
-            "font-weight" => "1000",
+            "font-size" => "1rem",
+            "line-height" => "1",
+            "z-index" => "var(--z-base)"
         ),
         CSS(
             ".new-cell-menu:hover .new-cell-plus",
@@ -1109,15 +1227,20 @@ function generate_style(book;
         CSS(
             ".new-cell-buttons",
             "position" => "absolute",
-            "left" => "0",
-            "top" => "0",
-            "transform" => "translate(0, -50%)", # Center vertically
+            "left" => "calc(50% + 1.1rem)",
+            "top" => "50%",
+            "transform" => "translate(0, -50%)",
             "display" => "flex",
+            "gap" => "1px",
             "opacity" => "0",
             "visibility" => "hidden",
-            "transition" => "opacity 0.2s, visibility 0.2s",
-            "z-index" => "var(--z-modal)", # Above other content
-            "padding" => "4px 4px",
+            "transition" => "opacity var(--transition-fast), visibility var(--transition-fast)",
+            "z-index" => "var(--z-dropdown)",
+            "padding" => "2px",
+            "background-color" => "var(--bg-primary)",
+            "border" => "1px solid var(--border-primary)",
+            "border-radius" => "var(--border-radius-small)",
+            "box-shadow" => "0 1px 4px 0 var(--shadow-color-soft)"
         ),
         CSS(
             ".new-cell-menu:hover .new-cell-buttons",
@@ -1182,50 +1305,153 @@ function generate_style(book;
             "color" => "var(--text-primary)",
         ),
 
-        # Book layout classes
+        # The toolbar: outline and title on the left, actions on the right
         CSS(
             ".book-main-menu",
             "position" => "relative",
             "display" => "flex",
             "flex-direction" => "row",
+            "align-items" => "center",
+            "gap" => "var(--spacing-sm)",
             "width" => "100%",
-            "justify-content" => "center"
+            "height" => "var(--toolbar-height)",
+            "padding" => "0 var(--spacing-sm)"
         ),
         CSS(
-            ".book-main-menu .file-tabs-container",
-            "justify-content" => "center",
-            "border-bottom" => "none" # Remove border from tabs in menu
+            ".book-toolbar-left, .book-toolbar-right",
+            "display" => "flex",
+            "align-items" => "center",
+            "gap" => "2px",
+            "min-width" => "0"
+        ),
+        # the actions keep their size at the right edge; the title gives way
+        CSS(".book-toolbar-left", "flex" => "1 1 0"),
+        CSS(".book-toolbar-right", "flex" => "0 0 auto", "margin-left" => "auto"),
+        CSS(
+            ".book-title",
+            "font-weight" => "600",
+            "font-size" => "var(--font-size-lg)",
+            "margin-left" => "var(--spacing-xs)",
+            "overflow" => "hidden",
+            "text-overflow" => "ellipsis",
+            "white-space" => "nowrap"
+        ),
+        # the menu's button is one of the toolbar's, not a framed one
+        CSS(
+            ".book-more-menu .bw-menu-trigger",
+            "border" => "none",
+            "background-color" => "transparent",
+            "box-shadow" => "none",
+            "padding" => "0.35rem"
+        ),
+        CSS(".book-more-menu .bw-menu-trigger:hover", "background-color" => "var(--hover-bg)"),
+        CSS(".book-more-menu .bw-menu-list", "z-index" => "var(--z-menu)", "max-height" => "80dvh", "overflow-y" => "auto"),
+        CSS(
+            ".book-menu-item.bw-menu-item",
+            "display" => "flex",
+            "align-items" => "center",
+            "gap" => "0.6rem",
+            "padding" => "0.45rem 0.7rem"
         ),
         CSS(
             ".book-menu-container",
-            "position" => "sticky",
-            "top" => "0",
+            "position" => "relative",
+            "flex" => "0 0 auto",
             "width" => "100%",
+            "background-color" => "var(--bg-primary)",
+            "border-bottom" => "1px solid var(--border-primary)",
+            "z-index" => "var(--z-menu)",
+        ),
+
+        # The outline: a list of the headings, under its button
+        CSS(
+            ".book-outline",
+            "display" => "none",
+            "position" => "fixed",
+            "inset" => "0",
+            "z-index" => "var(--z-popup)"
+        ),
+        CSS(".book-outline.open", "display" => "block"),
+        CSS(
+            ".book-outline-sheet",
+            "position" => "absolute",
+            "top" => "calc(var(--toolbar-height) - 2px)",
+            "left" => "var(--spacing-sm)",
+            "width" => "20rem",
+            "max-width" => "calc(100vw - 2 * var(--spacing-sm))",
+            "max-height" => "calc(100dvh - var(--toolbar-height) - var(--spacing-lg))",
             "display" => "flex",
             "flex-direction" => "column",
-            "align-items" => "center",
             "background-color" => "var(--bg-primary)",
-            "z-index" => "var(--z-menu)",
-            "padding" => "var(--spacing-sm) 0",
+            "border" => "1px solid var(--border-primary)",
+            "border-radius" => "var(--border-radius-large)",
+            "box-shadow" => "var(--shadow-soft)",
+            "overflow" => "hidden"
         ),
         CSS(
-            ".book-content",
-            "overflow" => "hidden", # Prevent the container from scrolling
+            ".book-outline-title",
+            "flex" => "0 0 auto",
+            "padding" => "var(--spacing-md) var(--spacing-lg) var(--spacing-xs)",
+            "font-size" => "var(--font-size-xs)",
+            "font-weight" => "600",
+            "letter-spacing" => "0.06em",
+            "text-transform" => "uppercase",
+            "color" => "var(--text-secondary)"
         ),
+        CSS(
+            ".book-outline-list",
+            "flex" => "1 1 auto",
+            "overflow-y" => "auto",
+            "overscroll-behavior" => "contain",
+            "padding" => "0 var(--spacing-xs) var(--spacing-sm)"
+        ),
+        CSS(
+            ".book-outline-item",
+            "display" => "block",
+            "width" => "100%",
+            "appearance" => "none",
+            "border" => "none",
+            "background-color" => "transparent",
+            "color" => "var(--text-primary)",
+            "font" => "inherit",
+            "font-size" => "var(--font-size-base)",
+            "text-align" => "left",
+            "padding" => "0.35rem var(--spacing-md)",
+            "border-radius" => "var(--border-radius-small)",
+            "cursor" => "pointer",
+            "overflow" => "hidden",
+            "text-overflow" => "ellipsis",
+            "white-space" => "nowrap"
+        ),
+        CSS(".book-outline-item:hover", "background-color" => "var(--hover-bg)"),
+        CSS(".book-outline-item.level-1", "font-weight" => "600"),
+        CSS(".book-outline-item.level-2", "padding-left" => "1.6rem"),
+        CSS(".book-outline-item.level-3", "padding-left" => "2.6rem", "color" => "var(--text-secondary)"),
+        CSS(
+            ".book-outline-empty",
+            "padding" => "var(--spacing-sm) var(--spacing-md)",
+            "color" => "var(--text-secondary)",
+            "font-size" => "var(--font-size-sm)"
+        ),
+
+        # The cells: one column, as wide as `--editor-width` allows, that scrolls
+        # below the toolbar
         CSS(
             ".book-cells",
-            "width" => "fit-content", # Prevent the container from scrolling
-            "padding-bottom" => "200px", # Add space at bottom for last cell's output and menu
+            "width" => "100%",
+            "max-width" => "calc(var(--editor-width) + 2 * var(--page-padding))",
+            "padding" => "var(--spacing-lg) var(--page-padding) 40vh var(--page-padding)",
         ),
         CSS(
             ".book-cells-area",
-            "flex" => "1",
+            "flex" => "1 1 0",
+            "min-width" => "0",
             "overflow-y" => "auto",
             "overflow-x" => "hidden",
-            "width" => "100%",
             "display" => "flex",
             "flex-direction" => "column",
             "align-items" => "center",
+            "overscroll-behavior-y" => "contain",
             "-webkit-overflow-scrolling" => "touch"
         ),
         CSS(
@@ -1262,7 +1488,7 @@ function generate_style(book;
         ),
 
 
-        # Sidebar styles
+        # The console at the bottom of the page (`Sidebar`, laid out horizontally)
         CSS(
             ".sidebar-main-container",
             "position" => "fixed",  # Use fixed positioning
@@ -1270,16 +1496,6 @@ function generate_style(book;
             "display" => "flex",
             "z-index" => "var(--z-sidebar)",
             "pointer-events" => "none",
-        ),
-        # Vertical sidebar - center and size to content
-        CSS(
-            ".sidebar-main-container.vertical",
-            "top" => "50%",
-            "transform" => "translateY(-50%)",
-            "align-items" => "center",
-            "height" => "fit-content",
-            "max-height" => "90vh",
-            "flex-direction" => "row-reverse",  # Keep tabs on the right
         ),
         # Horizontal sidebar - fill width at bottom
         CSS(
@@ -1296,17 +1512,6 @@ function generate_style(book;
             "overflow" => "hidden",
             "pointer-events" => "auto"
         ),
-        # Vertical sidebar specific - resize to content and stay connected
-        CSS(
-            ".sidebar-content-container.vertical",
-            "height" => "fit-content",
-            "max-height" => "80vh",
-            "display" => "flex",
-            "flex-direction" => "column",
-            "border-left" => "1px solid var(--border-primary)",
-            "border-radius" => "8px 0 0 8px",
-            "box-shadow" => "-var(--spacing-xs) 0 var(--spacing-sm) 0 var(--shadow-color-soft)"
-        ),
         CSS(
             ".sidebar-content-container.collapsed",
             "width" => "0",
@@ -1317,11 +1522,6 @@ function generate_style(book;
             ".sidebar-content-container.expanded",
             "opacity" => "1",
             "visibility" => "visible",
-        ),
-        # Vertical expanded state - use sidebar width
-        CSS(
-            ".sidebar-content-container.vertical.expanded",
-            "width" => "var(--sidebar-width, 400px)",
         ),
         # Horizontal sidebar styles
         CSS(
@@ -1429,13 +1629,6 @@ function generate_style(book;
             "height" => "100%",
             "-webkit-overflow-scrolling" => "touch"
         ),
-        # Vertical sidebar content - adapt height to content
-        CSS(
-            ".sidebar-content-container.vertical .sidebar-content",
-            "height" => "fit-content",
-            "min-height" => "200px",  # Minimum height for usability
-            "overflow-y" => "visible",
-        ),
         CSS(
             ".sidebar-widget-content",
             "width" => "100%",
@@ -1463,15 +1656,6 @@ function generate_style(book;
             "background-color" => "var(--accent-blue)",
             "opacity" => "0.5",
         ),
-        # Vertical sidebar resize handle (drag left/right)
-        CSS(
-            ".sidebar-resize-handle.vertical",
-            "left" => "0",
-            "top" => "0",
-            "bottom" => "0",
-            "width" => "4px",
-            "cursor" => "ew-resize",
-        ),
         # Horizontal sidebar resize handle (drag up/down)
         CSS(
             ".sidebar-resize-handle.horizontal",
@@ -1482,7 +1666,7 @@ function generate_style(book;
             "cursor" => "ns-resize",
         ),
 
-        # Adjust book content to account for sidebar
+        # The cells and, next to them, the files
         CSS(
             ".book-content",
             "display" => "flex",
@@ -1769,20 +1953,20 @@ function generate_style(book;
             "justify-content" => "center"
         ),
 
-        # Spinner component for export tasks
+        # Progress of a running task: a line along the lower edge of the toolbar
         CSS(
             ".book-spinner",
-            "width" => "100%",
-            "height" => "8px",
-            "position" => "relative",
+            "position" => "absolute",
+            "left" => "0",
+            "right" => "0",
+            "bottom" => "-2px",
+            "height" => "3px",
             "overflow" => "hidden",
             "pointer-events" => "none",
-            "display" => "block",
-            "background" => "repeating-linear-gradient(45deg, var(--accent-blue) 0px, var(--accent-blue) 10px, var(--border-primary) 10px, var(--border-primary) 20px)",
+            "background" => "repeating-linear-gradient(90deg, var(--accent-blue) 0px, var(--accent-blue) 20px, var(--accent-soft) 20px, var(--accent-soft) 40px)",
             "background-size" => "40px 100%",
-            "animation" => "spinner-stripes 1.5s linear infinite",
-            "border-radius" => "4px",
-            "box-shadow" => "0 0 var(--spacing-sm) 0 var(--shadow-color-soft)"
+            "animation" => "spinner-stripes 0.8s linear infinite",
+            "transition" => "opacity var(--transition-slow)"
         ),
         CSS(
             "@keyframes spinner-stripes",

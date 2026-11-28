@@ -128,16 +128,28 @@ function open_book(book::BonitoBook.Book;
             "show"   => false,
             "width"  => width,
             "height" => height,
+            # A hidden window paints no frames: no layout after a resize, no
+            # ResizeObserver, no requestAnimationFrame. Rendering offscreen
+            # keeps all of that running, as in a window a user looks at.
+            "webPreferences" => Dict{String,Any}("offscreen" => true, "backgroundThrottling" => false),
         ),
         electron_args = ["--ozone-platform=x11"],
     )
     app = Bonito.App(() -> book; title = "BonitoBook test")
     display(disp, app)
     session = app.session[]
-    # Install an error sink so a test can assert "no JS errors fired".
+    # Install an error sink so a test can assert "no JS errors fired". The window is
+    # hidden and paints no frames, so a CSS transition would never reach its end:
+    # without transitions, a computed style is the final one at once.
     run(disp.window, """
+        document.head.appendChild(Object.assign(document.createElement('style'),
+            {textContent: '*, *::before, *::after { transition: none !important; }'}));
         window.__errs = [];
-        window.addEventListener('error', e => window.__errs.push(String(e.message)));
+        // Not an error of the page: the browser reports this when an observer's
+        // callback resizes something observed (Monaco laying itself out), and
+        // delivers the rest in the next frame.
+        const benign = (message) => message.startsWith('ResizeObserver loop completed');
+        window.addEventListener('error', e => benign(String(e.message)) || window.__errs.push(String(e.message)));
         window.addEventListener('unhandledrejection',
             e => window.__errs.push('unhandled: ' + (e.reason && e.reason.message || e.reason)));
     """)
@@ -160,6 +172,9 @@ function shutdown(ctx)
         close(ctx.book.runner)
     catch
     end
+    # Every `open_book` starts an Electron process of its own, and closing the
+    # display only closes the window: without this, each test file left one behind.
+    close(ctx.disp.window; close_app = true)
     return nothing
 end
 
@@ -198,6 +213,164 @@ function set_window_size(ctx, w::Int, h::Int)
         end
         sleep(0.05)
     end
+    return nothing
+end
+
+# ── Touch screens ────────────────────────────────────────────────────────────
+# As in BonitoAgents' test kit, a phone is the browser's own device emulation and
+# fingers are raw touch events, both through the DevTools protocol. The page then
+# is narrow and reports `(pointer: coarse)` and `(hover: none)`, and the browser
+# handles a touch as it handles one on a real screen: a drag scrolls unless the
+# page claims it.
+
+"Run JavaScript in Electron's main process with `wc`, the web contents of the window."
+function main_process(ctx, code::AbstractString)
+    win_id = ctx.disp.window.window.id
+    return run(ctx.disp.window.app, """(async () => {
+        const wc = electron.BrowserWindow.fromId($win_id).webContents;
+        $code
+    })()""")
+end
+
+"""
+    emulate_phone(f, ctx; width = 390, height = 844)
+
+Run `f()` while the window is a phone of `width` x `height` CSS pixels with a touch
+screen. The window is a desktop one again afterwards, also when `f` throws.
+"""
+function emulate_phone(f, ctx; width::Int = 390, height::Int = 844)
+    main_process(ctx, """
+        if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+        await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride',
+            {width: $width, height: $height, deviceScaleFactor: 2, mobile: true});
+        await wc.debugger.sendCommand('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
+        return true;
+    """)
+    try
+        wait_for(ctx, "Math.abs(window.innerWidth - $width) <= 2 && matchMedia('(pointer: coarse)').matches"; timeout = 5.0) ||
+            error("the window did not become a phone")
+        return f()
+    finally
+        main_process(ctx, """
+            await wc.debugger.sendCommand('Emulation.setTouchEmulationEnabled', {enabled: false});
+            await wc.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+            wc.debugger.detach();
+            return true;
+        """)
+    end
+end
+
+"""
+    touch(ctx, events)
+
+Send touch events: `events` is JavaScript that awaits `T(type, x, y)` calls, with
+`type` one of `'touchStart'`, `'touchMove'`, `'touchEnd'`.
+"""
+touch(ctx, events::AbstractString) = main_process(ctx, """
+    const T = (type, x, y) => wc.debugger.sendCommand('Input.dispatchTouchEvent',
+        {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    $events
+    return true;
+""")
+
+"Tap the point `(x, y)` of the window with one finger."
+function tap(ctx, x::Real, y::Real)
+    touch(ctx, "await T('touchStart', $x, $y); await T('touchEnd', $x, $y);")
+    sleep(0.3)      # the click that follows a tap
+    return nothing
+end
+
+"""
+    visible_centre(ctx, selector) -> (x, y) or nothing
+
+The middle of the first match of `selector` that takes up space and whose middle is
+inside the window.
+"""
+function visible_centre(ctx, selector::AbstractString)
+    found = eval_js(ctx, """
+        (() => {
+            for (const el of document.querySelectorAll($(JSON.json(selector)))) {
+                const r = el.getBoundingClientRect();
+                const x = r.x + r.width / 2, y = r.y + r.height / 2;
+                if (r.width > 0 && r.height > 0 && x > 0 && x < innerWidth && y > 0 && y < innerHeight) return [x, y];
+            }
+            return null;
+        })()
+    """)
+    return found === nothing ? nothing : (Float64(found[1]), Float64(found[2]))
+end
+
+"Where the matches of `selector` are, for the message of a failed tap or drag."
+where_are(ctx, selector::AbstractString) = eval_js(ctx, """
+    JSON.stringify({window: [innerWidth, innerHeight], matches: [...document.querySelectorAll($(JSON.json(selector)))].map((el) => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+    })})
+""")
+
+"Tap the first match of `selector` that is on the screen; an error if there is none."
+function tap(ctx, selector::AbstractString)
+    centre = visible_centre(ctx, selector)
+    centre === nothing && error("nothing to tap: no $selector on the screen. $(where_are(ctx, selector))")
+    return tap(ctx, centre...)
+end
+
+"""
+    swipe(ctx, distance; x, y, steps = 12)
+
+Drag one finger from `(x, y)` upwards by `distance` pixels, as to scroll down. The
+finger rests before it lifts, so nothing keeps moving afterwards.
+"""
+function swipe(ctx, distance::Real; x::Real, y::Real, steps::Int = 12)
+    touch(ctx, """
+        await T('touchStart', $x, $y);
+        for (let i = 1; i <= $steps; i++) {
+            await new Promise((r) => setTimeout(r, 16));
+            await T('touchMove', $x, $y - $distance * i / $steps);
+        }
+        await new Promise((r) => setTimeout(r, 200));
+        await T('touchEnd', $x, $(y - distance));
+    """)
+    sleep(0.2)
+    return nothing
+end
+
+"The scroll position of the cells."
+cells_scroll(ctx) = eval_js(ctx, "document.querySelector('.book-cells-area').scrollTop")
+
+"""
+    scrolled_by(ctx, selector; distance = 200) -> pixels
+
+Put the first match of `selector` in the middle of the screen, drag a finger upwards
+from its middle, and return how far the cells scrolled.
+"""
+function scrolled_by(ctx, selector::AbstractString; distance::Real = 200)
+    eval_js(ctx, "document.querySelector($(JSON.json(selector))).scrollIntoView({block: 'center'}), 1")
+    sleep(0.3)
+    centre = visible_centre(ctx, selector)
+    centre === nothing && error("nothing to drag from: no $selector on the screen. $(where_are(ctx, selector))")
+    before = cells_scroll(ctx)
+    swipe(ctx, distance; x = centre[1], y = centre[2])
+    return cells_scroll(ctx) - before
+end
+
+"Insert `text` where the keyboard focus is, as a paste or an on-screen keyboard does."
+insert_text(ctx, text::AbstractString) = main_process(ctx, "await wc.insertText($(JSON.json(text))); return true;")
+
+"""
+    mouse_over(ctx, selector)
+    mouse_out(ctx, selector)
+
+Tell the first match of `selector` that the mouse came over it, or left it. The
+window of the tests is hidden and gets no mouse moves from Electron, so the events
+are made in the page.
+"""
+mouse_over(ctx, selector::AbstractString) = mouse_event(ctx, selector, "mouseover")
+mouse_out(ctx, selector::AbstractString) = mouse_event(ctx, selector, "mouseout")
+
+function mouse_event(ctx, selector::AbstractString, type::AbstractString)
+    eval_js(ctx, "document.querySelector($(JSON.json(selector))).dispatchEvent(new MouseEvent($(JSON.json(type)), {bubbles: true})), 1")
+    sleep(0.2)
     return nothing
 end
 

@@ -12,7 +12,7 @@ function index()
     features = DOM.section(
         DOM.div(
             DOM.h2("The new Julia native Notebook", style=h2s),
-            DOM.p("BonitoBook excels in plotting, customizability, ai integration and language interoperability,
+            DOM.p("BonitoBook excels in plotting, customizability and language interoperability,
                 making it perfect for exploring data, building dashboards and any other interactive application."),
             DOM.h2("Why BonitoBook?", style=h2s),
             feature_cards(),
@@ -43,7 +43,6 @@ function feature_cards()
     features = [
         ("📝", "Live Code Editing", "Edit Julia, Python, and Markdown cells with syntax highlighting, auto-completion, and rich display"),
         ("⚡", "Fast & Interactive", "Built on Bonito for real-time interactions thanks to an optimized serialization protocol"),
-        ("✨", "AI-Powered", "Built-in AI assistant plugin system, supports Claude Code, but also any model via PromptingTools.jl"),
         ("🎨", "Customizable", "Theme your notebooks with custom CSS and create your own widgets and layouts"),
         ("📤", "Universal Export", "Export to HTML, Quarto, Markdown, IPynb, or PDF for sharing and publishing"),
         ("🔧", "Extensible", "Add custom widgets, create dashboards, or build completely different layouts using the composable ecosystem")

@@ -1,6 +1,7 @@
 module BonitoBook
 
 using Bonito
+using Base64
 using Markdown
 using CommonMark
 using Typst_jll
@@ -12,6 +13,7 @@ using Bonito.HTTP
 using JSON3
 using Observables
 using TOML
+import BonitoWidgets
 
 # Global constant defining all supported languages
 const ALL_LANGUAGES = Dict(
@@ -88,7 +90,6 @@ include("export.jl")
 include("import.jl")
 include("completions.jl")
 include("interact.jl")
-include("chat.jl")
 include("mcp_julia_server.jl")
 include("plugin_templates.jl")
 
@@ -104,7 +105,7 @@ end
 # Include plugins as submodules
 include("../plugins/Slideshow/book.jl")
 
-export Book, ChatComponent, ChatAgent, ChatMessage, MCPJuliaServer, Collapsible, Components, LoggingWidget, export_zip, import_zip, InteractiveError
+export Book, MCPJuliaServer, Collapsible, Components, LoggingWidget, export_zip, import_zip, InteractiveError
 export InlineBook, current_book
 export LanguageEval, JuliaEval, eval_code, get_language_evaluators
 export ALL_LANGUAGES

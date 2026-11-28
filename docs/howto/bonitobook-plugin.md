@@ -11,7 +11,6 @@ BonitoBook plugins are directories with the pattern `.name-bbook/` (per-file) or
 ├── book.jl              # Must return a module
 ├── include.jl           # Will run any code included here
 ├── style.jl             # custom styling
-├── ai/                  # Optional AI configs (lazy-loaded)
 ├── data/                # Optional data files
 └── meta.toml            # Version tracking (auto-created)
 ```

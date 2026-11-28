@@ -2,7 +2,7 @@
 # live browser (the WGLMakie path that the unit tests can't cover).
 #
 # Coverage:
-#   1. Each saving-menu button (`.saving .small-button`) fires its
+#   1. Each export entry of the toolbar's menu (`.book-menu-item.export-*`) fires its
 #      export handler when clicked, and the resulting file lands on
 #      disk with sane content. We skip the PDF button because it calls
 #      `window.print()` which opens a native dialog Electron can't
@@ -38,18 +38,18 @@ A regular markdown cell with some content.
 ctx  = TH.open_book(file)
 book = ctx.book
 
-# Wait until the saving menu is mounted (its buttons load via the
-# `Monaco` ES6 module promise alongside the rest of the book).
+# Wait until the toolbar's menu is mounted: the exports are its entries
+# (`export_menu_items`), one `.book-menu-item` per format.
 TH.wait_for(ctx, """
-    document.querySelectorAll('.saving .small-button').length >= 5
+    document.querySelectorAll('.book-more-menu .book-menu-item[class*="export-"]').length >= 5
 """; timeout = 30.0)
 
-# Click the menu button that contains an icon `<img>` whose `src`
+# Click the menu entry that contains an icon `<img>` whose `src`
 # matches `icon_substr`. Returns true if the click was dispatched.
 function click_export_button(ctx, icon_substr::AbstractString)
     return TH.eval_js(ctx, """
         (() => {
-            const imgs = document.querySelectorAll('.saving .small-button img');
+            const imgs = document.querySelectorAll('.book-more-menu .book-menu-item img');
             for (const img of imgs) {
                 if ((img.getAttribute('src') || '').includes($(repr(icon_substr)))) {
                     img.closest('button').click();
@@ -78,10 +78,10 @@ end
 
 try
     TH.section("All menu buttons present in the DOM") do
-        # Sanity: there should be at least 5 small-buttons in `.saving`
+        # Sanity: there should be an entry per format, six of them
         # (we skip PDF — the test doesn't click it but it should still
         # exist).
-        n = TH.dom_count(ctx, ".saving .small-button")
+        n = TH.dom_count(ctx, ".book-more-menu .book-menu-item[class*=\"export-\"]")
         record("at least 6 export buttons rendered", @TH.test_true (n >= 6))
     end
 
@@ -225,7 +225,9 @@ try
             # `_capture_output_png_from_browser`.
             out_dir = joinpath(tmp, "live-output")
             out_md  = joinpath(tmp, "live.md")
-            BonitoBook.export_md_with_results(out_md, book; output_dir = out_dir)
+            # WGLMakie was loaded inside this top-level expression, which runs in the
+            # world from before: there, a figure has no methods to be shown with.
+            Base.invokelatest(BonitoBook.export_md_with_results, out_md, book; output_dir = out_dir)
             text = read(out_md, String)
 
             png_file = joinpath(out_dir, "cell_$(plot_cell.uuid).png")

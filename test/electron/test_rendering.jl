@@ -1,33 +1,24 @@
-# Stress test (4): rendering at desktop, tablet, and mobile viewports.
+# Rendering across viewport widths.
 #
-# BonitoBook ships three breakpoints in `style.jl`:
-#   - desktop (no media query): editor at fixed 90ch, default layout
-#   - tablet (max-width: 768px): editor switches to 95vw
-#   - mobile (max-width: 480px): tighter border radius, narrower
-#                                 new-cell-plus / new-cell-buttons,
-#                                 .markdown-body { overflow-wrap, word-break }
+# The cells are one column: as wide as `--editor-width` allows (90ch) and never
+# wider than the window, at any width. Below 640px the toolbar keeps only its
+# main actions (`.wide-only` is hidden; the menu holds the rest).
 #
 # We boot a content-rich book that exercises:
 #   - Julia code cells with output
-#   - Markdown cells with bold + lists + a code fence (renders as Monaco
-#     read-only editor inline) so we hit the markdown rendering path
+#   - Markdown cells with bold + lists + a code fence
 #   - "Hard-to-wrap" content: an unbreakable long URL, a wide table, and
-#     a long single-line julia expression. Without `.markdown-body`'s
-#     `overflow-wrap: break-word` + `word-break: break-word` rules, the
-#     URL alone would push the viewport.
+#     a long single-line julia expression
 # …then cycle through viewport sizes and verify each one:
 #   - layout doesn't overflow horizontally (the canonical mobile
 #     regression is a fixed-width editor or unbreakable URL spilling
 #     past the viewport — the scrollWidth check catches it)
-#   - editor width hits the expected `--editor-width` var value
+#   - the cell column and the editors fit the window
 #   - the +-menu (`.new-cell-plus` + `.new-cell-buttons`) is in-frame
-#     after the mobile shift
 #   - .markdown-body's break-word rules computed in (verified via
 #     getComputedStyle, since the visible effect can be subtle)
 #   - tap targets meet a minimum size (~24px) for finger-friendly UI
-#   - .hover-buttons (per-cell edit/delete bar) and the right-anchored
-#     sidebar still sit within the viewport
-#   - book-cells-area remains scrollable at every width
+#   - the toolbar fits, and book-cells-area remains scrollable at every width
 #   - we can take a screenshot at each size for visual diffing
 #
 # We don't unit-test individual CSS rules — the assertions look at the
@@ -120,6 +111,20 @@ function computed_style(ctx, selector::AbstractString, prop::AbstractString)
     """)
 end
 
+# BoundingClientRect of the first match that takes up space (a hidden
+# element has an empty rect), or `nothing`.
+function visible_rect(ctx, selector::AbstractString)
+    return TH.eval_js(ctx, """
+        (() => {
+            for (const el of document.querySelectorAll($(repr(selector)))) {
+                const r = el.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) return {w: r.width, h: r.height, left: r.left, right: r.right, top: r.top, bottom: r.bottom};
+            }
+            return null;
+        })()
+    """)
+end
+
 # Width of the documentElement (== outer viewport width in px).
 inner_width(ctx) = TH.eval_js(ctx, "window.innerWidth")
 
@@ -182,6 +187,11 @@ try
         editor_width = root_var(ctx, "--editor-width")
         record("desktop --editor-width is the ch-based default (`$(editor_width)`)",
                @TH.test_true (occursin("ch", editor_width)))
+        # The column is capped by that width and sits in the middle of the window.
+        column = TH.dom_rect(ctx, ".book-cells")
+        record("desktop: the cell column is narrower than the window and centered",
+               @TH.test_true (column !== nothing && column["w"] < 1100 && abs((column["left"] + column["right"]) / 2 - 640) < 15))
+        global desktop_radii = (root_var(ctx, "--border-radius-large"), root_var(ctx, "--border-radius-small"))
         # No horizontal overflow — the whole book fits in viewport.
         record("no horizontal overflow at 1280px",
                @TH.test_eq overflows_x(ctx) false)
@@ -196,83 +206,62 @@ try
         TH.emit_screenshot(ctx; label = "rendering — desktop 1280")
     end
 
-    TH.section("Tablet (760x900) — editor switches to vw") do
+    TH.section("Tablet (760x900) — the column narrows with the window") do
         TH.set_window_size(ctx, 760, 900)
         sleep(0.2)  # let the media query take effect
         record("viewport reports 760px",
                @TH.test_true (abs(inner_width(ctx) - 760) < 5))
+        # the width variable is the cap of the column, at every window width
         editor_width = root_var(ctx, "--editor-width")
-        record("tablet --editor-width is the vw override (`$(editor_width)`)",
-               @TH.test_true (occursin("vw", editor_width)))
-        # Sizing in vw means the editor's actual pixel width should be
-        # somewhere south of the viewport width.
-        ed_rect = TH.dom_rect(ctx, ".monaco-editor-div")
-        if ed_rect !== nothing
-            record("editor pixel width <= viewport width",
-                   @TH.test_true (ed_rect["w"] <= 760 + 5))
-        end
+        record("tablet --editor-width is still the ch-based cap (`$(editor_width)`)",
+               @TH.test_true (occursin("ch", editor_width)))
+        ed_rect = visible_rect(ctx, ".monaco-editor-div")
+        record("editor fits the 760px window",
+               @TH.test_true (ed_rect !== nothing && 300 < ed_rect["w"] <= 760 && ed_rect["left"] >= 0 && ed_rect["right"] <= 760))
         record("no horizontal overflow at 760px",
                @TH.test_eq overflows_x(ctx) false)
-        # Above the mobile breakpoint, the radius vars should still be
-        # the desktop defaults (the @media (max-width: 480px) rule
-        # mustn't leak upward).
-        br_large = root_var(ctx, "--border-radius-large")
-        br_small = root_var(ctx, "--border-radius-small")
-        record("tablet --border-radius-large still desktop value (`$(br_large)`)",
-               @TH.test_true (br_large != "3px"))
-        record("tablet --border-radius-small still desktop value (`$(br_small)`)",
-               @TH.test_true (br_small != "2px"))
+        # above 640px the toolbar shows its buttons for the style and the files
+        record("toolbar shows the style button at 760px",
+               @TH.test_true (visible_rect(ctx, ".small-button.edit-style") !== nothing))
         TH.emit_screenshot(ctx; label = "rendering — tablet 760")
     end
 
-    TH.section("Mid-band (600x900) — tablet rule on, mobile rule off") do
-        # This viewport sits between the mobile (480) and tablet (768)
-        # breakpoints. A regression that moves either rule's media
-        # query (e.g., bumps mobile to 640) would show up here as
-        # either the wrong editor-width or the wrong border-radius.
+    TH.section("Narrow (600x900) — the toolbar keeps its main actions") do
         TH.set_window_size(ctx, 600, 900)
         sleep(0.2)
-        editor_width = root_var(ctx, "--editor-width")
-        record("600px viewport: editor-width still on vw override (`$(editor_width)`)",
-               @TH.test_true (occursin("vw", editor_width)))
-        br_large = root_var(ctx, "--border-radius-large")
-        record("600px viewport: border-radius-large NOT yet `3px` (`$(br_large)`)",
-               @TH.test_true (br_large != "3px"))
+        record("toolbar hides the style button at 600px (the menu has it)",
+               @TH.test_true (visible_rect(ctx, ".small-button.edit-style") === nothing))
+        record("toolbar still shows run all at 600px",
+               @TH.test_true (visible_rect(ctx, ".small-button.run-all") !== nothing))
+        menu = visible_rect(ctx, ".book-more-menu .bw-menu-trigger")
+        record("the menu button is inside the 600px window",
+               @TH.test_true (menu !== nothing && menu["right"] <= 600))
         record("no horizontal overflow at 600px",
                @TH.test_eq overflows_x(ctx) false)
     end
 
-    TH.section("Mobile (420x900) — narrower radii, +-menu visible, URL wraps") do
+    TH.section("Mobile (420x900) — +-menu visible, URL wraps") do
         TH.set_window_size(ctx, 420, 900)
         sleep(0.3)
         record("viewport reports 420px",
                @TH.test_true (abs(inner_width(ctx) - 420) < 5))
-        # Mobile breakpoint sets both radius vars.
-        br_large = root_var(ctx, "--border-radius-large")
-        br_small = root_var(ctx, "--border-radius-small")
-        record("mobile --border-radius-large == 3px (`$(br_large)`)",
-               @TH.test_eq br_large "3px")
-        record("mobile --border-radius-small == 2px (`$(br_small)`)",
-               @TH.test_eq br_small "2px")
+        # the corners of the cells are the same on every screen
+        record("the radius variables do not depend on the width",
+               @TH.test_eq (root_var(ctx, "--border-radius-large"), root_var(ctx, "--border-radius-small")) desktop_radii)
 
-        # The +-menu has two pieces: `.new-cell-plus` (always visible
-        # icon) and `.new-cell-buttons` (expands on hover). Both get
-        # shifted to `left: -0.5rem` so they don't collide with the
-        # left edge of the cell. Verify each lands inside a sane band
-        # around x=0.
+        # The +-menu has two pieces: `.new-cell-plus` (the + in the middle
+        # of the line between two cells) and `.new-cell-buttons` (one per
+        # language, next to it, shown on hover). Both must be inside the
+        # window.
         plus_rect = TH.dom_rect(ctx, ".new-cell-plus")
-        if plus_rect !== nothing
-            record("new-cell-plus lands within [-25, 25] of x=0 at mobile",
-                   @TH.test_true (-25 <= plus_rect["left"] <= 25))
-        end
+        record("new-cell-plus is inside the 420px window",
+               @TH.test_true (plus_rect !== nothing && 0 <= plus_rect["left"] && plus_rect["right"] <= 420))
         # The buttons cluster is `visibility: hidden` until the
-        # `.new-cell-menu` hovers. It still has a layout rect (left
-        # coord), so we can check it without simulating hover.
+        # `.new-cell-menu` hovers. It still has a layout rect, so we can
+        # check it without simulating hover.
         ncb_rect = TH.dom_rect(ctx, ".new-cell-buttons")
-        if ncb_rect !== nothing
-            record("new-cell-buttons lands within [-25, 25] of x=0 at mobile",
-                   @TH.test_true (-25 <= ncb_rect["left"] <= 25))
-        end
+        record("new-cell-buttons is inside the 420px window",
+               @TH.test_true (ncb_rect !== nothing && 0 <= ncb_rect["left"] && ncb_rect["right"] <= 420))
 
         # The single most likely mobile regression: a long unbreakable
         # URL in a markdown cell pokes past the viewport. The CSS rule
@@ -299,25 +288,19 @@ try
         # inside .markdown-body but their own width can exceed 420 if
         # the user squeezes too hard. The table is allowed to scroll
         # within its container as long as the page doesn't.
-        ed_rect = TH.dom_rect(ctx, ".monaco-editor-div")
-        if ed_rect !== nothing
-            record("editor pixel width fits in 420px viewport",
-                   @TH.test_true (ed_rect["w"] <= 420 + 5))
-        end
+        ed_rect = visible_rect(ctx, ".monaco-editor-div")
+        record("editor fits in the 420px window",
+               @TH.test_true (ed_rect !== nothing && 200 < ed_rect["w"] <= 420 && ed_rect["left"] >= 0 && ed_rect["right"] <= 420))
 
-        # `.hover-buttons` (per-cell edit/delete bar) is absolutely
-        # positioned. On mobile it should still sit within the
-        # viewport — a missing rule that anchors it to the right edge
-        # could leave it off-screen.
+        # `.hover-buttons` (per-cell bar) is absolutely positioned. On
+        # mobile it should still sit within the viewport.
         n_off = offscreen_x_count(ctx, ".hover-buttons"; margin = 10)
         record("no .hover-buttons offscreen at mobile (offscreen count: $(n_off))",
                @TH.test_eq n_off 0)
 
-        # `.sidebar-main-container` is fixed to right: 0. Confirm it's
-        # still visible at the right edge (not pushed below or off-screen).
-        n_sb_off = offscreen_x_count(ctx, ".sidebar-main-container"; margin = 10)
-        record("sidebar still on-screen at mobile (offscreen: $(n_sb_off))",
-               @TH.test_eq n_sb_off 0)
+        # The book has no side menu: the files open from the toolbar.
+        record("no vertical sidebar in the page",
+               @TH.test_eq TH.dom_count(ctx, ".sidebar-main-container.vertical") 0)
 
         # Tap-target audit: every visible `.small-button` should be at
         # least 24x24 px. 24px is below Material's 48dp recommendation
@@ -422,15 +405,11 @@ try
     TH.section("Resize back to desktop restores layout") do
         TH.set_window_size(ctx, 1280, 900)
         sleep(0.3)
-        editor_width = root_var(ctx, "--editor-width")
-        record("--editor-width back to ch-based after resize (`$(editor_width)`)",
-               @TH.test_true (occursin("ch", editor_width)))
-        br_large = root_var(ctx, "--border-radius-large")
-        record("--border-radius-large back to non-mobile value (`$(br_large)`)",
-               @TH.test_true (br_large != "3px"))
-        br_small = root_var(ctx, "--border-radius-small")
-        record("--border-radius-small back to non-mobile value (`$(br_small)`)",
-               @TH.test_true (br_small != "2px"))
+        record("the style button is back in the toolbar",
+               @TH.test_true (visible_rect(ctx, ".small-button.edit-style") !== nothing))
+        column = TH.dom_rect(ctx, ".book-cells")
+        record("the cell column is capped and centered again",
+               @TH.test_true (column !== nothing && column["w"] < 1100 && abs((column["left"] + column["right"]) / 2 - 640) < 15))
     end
 
     TH.section("Markdown still renders correctly after viewport churn") do

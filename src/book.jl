@@ -379,101 +379,69 @@ function trigger_js_download(session, file)
     )
 end
 
-function saving_menu(session, book)
-    save_html, click_html = SmallButton("html-file")
-    on(click_html) do click
-        task = spawnat(1) do
-            file = export_html(joinpath(book.folder, "book.html"), book)
-            trigger_js_download(session, file)
-        end
-        show_spinner!(book.spinner, task; message="Exporting to HTML...")
-        Base.errormonitor(task)
-    end
-    save_md, click_md = SmallButton("markdown")
-    on(click_md) do click
-        task = Threads.@async begin
-            file = export_md(book.file, book)
-            trigger_js_download(session, file)
-        end
-        show_spinner!(book.spinner, task; message="Exporting to Markdown...")
-        Base.errormonitor(task)
-    end
-    save_pdf, click_pdf = SmallButton("file-pdf")
-    pdf_js = js"""
-    $(click_pdf).on(click => {
-        window.print();
-    });
-    """
-    evaljs(session, pdf_js)
+"""
+    toolbar_button(icon_name, tooltip; class = "") -> (button, click)
 
-    # Add Quarto export
-    save_quarto, click_quarto = SmallButton("quarto.png")
-    on(click_quarto) do click
-        task = Threads.@async begin
-            file = export_quarto(joinpath(book.folder, "book.qmd"), book)
-            trigger_js_download(session, file)
-        end
-        show_spinner!(book.spinner, task; message="Exporting to Quarto...")
-        Base.errormonitor(task)
-    end
-
-    # Add Jupyter notebook export
-    save_ipynb, click_ipynb = SmallButton("notebook")
-    on(click_ipynb) do click
-        task = Threads.@async begin
-            file = export_ipynb(joinpath(book.folder, "book.ipynb"), book)
-            trigger_js_download(session, file)
-        end
-        show_spinner!(book.spinner, task; message="Exporting to Jupyter Notebook...")
-        Base.errormonitor(task)
-    end
-
-    # Add ZIP export
-    save_zip, click_zip = SmallButton("archive")
-    on(click_zip) do click
-        task = Threads.@async begin
-            book_name = splitext(basename(book.file))[1]
-            zip_file = joinpath(book.folder, "$(book_name).zip")
-            file = export_zip(book, zip_file)
-            trigger_js_download(session, file)
-        end
-        show_spinner!(book.spinner, task; message="Exporting to ZIP archive...")
-        Base.errormonitor(task)
-    end
-
-    save_html_tooltip = Tooltip(
-        save_html,
-        "Export the book to HTML"; position="bottom"
-    )
-    save_md_tooltip = Tooltip(
-        save_md,
-        "Export the book to Markdown"; position="bottom"
-    )
-    save_pdf_tooltip = Tooltip(
-        save_pdf,
-        "Print or save as PDF"; position="bottom"
-    )
-    save_quarto_tooltip = Tooltip(
-        save_quarto,
-        "Export the book to Quarto format"; position="bottom"
-    )
-    save_ipynb_tooltip = Tooltip(
-        save_ipynb,
-        "Export the book to Jupyter Notebook"; position="bottom"
-    )
-    save_zip_tooltip = Tooltip(
-        save_zip,
-        "Export the book project as ZIP archive (includes dependencies)"; position="bottom"
-    )
-    return DOM.div(
-        icon("save"), save_html_tooltip, save_md_tooltip, save_pdf_tooltip, save_quarto_tooltip, save_ipynb_tooltip, save_zip_tooltip;
-        class="saving small-menu-bar"
-    )
+A button of the book's toolbar, and the observable it notifies when it is clicked.
+"""
+function toolbar_button(icon_name::String, tooltip::String; class::String = "")
+    button, click = SmallButton(icon_name; class = class)
+    return Tooltip(button, tooltip; position = "bottom"), click
 end
 
+"""
+    menu_item(label, icon_name; class = "") -> (item, click)
+
+An entry of the toolbar's menu, and the observable it notifies when it is picked.
+"""
+function menu_item(label::String, icon_name::String; class::String = "")
+    click = Observable(false)
+    item = DOM.button(
+        icon(icon_name), DOM.span(label);
+        class = "bw-menu-item book-menu-item $class", onclick = js"() => $(click).notify(true)"
+    )
+    return item, click
+end
+
+"""
+    export_menu_items(session, book) -> Vector
+
+The menu entries that export the book: each writes a file and has the browser download
+it, with the toolbar's progress bar running meanwhile.
+"""
+function export_menu_items(session::Session, book::Book)
+    name = splitext(basename(book.file))[1]
+    formats = [
+        ("HTML", "html-file", "export-html", () -> export_html(joinpath(book.folder, "book.html"), book)),
+        ("Markdown", "markdown", "export-markdown", () -> export_md(book.file, book)),
+        ("Quarto", "quarto.png", "export-quarto", () -> export_quarto(joinpath(book.folder, "book.qmd"), book)),
+        ("Jupyter notebook", "notebook", "export-ipynb", () -> export_ipynb(joinpath(book.folder, "book.ipynb"), book)),
+        ("ZIP archive, with the project", "archive", "export-zip", () -> export_zip(book, joinpath(book.folder, "$(name).zip"))),
+    ]
+    items = Any[DOM.div("Export"; class = "bw-menu-title")]
+    for (label, icon_name, class, write_file) in formats
+        item, click = menu_item(label, icon_name; class = class)
+        on(session, click) do _
+            download() = trigger_js_download(session, write_file())
+            # the HTML export renders the book, which belongs on the first thread
+            task = class == "export-html" ? spawnat(download, 1) : Threads.@async download()
+            show_spinner!(book.spinner, task; message = "Exporting to $label...")
+            Base.errormonitor(task)
+        end
+        push!(items, item)
+    end
+    print_item = DOM.button(
+        icon("file-pdf"), DOM.span("Print, or save as PDF");
+        class = "bw-menu-item book-menu-item export-pdf", onclick = js"() => window.print()"
+    )
+    push!(items, print_item)
+    return items
+end
+
+"The toolbar's buttons that run all cells and stop them."
 function play_menu(book)
-    run_all_div, run_all_click = SmallButton("play")
-    stop_all_div, stop_all_click = SmallButton("debug-stop")
+    run_all, run_all_click = toolbar_button("play", "Run all cells"; class = "run-all")
+    stop_all, stop_all_click = toolbar_button("debug-stop", "Stop the running cells"; class = "stop-all")
     on(stop_all_click) do click
         println("Stopping all cells")
         if isa(book.runner, AsyncRunner)
@@ -492,18 +460,7 @@ function play_menu(book)
         end
         show_spinner!(book.spinner, task; message="Running all cells...")
     end
-    run_all_tooltip = Tooltip(
-        run_all_div,
-        "Run all cells in sequence"; position="bottom"
-    )
-    stop_all_tooltip = Tooltip(
-        stop_all_div,
-        "Stop all running cells"; position="bottom"
-    )
-    return DOM.div(
-        run_all_tooltip, stop_all_tooltip;
-        class="saving small-menu-bar"
-    )
+    return DOM.div(run_all, stop_all; class = "book-toolbar-group")
 end
 
 using Dates
@@ -915,19 +872,6 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
     )
 end
 
-prompt(agent, question) = nothing
-create_claude_agent(book) = nothing
-create_prompting_tools_agent(book) = nothing
-
-"Create chat agent for the book."
-function create_chat_agent(book::Book)
-    # Use Claude agent with local CLI (no API key needed)
-    agent = create_claude_agent(book)
-    isnothing(agent) || return agent
-    # Fallback to PromtingTools agent if Claude is not available
-    return create_prompting_tools_agent(book)
-end
-
 """
     logging_mode_option(book, mode, label, desc) -> DOM element
 
@@ -977,37 +921,84 @@ function logging_mode_picker(book::Book)
     )
 end
 
-function setup_menu(book::Book, tabbed_file_editor::TabbedFileEditor)
-    # ── Style editor button (was the entire settings menu)
-    style_setting_button, style_click = SmallButton("paintcan")
-    on(style_click) do _click
+"""
+    book_outline() -> (button, panel)
+
+The outline of the book: a toolbar button and the panel it opens, which lists the
+headings of the text cells. The page reads them when the panel opens, and a click on
+one scrolls to it.
+"""
+function book_outline()
+    list = DOM.div(; class = "book-outline-list")
+    sheet = DOM.div(DOM.div("Outline"; class = "book-outline-title"), list; class = "book-outline-sheet")
+    panel = DOM.div(sheet; class = "book-outline")
+    button, _ = SmallButton("list-tree"; class = "book-outline-button")
+    setup = js"$(Monaco).then(Monaco => Monaco.setup_outline($(button), $(panel), $(list)))"
+    return Tooltip(button, "Outline"; position = "bottom"), DOM.div(panel, setup)
+end
+
+"""
+    book_toolbar(session, book, file_editor) -> DOM
+
+The bar at the top of the book: the outline and the title on the left; on the right the
+buttons to run and stop the cells, the style editor, the files, and a menu with the
+exports and the settings. On a narrow screen only the run buttons and the menu stay.
+"""
+function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEditor)
+    outline_button, outline_panel = book_outline()
+    title = DOM.div(splitext(basename(book.file))[1]; class = "book-title")
+
+    # the style of the book is a Julia file: it opens in the file editor, and saving it restyles the page
+    function edit_style(_)
         style_path = initialize_file_for_editing(
             book.folder, "style.jl";
             plugin_template = get_plugin_template_path(book.folder),
         )
         update_filepath!(book.style_eval, style_path)
-        open_file!(tabbed_file_editor, style_path)
+        open_file!(file_editor, style_path)
     end
-    style_button_tooltip = Tooltip(
-        style_setting_button, "Open style editor"; position = "bottom",
-    )
+    style_button, style_click = toolbar_button("paintcan", "Edit the style of the book"; class = "edit-style wide-only")
+    style_item, style_item_click = menu_item("Edit the style", "paintcan"; class = "edit-style narrow-only")
+    on(edit_style, session, style_click)
+    on(edit_style, session, style_item_click)
 
-    # ── Settings popup (gear icon → opens picker)
-    settings_button, settings_click = SmallButton("settings")
+    file_dialog = OpenFileDialog()
+    on(session, file_dialog.file_selected) do path
+        open_file!(file_editor, isabspath(path) ? path : joinpath(file_dialog.base_folder[], path))
+    end
+    # with files open the button shows and hides them; without, it asks for one
+    function toggle_files(_)
+        if isempty(file_editor.editors)
+            show_dialog!(file_dialog)
+        else
+            file_editor.visible[] = !file_editor.visible[]
+        end
+    end
+    files_button, files_click = toolbar_button("files", "Files"; class = "toggle-files wide-only")
+    files_item, files_item_click = menu_item("Files", "files"; class = "toggle-files narrow-only")
+    open_item, open_click = menu_item("Open a file…", "folder-opened"; class = "open-file")
+    on(toggle_files, session, files_click)
+    on(toggle_files, session, files_item_click)
+    on(_ -> show_dialog!(file_dialog), session, open_click)
+
     settings_popup = PopUp(logging_mode_picker(book); show = false)
-    on(settings_click) do _click
+    settings_item, settings_click = menu_item("Settings…", "settings"; class = "open-settings")
+    on(session, settings_click) do _
         settings_popup.show[] = true
     end
-    settings_button_tooltip = Tooltip(
-        settings_button, "Settings"; position = "bottom",
-    )
 
-    return DOM.div(
-        style_button_tooltip,
-        settings_button_tooltip,
-        settings_popup;
-        class = "settings small-menu-bar",
+    more = BonitoWidgets.Menu(
+        [
+            style_item, files_item, open_item, DOM.div(; class = "bw-menu-sep narrow-only"),
+            export_menu_items(session, book)...,
+            DOM.div(; class = "bw-menu-sep"), settings_item,
+        ];
+        label = icon("ellipsis"), title = "Export, files and settings", class = "book-more-menu",
+        trigger_class = "small-button",
     )
+    left = DOM.div(outline_button, title; class = "book-toolbar-left")
+    right = DOM.div(play_menu(book), style_button, files_button, more; class = "book-toolbar-right")
+    return DOM.div(left, right, outline_panel, file_dialog, settings_popup; class = "book-main-menu")
 end
 
 function setup_completions(session, cell_module)
@@ -1121,35 +1112,18 @@ end
 function Bonito.jsrender(session::Session, book::Book)
     book.session = session
     session.metadata[:current_book] = book
-    runner = book.runner
     add_julia_mpc_route!(book)
 
-    # Cells render themselves with menu and callbacks via CellEditor.jsrender
-    cells = book.cells
+    file_editor = TabbedFileEditor()
+    book.widgets["file_editor"] = file_editor
+    toolbar = book_toolbar(session, book, file_editor)
 
-    # Create tabbed editor instead of separate file tabs
-    tabbed_editor = TabbedFileEditor(String[])
-    book.widgets["file_editor"] = tabbed_editor
-    _setup_menu = setup_menu(book, tabbed_editor)
-    save = saving_menu(session, book)
-    player = play_menu(book)
+    # The cells scroll in an area of their own, below the toolbar. They render
+    # themselves with menu and callbacks (`CellEditor`).
+    cells_area = DOM.div(DOM.div(book.cells; class="book-cells"); class="book-cells-area")
+    # the files open next to the cells on a wide screen, and over them on a narrow one
+    content = DOM.div(cells_area, file_editor; class="book-content")
 
-    menu = DOM.div(save, player, _setup_menu; class="book-main-menu")
-
-    # Wrap cells in scrollable area
-    cells_area = DOM.div(DOM.div(cells; class="book-cells"); class="book-cells-area")
-    # Create chat component with appropriate agent
-    chat_agent = create_chat_agent(book)
-    chat_component = ChatComponent(chat_agent; book=book)
-    book.widgets["chat"] = chat_component
-
-    # Create sidebar with widgets from book
-    sidebar = Sidebar([
-            ("file-editor", book.widgets["file_editor"], "File Editor", "file-code"),
-            ("chat", book.widgets["chat"], "AI Chat", "chat-sparkle")
-        ]; width="800px")
-
-    # Create horizontal sidebar for global logging
     # The bottom panel is the user's view into `book.console_log` —
     # the attributed history of every chunk of cell stdout/stderr,
     # populated by the runner regardless of mode. CSS in style.jl
@@ -1160,11 +1134,8 @@ function Bonito.jsrender(session::Session, book::Book)
             ("console", console_widget, "Console", "terminal")
         ]; width="100vw", orientation="horizontal")
 
-    # Create content area that includes both cells and sidebar
-    content = DOM.div(cells_area, sidebar; class="book-content")
-
-    # Create menu and spinner container to match width
-    menu_and_spinner = DOM.div(book.spinner, menu; class="book-menu-container")
+    # the progress bar runs along the lower edge of the toolbar
+    menu_and_spinner = DOM.div(toolbar, book.spinner; class="book-menu-container")
 
     # Create main content area (everything except the bottom global logging)
     main_content = DOM.div(menu_and_spinner, content; class="book-main-content")

@@ -11,13 +11,14 @@ Toggle button with icon and observable.
 - `icon_name::String`: Icon name
 - `obs_to_toggle::Observable{Bool}`: Boolean to toggle
 """
-function ToggleButton(icon_name::String, obs_to_toggle::Observable{Bool})
+function ToggleButton(icon_name::String, obs_to_toggle::Observable{Bool}; attributes...)
     button_icon = icon(icon_name)
     # Set initial class based on observable value
     initial_class = obs_to_toggle[] ? "small-button toggle-button active" : "small-button toggle-button"
 
     return DOM.button(
         button_icon;
+        attributes...,
         class = initial_class,
         onclick = js"""((event)=> {
             const button = event.target.closest('button');
@@ -75,7 +76,7 @@ function MonacoEditor(
         :hideCursorInOverviewRuler => true,
         :mouseWheelScrollSensitivity => 0,
         :fastScrollSensitivity => 0,
-        :wordWrap => "wordWrapColumn",
+        :wordWrap => "bounded",
         :wordWrapColumn => 80,
         # Auto-indentation and formatting options
         :autoIndent => "full",
@@ -437,7 +438,9 @@ function CellEditor(content, language, runner; show_editor = true, show_logging 
         content, runner;
         show_editor = show_editor, show_logging = show_logging, language = language,
         show_output = show_output, theme = theme,
-        tabCompletion = "on"
+        tabCompletion = "on",
+        # a cell is a few lines: a slim gutter, nothing to fold
+        folding = false, glyphMargin = false, lineNumbersMinChars = 3, lineDecorationsWidth = 8,
     )
     # Propagate the cell's uuid into the EvalEditor's cell_id ref so
     # the runner can stamp attributed entries into `book.console_log`
@@ -494,18 +497,23 @@ function Bonito.jsrender(session::Session, editor::CellEditor)
 
     show_output = Observable(jleditor.show_output[])
     on(x -> toggle!(jleditor; output = !jleditor.show_output[]), show_output)
-    out = ToggleButton("graph", show_output)
+    out = ToggleButton("graph", show_output; title = "Show or hide the output")
     show_editor_obs = Observable(jleditor.show_editor[])
     on(x -> toggle!(jleditor; editor = !jleditor.show_editor[]), show_editor_obs)
-    show_editor = ToggleButton("code", show_editor_obs)
+    show_editor = ToggleButton("code", show_editor_obs; title = "Show or hide the code")
     show_logging_obs = Observable(jleditor.show_logging[])
     on(x -> toggle!(jleditor; logging = !jleditor.show_logging[]), show_logging_obs)
-    show_logging = ToggleButton("terminal", show_logging_obs)
+    show_logging = ToggleButton("terminal", show_logging_obs; title = "Show or hide what the cell printed")
     delete_icon = icon("close", style = Styles("color" => "red"))
     click = Observable(false)
-    delete_editor = DOM.button(delete_icon; class = "small-button", onclick = js"event=> $(click).notify(true)")
+    delete_editor = DOM.button(delete_icon; class = "small-button", title = "Delete cell", onclick = js"event=> $(click).notify(true)")
     on(session, click) do x
         editor.delete_self[] = true
+    end
+    # Shift+Enter needs a keyboard that has it: the button runs the cell as well.
+    run_cell, run_click = SmallButton("play"; class = "run-cell", title = "Run cell (Shift+Enter)")
+    on(session, run_click) do _
+        run_from_newest!(jleditor)
     end
 
     hover_id = "$(editor.uuid)-hover"
@@ -529,8 +537,8 @@ function Bonito.jsrender(session::Session, editor::CellEditor)
         })
     }
     """
-    drag_handle = DOM.div(icon("gripper", size = "14px"); class = "drag-handle small-button", draggable = "true")
-    hover_buttons = DOM.div(drag_handle, show_editor, show_logging, out, delete_editor; class = "hover-buttons", id = hover_id)
+    drag_handle = DOM.div(icon("gripper", size = "14px"); class = "drag-handle small-button", draggable = "true", title = "Drag to move the cell")
+    hover_buttons = DOM.div(drag_handle, run_cell, show_editor, show_logging, out, delete_editor; class = "hover-buttons", id = hover_id)
 
     # Create small always-visible language indicator positioned in bottom right
     names = Dict(lang_name => lang.icon for (lang_name, lang) in ALL_LANGUAGES)
@@ -546,7 +554,7 @@ function Bonito.jsrender(session::Session, editor::CellEditor)
     cell = DOM.div(hover_buttons, card_content, DOM.div(output_div, tabindex = 0), style = Styles("position" => "relative"))
     # Create a separate proximity area
     proximity_area = DOM.div(class = "cell-menu-proximity-area")
-    container = DOM.div(cell, proximity_area, style = Styles("position" => "relative"), id = container_id, tabindex = 0)
+    container = DOM.div(cell, proximity_area; class = "bb-cell", style = Styles("position" => "relative"), id = container_id, tabindex = 0)
 
     # Add collapsed class to container based on editor visibility
     container_class = map(any_visible) do visible

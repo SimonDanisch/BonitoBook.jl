@@ -3,7 +3,7 @@
 // This code was bundled using `deno bundle` and it's not recommended to edit it manually
 
 const importMeta = {
-    url: "file:///sim/Programmieren/AgentsDev/dev/BonitoBook/src/javascript/vendor/monaco.js",
+    url: "file:///sim/Programmieren/WhiskDev/dev/BonitoBook/src/javascript/vendor/monaco.js",
     main: false
 };
 const monacoStyle = document.createElement('style');
@@ -184752,6 +184752,28 @@ function rebind_hover_factory(m) {
 function is_export_mode() {
     return window.BONITO_EXPORT_MODE === true;
 }
+const COARSE_POINTER = window.matchMedia("(pointer: coarse)");
+const NARROW_SCREEN = window.matchMedia("(max-width: 640px)");
+function is_touch() {
+    return COARSE_POINTER.matches;
+}
+function narrow_options(options, in_cell) {
+    return in_cell ? {
+        ...options,
+        lineNumbers: "off",
+        lineDecorationsWidth: 10,
+        glyphMargin: false,
+        folding: false
+    } : {
+        ...options,
+        lineNumbersMinChars: 3,
+        glyphMargin: false,
+        folding: false,
+        minimap: {
+            enabled: false
+        }
+    };
+}
 class MonacoEditor {
     constructor(editor_div, options, init_callback, hiding_direction, visible, theme){
         this.editor_div = editor_div;
@@ -184791,7 +184813,9 @@ class MonacoEditor {
         monaco.then((monaco)=>{
             if (this.disposed) return;
             const div = this.editor_div;
-            const editor = monaco.editor.create(div, this.options);
+            const in_cell = !div.classList.contains("file-editor");
+            const options = NARROW_SCREEN.matches ? narrow_options(this.options, in_cell) : this.options;
+            const editor = monaco.editor.create(div, options);
             div._editor_instance = this.editor;
             this.set_theme(this.theme);
             this.initialized = true;
@@ -185032,19 +185056,19 @@ class Book {
     update_order(uuids) {
         this.cells = uuids;
     }
-    add_editor(editor, uuid1) {
-        this.editors[uuid1] = editor;
+    add_editor(editor, uuid) {
+        this.editors[uuid] = editor;
     }
-    add_below(uuid_above, uuid1) {
+    add_below(uuid_above, uuid) {
         const index = this.cells.indexOf(uuid_above);
         if (index === -1) {
             throw new Error("Cell not found in the book.");
         }
-        this.cells.splice(index + 1, 0, uuid1);
+        this.cells.splice(index + 1, 0, uuid);
     }
     get_up(editor) {
-        const uuid1 = editor.cell_uuid;
-        const index = this.cells.indexOf(uuid1);
+        const uuid = editor.cell_uuid;
+        const index = this.cells.indexOf(uuid);
         if (index <= 0) return null;
         for(let i = index - 1; i >= 0; i--){
             const up_uuid = this.cells[i];
@@ -185055,8 +185079,8 @@ class Book {
         return null;
     }
     get_down(editor) {
-        const uuid1 = editor.cell_uuid;
-        const index = this.cells.indexOf(uuid1);
+        const uuid = editor.cell_uuid;
+        const index = this.cells.indexOf(uuid);
         if (index === -1 || index >= this.cells.length - 1) return null;
         for(let i = index + 1; i < this.cells.length; i++){
             const down_uuid = this.cells[i];
@@ -185066,13 +185090,13 @@ class Book {
         }
         return null;
     }
-    remove_editor(uuid1) {
-        delete this.editors[uuid1];
-        const index = this.cells.indexOf(uuid1);
+    remove_editor(uuid) {
+        delete this.editors[uuid];
+        const index = this.cells.indexOf(uuid);
         if (index !== -1) {
             this.cells.splice(index, 1);
         }
-        document.getElementById(uuid1).parentElement.remove();
+        document.getElementById(uuid).parentElement.remove();
     }
     setup_drag_drop(move_cell_obs) {
         this.move_cell_obs = move_cell_obs;
@@ -185110,15 +185134,15 @@ class Book {
         }
         this.auto_scroll_speed = 0;
     }
-    get_cell_wrapper(uuid1) {
-        const el = document.getElementById(uuid1);
+    get_cell_wrapper(uuid) {
+        const el = document.getElementById(uuid);
         return el ? el.parentElement : null;
     }
-    start_drag(uuid1, event) {
-        const wrapper = this.get_cell_wrapper(uuid1);
+    start_drag(uuid, event) {
+        const wrapper = this.get_cell_wrapper(uuid);
         if (!wrapper) return;
         this.drag_state = {
-            uuid: uuid1,
+            uuid,
             wrapper
         };
         this.drag_start_y = event.clientY;
@@ -185128,7 +185152,7 @@ class Book {
             this.drop_indicator.className = "drop-indicator";
         }
         event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("application/x-bonitobook-cell", String(uuid1));
+        event.dataTransfer.setData("application/x-bonitobook-cell", String(uuid));
         const img = new Image();
         img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
         event.dataTransfer.setDragImage(img, 0, 0);
@@ -185187,9 +185211,9 @@ class Book {
             target.wrapper.classList.add("drop-target-after");
             target.wrapper.classList.remove("drop-target-before");
         }
-        for (const uuid1 of this.cells){
-            if (uuid1 === target.uuid) continue;
-            const wrapper = this.get_cell_wrapper(uuid1);
+        for (const uuid of this.cells){
+            if (uuid === target.uuid) continue;
+            const wrapper = this.get_cell_wrapper(uuid);
             if (wrapper) {
                 wrapper.classList.remove("drop-target-before", "drop-target-after");
             }
@@ -185236,9 +185260,9 @@ class Book {
     find_closest_cell(clientY) {
         let closest = null;
         let closestDist = Infinity;
-        for (const uuid1 of this.cells){
-            if (this.drag_state && uuid1 === this.drag_state.uuid) continue;
-            const wrapper = this.get_cell_wrapper(uuid1);
+        for (const uuid of this.cells){
+            if (this.drag_state && uuid === this.drag_state.uuid) continue;
+            const wrapper = this.get_cell_wrapper(uuid);
             if (!wrapper) continue;
             const rect = wrapper.getBoundingClientRect();
             const mid = rect.top + rect.height / 2;
@@ -185246,7 +185270,7 @@ class Book {
             if (dist < closestDist) {
                 closestDist = dist;
                 closest = {
-                    uuid: uuid1,
+                    uuid,
                     wrapper
                 };
             }
@@ -185255,13 +185279,13 @@ class Book {
     }
 }
 const BOOK = new Book();
-function insert_editor_at_index(elem, uuid1, index) {
+function insert_editor_at_index(elem, uuid, index) {
     if (BOOK.cells.length === 0) {
         const container = document.querySelector(".book-cells");
         if (container) {
             container.appendChild(elem);
         }
-        BOOK.cells.push(uuid1);
+        BOOK.cells.push(uuid);
         return;
     }
     const arrayIndex = index - 1;
@@ -185271,7 +185295,7 @@ function insert_editor_at_index(elem, uuid1, index) {
         if (first_editor_div) {
             first_editor_div.parentElement.insertAdjacentElement("beforebegin", elem);
         }
-        BOOK.cells.unshift(uuid1);
+        BOOK.cells.unshift(uuid);
         return;
     }
     if (arrayIndex >= BOOK.cells.length) {
@@ -185280,7 +185304,7 @@ function insert_editor_at_index(elem, uuid1, index) {
         if (last_editor_div) {
             last_editor_div.parentElement.insertAdjacentElement("afterend", elem);
         }
-        BOOK.cells.push(uuid1);
+        BOOK.cells.push(uuid);
         return;
     }
     const after_uuid = BOOK.cells[arrayIndex - 1];
@@ -185288,15 +185312,15 @@ function insert_editor_at_index(elem, uuid1, index) {
     if (after_editor_div) {
         after_editor_div.parentElement.insertAdjacentElement("afterend", elem);
     }
-    BOOK.cells.splice(arrayIndex, 0, uuid1);
+    BOOK.cells.splice(arrayIndex, 0, uuid);
 }
-function add_editor_at_beginning(elem, uuid1) {
-    insert_editor_at_index(elem, uuid1, 1);
+function add_editor_at_beginning(elem, uuid) {
+    insert_editor_at_index(elem, uuid, 1);
 }
-function add_editor_below(above_editor_uuid, elem, uuid1) {
+function add_editor_below(above_editor_uuid, elem, uuid) {
     const idx = BOOK.cells.indexOf(above_editor_uuid);
     if (idx !== -1) {
-        insert_editor_at_index(elem, uuid1, idx + 2);
+        insert_editor_at_index(elem, uuid, idx + 2);
     }
 }
 function add_command(editor, label, keybinding, callback) {
@@ -185340,28 +185364,106 @@ function toggle_elem(show, elem, direction) {
         elem.classList.add(hide_class);
     }
 }
+function setup_outline(button, panel, list) {
+    const close = ()=>panel.classList.remove("open");
+    const open = ()=>{
+        const headings = document.querySelectorAll(".book-cells .cell-output-markdown :is(h1, h2, h3)");
+        const items = Array.from(headings, (heading)=>{
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = `book-outline-item level-${heading.tagName[1]}`;
+            item.textContent = heading.textContent;
+            item.addEventListener("click", ()=>{
+                close();
+                heading.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            });
+            return item;
+        });
+        if (items.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "book-outline-empty";
+            empty.textContent = "The headings of the text cells are listed here.";
+            items.push(empty);
+        }
+        list.replaceChildren(...items);
+        panel.classList.add("open");
+    };
+    button.addEventListener("click", ()=>panel.classList.contains("open") ? close() : open());
+    panel.addEventListener("click", (e)=>{
+        if (e.target === panel) close();
+    });
+    document.addEventListener("keydown", (e)=>{
+        if (e.key === "Escape") close();
+    });
+}
+function select_cell(cell) {
+    document.querySelectorAll(".bb-cell.bb-selected").forEach((other)=>{
+        if (other !== cell) other.classList.remove("bb-selected");
+    });
+    if (cell) cell.classList.add("bb-selected");
+}
+function track_keyboard() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = ()=>{
+        const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+        document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    update();
+}
+let outside_clicks_watched = false;
+function watch_outside_clicks() {
+    if (outside_clicks_watched) return;
+    outside_clicks_watched = true;
+    track_keyboard();
+    document.addEventListener("click", (e)=>{
+        activate_plot(e.target.closest(".cell-output canvas"));
+        if (e.target.closest(".bb-cell, .new-cell-menu")) return;
+        select_cell(null);
+        const active = document.activeElement;
+        if (is_touch() && active && active.closest(".bb-cell")) active.blur();
+    });
+}
+function activate_plot(canvas) {
+    document.querySelectorAll(".cell-output canvas.bb-active").forEach((other)=>{
+        if (other !== canvas) other.classList.remove("bb-active");
+    });
+    if (canvas && is_touch() && canvas.style.touchAction === "none") canvas.classList.add("bb-active");
+}
 function setup_cell_editor(eval_editor, buttons_id, container_id, card_content_id, loading_obs, all_visible_obs, hide_on_focus_obs, focused) {
     const buttons = document.getElementById(buttons_id);
     const container = document.getElementById(container_id);
     const card_content = document.getElementById(card_content_id);
-    if (!eval_editor) {
-        console.warn("No editor found for uuid:", uuid);
-        console.log(BOOK.editors);
-    }
+    watch_outside_clicks();
     eval_editor.focused = focused;
-    const make_visible = ()=>{
-        buttons.style.opacity = 1.0;
-    };
-    const hide = ()=>{
-        buttons.style.opacity = 0.0;
-    };
+    const cell = container;
     if (!is_export_mode()) {
-        container.addEventListener("mouseover", make_visible);
-        container.addEventListener("mouseout", hide);
+        container.addEventListener("mouseover", ()=>cell.classList.add("bb-hover"));
+        container.addEventListener("mouseout", ()=>cell.classList.remove("bb-hover"));
+        container.addEventListener("click", ()=>select_cell(cell));
     }
+    const editor_div = eval_editor.editor.editor_div;
+    const lock = ()=>editor_div.classList.toggle("bb-locked", is_touch());
+    lock();
+    COARSE_POINTER.addEventListener("change", lock);
+    editor_div.addEventListener("click", (e)=>{
+        if (!editor_div.classList.contains("bb-locked")) return;
+        editor_div.classList.remove("bb-locked");
+        eval_editor.editor.editor.then((editor)=>{
+            const target = editor.getTargetAtClientPoint(e.clientX, e.clientY);
+            if (target && target.position) editor.setPosition(target.position);
+            editor.focus();
+        });
+    });
     eval_editor.editor.editor.then((editor)=>{
+        editor.onDidBlurEditorWidget(lock);
         editor.onDidFocusEditorWidget(()=>{
-            Object.entries(BOOK.editors).forEach(([uuid1, other])=>{
+            Object.entries(BOOK.editors).forEach(([uuid, other])=>{
                 if (other !== editor) {
                     other.focused.notify(false);
                 }
@@ -185405,13 +185507,13 @@ function setup_cell_editor(eval_editor, buttons_id, container_id, card_content_i
     });
     if (!is_export_mode()) {
         container.addEventListener("focus", (e)=>{
-            if (hide_on_focus_obs.value) {
+            if (hide_on_focus_obs.value && !is_touch()) {
                 eval_editor.toggle_editor(true);
                 eval_editor.toggle_output(false);
             }
         });
         container.addEventListener("click", (e)=>{
-            if (hide_on_focus_obs.value) {
+            if (hide_on_focus_obs.value && !is_touch()) {
                 const monacoEditor = container.querySelector(".monaco-editor");
                 if (!monacoEditor || !monacoEditor.contains(e.target)) {
                     eval_editor.toggle_editor(true);
@@ -185426,27 +185528,26 @@ function setup_cell_editor(eval_editor, buttons_id, container_id, card_content_i
             }
         });
         container.addEventListener("focusout", (e)=>{
-            if (hide_on_focus_obs.value) {
-                if (!container.contains(e.relatedTarget)) {
-                    eval_editor.editor.editor.then((editor)=>{
-                        eval_editor.toggle_editor(false);
-                        eval_editor.toggle_output(true);
-                        eval_editor.set_source(editor);
-                        eval_editor.run();
-                        eval_editor.send();
-                    });
-                }
-            }
+            if (!hide_on_focus_obs.value || container.contains(e.relatedTarget)) return;
+            const source = eval_editor.editor;
+            if (!source.initialized || source.editor_div.classList.contains(`hide-${source.hiding_direction}`)) return;
+            source.editor.then((editor)=>{
+                eval_editor.toggle_editor(false);
+                eval_editor.toggle_output(true);
+                eval_editor.set_source(editor);
+                eval_editor.run();
+                eval_editor.send();
+            });
         });
     }
     const drag_handle = buttons.querySelector(".drag-handle");
     if (drag_handle) {
         const cell_div = container.closest("[id]");
         const cell_wrapper = cell_div ? cell_div.parentElement : null;
-        const uuid1 = cell_div ? parseInt(cell_div.id) : null;
-        if (cell_wrapper && uuid1 !== null) {
+        const uuid = cell_div ? parseInt(cell_div.id) : null;
+        if (cell_wrapper && uuid !== null) {
             drag_handle.addEventListener("dragstart", (e)=>{
-                BOOK.start_drag(uuid1, e);
+                BOOK.start_drag(uuid, e);
             });
             drag_handle.addEventListener("dragend", ()=>{
                 BOOK.end_drag();
@@ -185592,11 +185693,11 @@ function move_down(editor) {
         }
     }
 }
-function register_cell_editor(eval_editor, uuid1) {
+function register_cell_editor(eval_editor, uuid) {
     monaco.then((monaco)=>{
         eval_editor.editor.editor.then((editor)=>{
-            BOOK.add_editor(eval_editor, uuid1);
-            editor.cell_uuid = uuid1;
+            BOOK.add_editor(eval_editor, uuid);
+            editor.cell_uuid = uuid;
             const cursorAtBottomKey = editor.createContextKey("editorCursorAtBottom", false);
             const cursorAtTopKey = editor.createContextKey("editorCursorAtTop", false);
             const update_corsor_context = ()=>{
@@ -185608,7 +185709,7 @@ function register_cell_editor(eval_editor, uuid1) {
             editor.onDidChangeCursorPosition(update_corsor_context);
             update_corsor_context();
             editor.addAction({
-                id: `move-up-${uuid1}`,
+                id: `move-up-${uuid}`,
                 label: "Move up",
                 precondition: "editorTextFocus && !suggestWidgetVisible && editorCursorAtTop",
                 keybindings: [
@@ -185618,7 +185719,7 @@ function register_cell_editor(eval_editor, uuid1) {
                 contextMenuGroupId: "navigation"
             });
             editor.addAction({
-                id: `move-down-${uuid1}`,
+                id: `move-down-${uuid}`,
                 label: "Move down",
                 keybindings: [
                     monaco.KeyCode.DownArrow
@@ -185743,6 +185844,7 @@ class MonacoDiffEditor {
 }
 export { colorize as colorize };
 export { language_for_path as language_for_path };
+export { is_touch as is_touch };
 export { MonacoEditor as MonacoEditor };
 export { EvalEditor as EvalEditor };
 export { BOOK as BOOK };
@@ -185752,6 +185854,7 @@ export { add_editor_below as add_editor_below };
 export { add_command as add_command };
 export { resize_to_lines as resize_to_lines };
 export { toggle_elem as toggle_elem };
+export { setup_outline as setup_outline };
 export { setup_cell_editor as setup_cell_editor };
 export { register_completions as register_completions };
 export { register_cell_editor as register_cell_editor };

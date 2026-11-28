@@ -154,6 +154,23 @@ function is_export_mode() {
     return window.BONITO_EXPORT_MODE === true;
 }
 
+// A finger instead of a mouse: a drag scrolls the page, a tap selects, and
+// nothing reacts to hovering. Asked every time, since a tablet can gain a mouse.
+const COARSE_POINTER = window.matchMedia("(pointer: coarse)");
+const NARROW_SCREEN = window.matchMedia("(max-width: 640px)");
+export function is_touch() {
+    return COARSE_POINTER.matches;
+}
+
+// What an editor is created with on a narrow screen, where the width goes to
+// the code: a cell's has no line numbers and no gutter, a file's slim ones and
+// no minimap.
+function narrow_options(options, in_cell) {
+    return in_cell
+        ? { ...options, lineNumbers: "off", lineDecorationsWidth: 10, glyphMargin: false, folding: false }
+        : { ...options, lineNumbersMinChars: 3, glyphMargin: false, folding: false, minimap: { enabled: false } };
+}
+
 export class MonacoEditor {
     constructor(
         editor_div,
@@ -201,7 +218,9 @@ export class MonacoEditor {
         monaco.then((monaco) => {
             if (this.disposed) return;      // its session ended before it was shown
             const div = this.editor_div;
-            const editor = monaco.editor.create(div, this.options);
+            const in_cell = !div.classList.contains("file-editor");
+            const options = NARROW_SCREEN.matches ? narrow_options(this.options, in_cell) : this.options;
+            const editor = monaco.editor.create(div, options);
             div._editor_instance = this.editor;
             this.set_theme(this.theme);
             this.initialized = true;
@@ -869,6 +888,95 @@ export function toggle_elem(show, elem, direction) {
     }
 }
 
+// The outline lists the headings of the text cells. It is read from the page
+// each time it opens, so it never lags behind the cells. A click on a heading
+// scrolls to it; a click next to the list or Escape closes it.
+export function setup_outline(button, panel, list) {
+    const close = () => panel.classList.remove("open");
+    const open = () => {
+        const headings = document.querySelectorAll(".book-cells .cell-output-markdown :is(h1, h2, h3)");
+        const items = Array.from(headings, (heading) => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = `book-outline-item level-${heading.tagName[1]}`;
+            item.textContent = heading.textContent;
+            item.addEventListener("click", () => {
+                close();
+                heading.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+            return item;
+        });
+        if (items.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "book-outline-empty";
+            empty.textContent = "The headings of the text cells are listed here.";
+            items.push(empty);
+        }
+        list.replaceChildren(...items);
+        panel.classList.add("open");
+    };
+    button.addEventListener("click", () => (panel.classList.contains("open") ? close() : open()));
+    panel.addEventListener("click", (e) => {
+        if (e.target === panel) close();
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") close();
+    });
+}
+
+// One cell is selected at a time: the one that was last clicked or tapped.
+function select_cell(cell) {
+    document.querySelectorAll(".bb-cell.bb-selected").forEach((other) => {
+        if (other !== cell) other.classList.remove("bb-selected");
+    });
+    if (cell) cell.classList.add("bb-selected");
+}
+
+// An on-screen keyboard covers the lower part of the page without resizing it.
+// `--keyboard-inset` is how much it covers, so that what is fixed to the bottom
+// of the screen (the buttons of the selected cell) can stay above it.
+function track_keyboard() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+        const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+        document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    update();
+}
+
+// A click outside of every cell selects none. On a touch screen it also ends
+// editing: not every browser takes the focus from a text field when the page
+// behind it is tapped, and the keyboard would stay.
+let outside_clicks_watched = false;
+function watch_outside_clicks() {
+    if (outside_clicks_watched) return;
+    outside_clicks_watched = true;
+    track_keyboard();
+    document.addEventListener("click", (e) => {
+        activate_plot(e.target.closest(".cell-output canvas"));
+        if (e.target.closest(".bb-cell, .new-cell-menu")) return;
+        select_cell(null);
+        const active = document.activeElement;
+        if (is_touch() && active && active.closest(".bb-cell")) active.blur();
+    });
+}
+
+// A plot that is turned by dragging (a 3D scene with orbit controls) claims
+// every touch on it, and a finger that lands on it could no longer scroll the
+// page. On a touch screen such a plot therefore lets vertical drags scroll (see
+// `.cell-output canvas` in the style) until it is tapped: then it is active
+// and takes all touches, until something else is tapped.
+function activate_plot(canvas) {
+    document.querySelectorAll(".cell-output canvas.bb-active").forEach((other) => {
+        if (other !== canvas) other.classList.remove("bb-active");
+    });
+    // the inline style is how the plot says that it handles touches itself
+    if (canvas && is_touch() && canvas.style.touchAction === "none") canvas.classList.add("bb-active");
+}
+
 export function setup_cell_editor(
     eval_editor,
     buttons_id,
@@ -884,25 +992,43 @@ export function setup_cell_editor(
     const container = document.getElementById(container_id);
     const card_content = document.getElementById(card_content_id);
 
-    if (!eval_editor) {
-        console.warn("No editor found for uuid:", uuid);
-        console.log(BOOK.editors);
-    }
+    watch_outside_clicks();
     eval_editor.focused = focused;
-    const make_visible = () => {
-        buttons.style.opacity = 1.0;
-    };
-    const hide = () => {
-        buttons.style.opacity = 0.0;
-    };
+    // The state of the cell is kept as classes of its container (`.bb-cell`):
+    // the class of the element around it is rewritten when the cell collapses.
+    const cell = container;
 
-    // Only add hover behavior if not in export mode
+    // The cell's buttons show while the mouse is over the cell, and for the
+    // selected cell: on a touch screen there is no hovering, and a tap selects.
+    // Hidden, they take no clicks (see `.hover-buttons` in the style).
     if (!is_export_mode()) {
-        container.addEventListener("mouseover", make_visible);
-        container.addEventListener("mouseout", hide);
+        container.addEventListener("mouseover", () => cell.classList.add("bb-hover"));
+        container.addEventListener("mouseout", () => cell.classList.remove("bb-hover"));
+        container.addEventListener("click", () => select_cell(cell));
     }
+
+    // Monaco takes every touch it gets, so a finger dragged over code would
+    // scroll nothing. On a touch screen the editor of a cell therefore takes
+    // touches only while the cell is edited: a tap on the code starts that, and
+    // it ends when the editor loses the focus.
+    const editor_div = eval_editor.editor.editor_div;
+    const lock = () => editor_div.classList.toggle("bb-locked", is_touch());
+    lock();
+    // a tablet can gain or lose a mouse
+    COARSE_POINTER.addEventListener("change", lock);
+    editor_div.addEventListener("click", (e) => {
+        if (!editor_div.classList.contains("bb-locked")) return;
+        editor_div.classList.remove("bb-locked");
+        eval_editor.editor.editor.then((editor) => {
+            const target = editor.getTargetAtClientPoint(e.clientX, e.clientY);
+            if (target && target.position) editor.setPosition(target.position);
+            editor.focus();
+        });
+    });
+
     // Track focus events on the Monaco editor
     eval_editor.editor.editor.then((editor) => {
+        editor.onDidBlurEditorWidget(lock);
         editor.onDidFocusEditorWidget(() => {
             // Clear focus from all other cells first
             Object.entries(BOOK.editors).forEach(([uuid, other]) => {
@@ -959,14 +1085,17 @@ export function setup_cell_editor(
     });
     // Only add markdown click-to-edit behavior if not in export mode
     if (!is_export_mode()) {
+        // With a mouse, a click on the text of a markdown cell edits it. A finger
+        // touches text all the time, to scroll or to select the cell, so there
+        // the cell's "code" button is the way in.
         container.addEventListener("focus", (e) => {
-            if (hide_on_focus_obs.value) {
+            if (hide_on_focus_obs.value && !is_touch()) {
                 eval_editor.toggle_editor(true);
                 eval_editor.toggle_output(false);
             }
         });
         container.addEventListener("click", (e) => {
-            if (hide_on_focus_obs.value) {
+            if (hide_on_focus_obs.value && !is_touch()) {
                 // Only trigger if click is on output area, not on the Monaco editor
                 const monacoEditor = container.querySelector(".monaco-editor");
                 if (!monacoEditor || !monacoEditor.contains(e.target)) {
@@ -983,18 +1112,21 @@ export function setup_cell_editor(
                 }
             }
         });
+        // Leaving a text cell whose source is open renders it again. A cell that
+        // was only selected has nothing to render, and its editor may not exist
+        // yet: waiting for it here would close the source the moment it is
+        // opened later.
         container.addEventListener("focusout", (e) => {
-            if (hide_on_focus_obs.value) {
-                if (!container.contains(e.relatedTarget)) {
-                    eval_editor.editor.editor.then((editor) => {
-                        eval_editor.toggle_editor(false);
-                        eval_editor.toggle_output(true);
-                        eval_editor.set_source(editor);
-                        eval_editor.run();
-                        eval_editor.send();
-                    });
-                }
-            }
+            if (!hide_on_focus_obs.value || container.contains(e.relatedTarget)) return;
+            const source = eval_editor.editor;
+            if (!source.initialized || source.editor_div.classList.contains(`hide-${source.hiding_direction}`)) return;
+            source.editor.then((editor) => {
+                eval_editor.toggle_editor(false);
+                eval_editor.toggle_output(true);
+                eval_editor.set_source(editor);
+                eval_editor.run();
+                eval_editor.send();
+            });
         });
     }
 
