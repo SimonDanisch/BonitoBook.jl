@@ -14,18 +14,11 @@ BonitoBook.book("new-notebook.md") # non existing files create a new notebook
 path = normpath(joinpath(dirname(pathof(BonitoBook)), "..", "docs", "examples"))
 BonitoBook.book(joinpath(path, "intro.md"))
 BonitoBook.book(joinpath(path, "sunny.md"))
-BonitoBook.book(joinpath(path, "juliacon25.md"))
+BonitoBook.book(joinpath(path, "book-example.md"))
 BonitoBook.book(joinpath(path, "slideshow_example.md"))
 ```
 
 
 ## License
 
-BonitoBook.jl is dual-licensed:
-
-- **Non-commercial use:** Licensed under the PolyForm Noncommercial open source License 1.0.0. See [LICENSE](LICENSE).
-* **Commercial use:** Requires a commercial license. Contact [info@makie.org](mailto:info@makie.org) for pricing and terms.
-  Limited commercial use is permitted without a commercial license, including:
-  * internal testing and evaluation purposes
-
-All other commercial use requires a license.
+BonitoBook.jl is available under the [MIT License](LICENSE).
