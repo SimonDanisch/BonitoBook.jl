@@ -1,0 +1,554 @@
+<!doctype html>
+<html class="bonito-fragment"><head><script src="./bonito/js/Bonito.bundled15348122630315682078.js" type="module"></script><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta charset="UTF-8" /><title>BonitoBook</title><style>.bs-19525e932592f3a7 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+  margin: 0 0 3rem 0;
+  color: var(--text-primary);
+}
+.bs-621291aa9a4fbac9 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+.bs-0e43e235cae3d626 {
+  margin: 0 0 0.75rem 0;
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+.bs-7a037a6d8732aeed {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.bs-cfcfd146318e81a9 {
+  text-align: center;
+}
+.bs-73a784f027dd4261 {
+  flex: 1 1 300px;
+  margin: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.bs-af447d46d59d6724 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: center;
+}
+.bs-550851f15af1b227 {
+  width: 100%;
+  height: auto;
+}
+.bs-490300772c5fdbce {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4rem 1rem;
+}
+.bs-bf046453f427b700 {
+  background: var(--bg-primary);
+}
+.bs-fa1885e11312a8cf {
+  width: 1.2em;
+  height: 1.2em;
+  max-width: 1.2em;
+  max-height: 1.2em;
+}
+</style><style>:root {
+  --header-height: 80px;
+  --navbar-height: 50px;
+  --content-padding: 40px;
+  --card-gap: 20px;
+  --max-content-width: 1200px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --site-bg-primary: #ffffff;
+    --site-text-primary: #24292e;
+    --site-text-secondary: #555555;
+    --site-border-primary: rgba(0, 0, 0, 0.1);
+    --site-border-secondary: #ccc;
+    --site-shadow-soft: 0 4px 8px rgba(0, 0, 51, 0.2);
+    --site-shadow-button: 0 2px 4px rgba(0, 0, 0, 0.2);
+    --site-shadow-inset: inset 2px 2px 5px rgba(0, 0, 0, 0.5);
+    --site-hover-bg: #ddd;
+    --site-menu-hover-bg: rgba(0, 0, 0, 0.05);
+    --site-accent-blue: #0366d6;
+    --site-animation-glow: 0 0 20px rgba(0, 150, 51, 0.8);
+    --site-icon-color: #666666;
+    --site-icon-hover-color: #333333;
+    --site-icon-filter: none;
+    --site-icon-hover-filter: brightness(0.7);
+    --site-scrollbar-track: #f1f1f1;
+    --site-scrollbar-thumb: #c1c1c1;
+    --site-scrollbar-thumb-hover: #a8a8a8;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --site-bg-primary: #1e1e1e;
+    --site-text-primary: rgb(212, 212, 212);
+    --site-text-secondary: rgb(212, 212, 212);
+    --site-border-primary: rgba(255, 255, 255, 0.1);
+    --site-border-secondary: rgba(255, 255, 255, 0.1);
+    --site-shadow-soft: 0 4px 8px rgba(255, 255, 255, 0.2);
+    --site-shadow-button: 0 2px 4px rgba(255, 255, 255, 0.2);
+    --site-shadow-inset: inset 2px 2px 3px rgba(0, 0, 0, 0.5);
+    --site-hover-bg: rgba(255, 255, 255, 0.1);
+    --site-menu-hover-bg: rgba(255, 255, 255, 0.05);
+    --site-accent-blue: #0366d6;
+    --site-animation-glow: 0 0 20px rgba(10, 155, 55, 0.5);
+    --site-icon-color: #cccccc;
+    --site-icon-hover-color: #ffffff;
+    --site-icon-filter: invert(1);
+    --site-icon-hover-filter: invert(1) brightness(1.2);
+    --site-scrollbar-track: #2d2d2d;
+    --site-scrollbar-thumb: #555555;
+    --site-scrollbar-thumb-hover: #777777;
+  }
+  code {
+    background-color: var(--site-menu-hover-bg);
+    color: var(--site-text-primary);
+  }
+}
+* {
+  box-sizing: border-box;
+  color: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: var(--site-scrollbar-thumb) var(--site-scrollbar-track);
+}
+html {
+  background-color: var(--site-bg-primary);
+  color: var(--site-text-primary);
+}
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Roboto', 'Arial', sans-serif;
+  background-color: var(--site-bg-primary);
+  color: var(--site-text-primary);
+  line-height: 1.6;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+::-webkit-scrollbar {
+  width: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--site-scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--site-scrollbar-thumb);
+  border-radius: 6px;
+  border: 2px solid var(--site-scrollbar-track);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--site-scrollbar-thumb-hover);
+}
+.bonitobook-header {
+  background: linear-gradient(135deg, var(--site-bg-primary) 0%, var(--site-menu-hover-bg) 100%);
+  border-bottom: 1px solid var(--site-border-primary);
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--site-shadow-soft);
+  backdrop-filter: blur(10px);
+  position: relative;
+}
+.bonitobook-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--site-animation-glow);
+  opacity: 0.03;
+  pointer-events: none;
+}
+.header-content {
+  width: 100%;
+  max-width: var(--max-content-width);
+  padding: 0 var(--content-padding);
+}
+.header-title {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--site-text-primary);
+}
+.bonitobook-navbar {
+  background-color: var(--site-bg-primary);
+  border-bottom: 1px solid var(--site-border-primary);
+  padding: 0 40px;
+  height: var(--navbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+.nav-items {
+  display: flex;
+  width: 100%;
+}
+.nav-item {
+  text-decoration: none;
+  color: var(--site-text-primary);
+  font-weight: 500;
+  padding: 10px 16px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.nav-item:hover {
+  background-color: var(--site-hover-bg);
+  color: var(--site-accent-blue);
+}
+.bonitobook-page {
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--site-bg-primary);
+  color: var(--site-text-primary);
+}
+.main-content {
+  margin: 0 auto;
+}
+.hero-section {
+  text-align: center;
+  padding: 60px 0;
+  border-bottom: 1px solid var(--site-border-primary);
+}
+.hero-title {
+  font-size: 3rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--site-text-primary);
+}
+.hero-subtitle {
+  font-size: 1.25rem;
+  color: var(--site-text-secondary);
+  max-width: 600px;
+  margin: 0 auto 40px;
+}
+.hero-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+.hero-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--site-accent-blue);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+  box-shadow: var(--site-shadow-button);
+  font-size: 16px;
+  font-family: inherit;
+  min-width: 120px;
+}
+.hero-button:hover {
+  background-color: var(--site-hover-bg);
+  color: var(--site-accent-blue);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
+}
+.hero-button:active {
+  transform: translateY(0px);
+  box-shadow: var(--site-shadow-inset);
+}
+.hero-button-secondary {
+  background-color: var(--site-bg-primary);
+  color: var(--site-text-primary);
+  border: 1px solid var(--site-border-secondary);
+  box-shadow: var(--site-shadow-button);
+}
+.hero-button-secondary:hover {
+  background-color: var(--site-hover-bg);
+  border-color: var(--site-accent-blue);
+  color: var(--site-accent-blue);
+  transform: translateY(-1px);
+}
+.examples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--card-gap);
+  margin-top: 40px;
+}
+.example-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--content-padding);
+}
+.example-card {
+  background-color: var(--site-bg-primary);
+  border: 1px solid var(--site-border-primary);
+  border-radius: 10px;
+  padding: 24px;
+  transition: all 0.2s ease-out;
+  box-shadow: var(--site-shadow-soft);
+  position: relative;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 400px;
+}
+.example-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--site-animation-glow);
+  border-color: var(--site-accent-blue);
+}
+.example-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--site-accent-blue), transparent);
+  transition: left 0.5s ease;
+}
+.example-card:hover::before {
+  left: 100%;
+}
+.example-title {
+  margin: 0 0 12px 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--site-text-primary);
+}
+.example-description {
+  margin: 0 0 20px 0;
+  color: var(--site-text-secondary);
+  line-height: 1.6;
+}
+.example-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--site-bg-primary);
+  color: var(--site-accent-blue);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 8px 16px;
+  border: 1px solid var(--site-accent-blue);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  box-shadow: var(--site-shadow-button);
+  font-size: 14px;
+  min-width: 100px;
+}
+.example-link:hover {
+  background-color: var(--site-accent-blue);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
+}
+.example-link:active {
+  transform: translateY(0px);
+  box-shadow: var(--site-shadow-inset);
+}
+.blog-content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--content-padding);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.blog-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 40px;
+}
+.blog-card {
+  width: 100%;
+  background-color: var(--site-bg-primary);
+  border: 1px solid var(--site-border-primary);
+  border-radius: 10px;
+  padding: 24px;
+  transition: all 0.2s ease;
+  box-shadow: var(--site-shadow-soft);
+}
+.blog-card:hover {
+  box-shadow: var(--site-animation-glow);
+  border-color: var(--site-accent-blue);
+}
+.section {
+  margin: 60px 0;
+}
+.section-title {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--site-text-primary);
+}
+.section-content {
+  color: var(--site-text-secondary);
+  line-height: 1.8;
+  font-size: 1.1rem;
+}
+code {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
+  font-size: 0.9em;
+  background-color: var(--site-menu-hover-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--site-border-primary);
+}
+pre code {
+  background-color: transparent;
+  padding: 0;
+  border: none;
+}
+.getting-started-inline {
+  background-color: var(--site-bg-primary);
+  border: 1px solid var(--site-border-primary);
+  border-radius: 10px;
+  padding: 30px;
+  margin-top: 20px;
+  box-shadow: var(--site-shadow-soft);
+}
+.getting-started-inline .cell-editor-container {
+  margin-bottom: 20px;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+.getting-started-inline .cell-editor {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.getting-started-inline .book-cells-area .fit-content {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.getting-started-inline .cell-output {
+  background-color: var(--site-menu-hover-bg);
+  border-radius: 6px;
+  border: 1px solid var(--site-border-primary);
+}
+.getting-started-inline .hover-buttons {
+  display: none !important;
+}
+.getting-started-inline .new-cell-menu {
+  display: none !important;
+}
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 2rem !important;
+  }
+  .hero-subtitle {
+    font-size: 1rem !important;
+  }
+  .hero-buttons {
+    flex-direction: column;
+    align-items: center;
+  }
+  .examples-grid {
+    grid-template-columns: 1fr !important;
+  }
+  :root {
+    --content-padding: 20px;
+  }
+  .getting-started-inline {
+    padding: 20px;
+  }
+  .getting-started-inline .markdown-body {
+    max-width: 100% !important;
+    overflow-wrap: break-word !important;
+  }
+  .getting-started-inline .markdown-body * {
+    max-width: 100% !important;
+  }
+}
+@media (max-width: 480px) {
+  .getting-started-inline .cell-editor {
+    padding: 5px !important;
+  }
+  .getting-started-inline .book-cells-area {
+    padding: 10px !important;
+  }
+}
+</style><style>@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    accent-color: #3182bb;
+    --bonito-widget-bg: #ffffff;
+    --bonito-widget-fg: #1a1a1a;
+    --bonito-widget-border: #9ca3af;
+    --bonito-widget-hover-bg: #f3f4f6;
+    --bonito-widget-muted-bg: #f3f4f6;
+    --bonito-widget-accent: #3182bb;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    accent-color: #6ea8e0;
+    --bonito-widget-bg: #2a2a2e;
+    --bonito-widget-fg: #e8e8ea;
+    --bonito-widget-border: #52525b;
+    --bonito-widget-hover-bg: #3a3a40;
+    --bonito-widget-muted-bg: #36363c;
+    --bonito-widget-accent: #6ea8e0;
+  }
+}
+html .noUi-target {
+  background: var(--bonito-widget-muted-bg, #fafafa);
+  border-color: var(--bonito-widget-border, #d3d3d3);
+  box-shadow: none;
+}
+html .noUi-connects {
+  background: var(--bonito-widget-muted-bg, #fafafa);
+}
+html .noUi-connect {
+  background: var(--bonito-widget-accent, #3182bb);
+}
+html .noUi-handle {
+  background: var(--bonito-widget-bg, #fff);
+  border-color: var(--bonito-widget-border, #d3d3d3);
+  box-shadow: none;
+}
+html .noUi-handle::before {
+  background: var(--bonito-widget-border, #d3d3d3);
+}
+html .noUi-handle::after {
+  background: var(--bonito-widget-border, #d3d3d3);
+}
+html .noUi-tooltip {
+  background: var(--bonito-widget-bg, #fff);
+  color: var(--bonito-widget-fg, #000);
+  border-color: var(--bonito-widget-border, #d3d3d3);
+}
+html .noUi-marker {
+  background: var(--bonito-widget-border, #ccc);
+}
+html .noUi-value {
+  color: var(--bonito-widget-fg, inherit);
+}
+</style></head><body><script type="module">Bonito.init_session("787f7c71-7c81-467d-a4db-ad249ee7fd19", Bonito.fetch_binary('./bonito/bin/3f6033b65523d9eeda2a98a44ff9db8703a6e3fd-11656485305852468766.bin'), "root", false);
+</script><div id="787f7c71-7c81-467d-a4db-ad249ee7fd19" data-jscall-id="root"><pre class="backtrace" style="overflow-x: auto;"><h3 style="color: red;">MethodError: no method matching on&#40;::BonitoBook.var&#34;#164#167&#34;&#123;Book&#125;, ::Nothing, ::Observable&#123;String&#125;&#41;
+The function &#96;on&#96; exists, but no method is defined for this combination of argument types.
+
+Closest candidates are:
+  on&#40;::Any, &#33;Matched::Makie.Camera, ::Observables.AbstractObservable...; priority&#41;
+   &#64; Makie ~/.julia/packages/Makie/XC3jV/src/camera/camera.jl:62
+  on&#40;::Any, &#33;Matched::Observables.ObservableLifetime, ::Any; priority, update&#41;
+   &#64; Observables ~/.julia/packages/Observables/f7Bk8/src/lifetime.jl:119
+  on&#40;::Any, &#33;Matched::Union&#123;Makie.Scene, Makie.Plot&#125;, ::Union&#123;ComputePipeline.Computed, Observable&#125;; update, priority&#41;
+   &#64; Makie ~/.julia/packages/Makie/XC3jV/src/scenes.jl:165
+  ...
+</h3><span>Stacktrace:</span><br /><span style="color: darkred; font-weight: bold;">  &#91;1&#93; setup_editor_callbacks&#33;&#40;book::Book, editor::BonitoBook.CellEditor&#41;</span><br /><span>    &#64; BonitoBook ~/work/BonitoBook.jl/BonitoBook.jl/src/book.jl:468</span><br /><span style="color: darkred; font-weight: bold;">  &#91;2&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, editor::BonitoBook.CellEditor&#41;</span><br /><span>    &#64; BonitoBook ~/work/BonitoBook.jl/BonitoBook.jl/src/editor.jl:572</span><br /><span style="color: darkred; font-weight: bold;">  &#91;3&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;">  &#91;4&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;">  &#91;5&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;">  &#91;6&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;">  &#91;7&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;">  &#91;8&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;">  &#91;9&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;"> &#91;10&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;"> &#91;11&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;"> &#91;12&#93; jsrender</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;13&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, inline_book::InlineBook&#41;</span><br /><span>    &#64; BonitoBook ~/work/BonitoBook.jl/BonitoBook.jl/src/export.jl:67</span><br /><span style="color: darkred; font-weight: bold;"> &#91;14&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;"> &#91;15&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;"> &#91;16&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;"> &#91;17&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;"> &#91;18&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;"> &#91;19&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;"> &#91;20&#93; render_node&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:213</span><br /><span style="color: darkred; font-weight: bold;"> &#91;21&#93; jsrender&#40;session::Session&#123;NoConnection&#125;, node::Hyperscript.Node&#123;Hyperscript.HTMLSVG&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/rendering/hyperscript_integration.jl:243</span><br /><span style="color: darkred; font-weight: bold;"> &#91;22&#93; #invokelatest#2</span><br /><span>    &#64; <a href="vscode://file/./essentials.jl:1055">./essentials.jl:1055</a> &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;23&#93; invokelatest</span><br /><span>    &#64; <a href="vscode://file/./essentials.jl:1052">./essentials.jl:1052</a> &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;24&#93; &#40;::Bonito.var&#34;#45#46&#34;&#123;Bool, Session&#123;NoConnection&#125;, App, HTTP.Request&#123;HTTP.EmptyBody&#125;&#125;&#41;&#40;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/app.jl:114</span><br /><span style="color: darkred; font-weight: bold;"> &#91;25&#93; handle_render_error&#40;f::Bonito.var&#34;#45#46&#34;&#123;Bool, Session&#123;…&#125;, App, HTTP.Request&#123;…&#125;&#125;, session::Session&#123;NoConnection&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/app.jl:90</span><br /><span style="color: darkred; font-weight: bold;"> &#91;26&#93; #rendered_dom#44</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/app.jl:111 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;27&#93; rendered_dom</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/app.jl:108 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;28&#93; session_dom&#40;session::Session&#123;…&#125;, app::App; init::Bool, html_document::Bool, request::HTTP.Request&#123;…&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/session.jl:787</span><br /><span style="color: darkred; font-weight: bold;"> &#91;29&#93; session_dom</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/session.jl:786 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;30&#93; page_html&#40;io::IOStream, session::Session&#123;NoConnection&#125;, app_node::App; kw::&#64;Kwargs&#123;&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/display.jl:115</span><br /><span style="color: darkred; font-weight: bold;"> &#91;31&#93; page_html</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/display.jl:114 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;32&#93; export_static&#40;html_io::IOStream, app::App; asset_server::Nothing, connection::Nothing, session::Session&#123;NoConnection&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/export.jl:331</span><br /><span style="color: darkred; font-weight: bold;"> &#91;33&#93; export_static</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/export.jl:323 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;34&#93; #382</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/export.jl:312 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;35&#93; open&#40;::Bonito.var&#34;#382#383&#34;&#123;App, Session&#123;NoConnection&#125;&#125;, ::String, ::Vararg&#123;String&#125;; kwargs::&#64;Kwargs&#123;&#125;&#41;</span><br /><span>    &#64; Base <a href="vscode://file/./io.jl:410">./io.jl:410</a></span><br /><span style="color: darkred; font-weight: bold;"> &#91;36&#93; open</span><br /><span>    &#64; <a href="vscode://file/./io.jl:407">./io.jl:407</a> &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;37&#93; export_static&#40;html_file::String, app::App; asset_server::Nothing, connection::Nothing, session::Session&#123;NoConnection&#125;&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/export.jl:311</span><br /><span style="color: darkred; font-weight: bold;"> &#91;38&#93; export_static</span><br /><span>    &#64; ~/.julia/packages/Bonito/8qcfr/src/export.jl:303 &#91;inlined&#93;</span><br /><span style="color: darkred; font-weight: bold;"> &#91;39&#93; export_static&#40;folder::String, routes::Routes; connection::Nothing, asset_server::Nothing&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/export.jl:367</span><br /><span style="color: darkred; font-weight: bold;"> &#91;40&#93; export_static&#40;folder::String, routes::Routes&#41;</span><br /><span>    &#64; Bonito ~/.julia/packages/Bonito/8qcfr/src/export.jl:342</span><br /><span style="color: darkred; font-weight: bold;"> &#91;41&#93; top-level scope</span><br /><span>    &#64; ~/work/BonitoBook.jl/BonitoBook.jl/docs/make.jl:36</span><br /><span style="color: darkred; font-weight: bold;"> &#91;42&#93; include&#40;mod::Module, _path::String&#41;</span><br /><span>    &#64; Base <a href="vscode://file/./Base.jl:562">./Base.jl:562</a></span><br /><span style="color: darkred; font-weight: bold;"> &#91;43&#93; exec_options&#40;opts::Base.JLOptions&#41;</span><br /><span>    &#64; Base <a href="vscode://file/./client.jl:316">./client.jl:316</a></span><br /><span style="color: darkred; font-weight: bold;"> &#91;44&#93; _start&#40;&#41;</span><br /><span>    &#64; Base <a href="vscode://file/./client.jl:524">./client.jl:524</a></span><br /></pre></div></body></html>
