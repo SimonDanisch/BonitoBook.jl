@@ -569,7 +569,7 @@ function Bonito.jsrender(session::Session, editor::CellEditor)
     if !isnothing(editor.book)
         add_cell_div = new_cell_menu(editor.book, editor.uuid, editor.book.runner, editor.language)
         full_cell = DOM.div(cell_div, add_cell_div)
-        setup_editor_callbacks!(editor.book, editor)
+        setup_editor_callbacks!(session, editor.book, editor)
         return Bonito.jsrender(session, full_cell)
     else
         return Bonito.jsrender(session, cell_div)

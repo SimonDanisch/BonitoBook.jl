@@ -464,20 +464,20 @@ end
 
 using Dates
 
-function setup_editor_callbacks!(book, editor)
-    on(book.session, editor.editor.source) do new_source
+function setup_editor_callbacks!(session::Session, book, editor)
+    on(session, editor.editor.source) do new_source
         save(book)
     end
 
     # Use the editor's focused observable to track current cell
-    on(book.session, editor.focused) do focused
+    on(session, editor.focused) do focused
         if focused
             # When this editor gains focus, set it as current cell
             book.current_cell[] = editor
         end
     end
 
-    on(book.session, editor.delete_self) do delete
+    on(session, editor.delete_self) do delete
         if delete
             Base.delete!(book, editor)
         end
