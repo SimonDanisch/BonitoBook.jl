@@ -1,0 +1,17 @@
+ÈÜk”Ù$c88a1552-e469-45ca-813e-66a17b0f9f8f£subÇ1Ç.j“Ù$c88a1552-e469-45ca-813e-66a17b0f9f8f£subÔÈy‘Ètk”Ù$c88a1552-e469-45ca-813e-66a17b0f9f8f£subÇ½Çºj“Ù$c88a1552-e469-45ca-813e-66a17b0f9f8f£subÇŒ‘Çˆe’¤4957Ù€\int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}
+
+\mathbf{A} = \begin{pmatrix}
+a_{11} & a_{12} \\
+a_{21} & a_{22}
+\end{pmatrix}
+È…‚§payloadÈmf“³2950327305476158351Çh¤4957Úconst elem = Bonito.lookup_node("195");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('2950327305476158351').value;
+const displayMode = false;
+import(new URL('bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2
