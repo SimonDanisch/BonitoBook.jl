@@ -49,6 +49,7 @@ BonitoSites.generate_rss_feed(entries, rss_path; title, link, description, relat
 # Deploy to GitHub Pages
 BonitoSites.deploy(
     "github.com/SimonDanisch/BonitoBook.jl.git";
+    target=dir,
     push_preview=true,
     devbranch="main",
     devurl="website"
