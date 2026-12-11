@@ -33,7 +33,16 @@ end
 # Build static site
 dir = joinpath(@__DIR__, "build")
 !isdir(dir) && mkdir(dir)
-Bonito.export_static(dir, create_routes())
+routes = create_routes()
+Bonito.export_static(dir, routes)
+for (route, app) in routes.routes
+    session = app.session[]
+    isnothing(session) && error("Docs route $route did not render")
+    render_error = session.init_error[]
+    if !isnothing(render_error)
+        error("Docs route $route failed to render\n$(sprint(showerror, render_error))")
+    end
+end
 # using Revise
 # routes, task, server = interactive_server(["src/"]) do
 #     return create_routes()
@@ -49,6 +58,7 @@ BonitoSites.generate_rss_feed(entries, rss_path; title, link, description, relat
 # Deploy to GitHub Pages
 BonitoSites.deploy(
     "github.com/SimonDanisch/BonitoBook.jl.git";
+    target=dir,
     push_preview=true,
     devbranch="main",
     devurl="website"

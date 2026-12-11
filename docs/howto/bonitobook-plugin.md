@@ -11,7 +11,6 @@ BonitoBook plugins are directories with the pattern `.name-bbook/` (per-file) or
 ├── book.jl              # Must return a module
 ├── include.jl           # Will run any code included here
 ├── style.jl             # custom styling
-├── ai/                  # Optional AI configs (lazy-loaded)
 ├── data/                # Optional data files
 └── meta.toml            # Version tracking (auto-created)
 ```
@@ -196,5 +195,9 @@ book("my-plugin.md"; theme="dark", enable_animations=true)
 
 The Book constructor arguments (`folder`, `replace_style`, `all_blocks_as_cell`) are handled automatically, while any additional kwargs are forwarded to your plugin's `create_book` function.
 
-You can also use `Book`/`book(file; folder=plugin_folder)` to use a different bonitobook folder for a notebook file. This will likely get more streamlined in the future, making it easier to share plugins with the community.
+For module-based plugins, pass the module directly:
 
+```julia
+create_book("my-talk.md"; plugin=BonitoBook.SlideshowBooks, branding_text="My Talk")
+book("my-talk.md"; plugin=BonitoBook.SlideshowBooks, branding_text="My Talk")
+```

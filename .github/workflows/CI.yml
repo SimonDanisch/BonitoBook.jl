@@ -24,7 +24,6 @@ jobs:
       matrix:
         version:
           - '1.11'
-          - '1.10'
         os:
           - ubuntu-latest
         arch:
@@ -36,12 +35,5 @@ jobs:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
       - uses: julia-actions/cache@v3
-      - name: Build package with dev dependencies
-        run: |
-          julia --project -e '
-            using Pkg
-            Pkg.add(url="https://github.com/AtelierArith/ClaudeCodeSDK.jl")
-            Pkg.instantiate()
-            Pkg.precompile()
-          '
+      - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
