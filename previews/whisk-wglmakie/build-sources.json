@@ -1,0 +1,30 @@
+{
+  "Bonito": {
+    "branch": "sd/whisk-page",
+    "commit": "9fd6a5d0152395c1d73d33603ea37ead22962772"
+  },
+  "BonitoBook": {
+    "branch": "sd/docs-polish",
+    "commit": "21d6d5bbef2ea1c8ddc22573f4143ce8e99caa7b",
+    "local_runtime_changes": [
+      " M Project.toml",
+      " M src/book.jl",
+      " M src/runners.jl",
+      "?? ext/BonitoBookPlutoDependencyExplorerExt.jl",
+      "?? src/process_runner.jl"
+    ],
+    "runtime_sources_sha256": "3566ff96304d6cf4517ff1bc20301a7f80d5dc2f076aed59c812ab446b3db238"
+  },
+  "Whisk": {
+    "branch": "sd/whisk-release",
+    "commit": "e291f75a88b62e05934493aa5309c77108cfcdcd"
+  },
+  "Makie": {
+    "branch": "sd/whisk-page",
+    "commit": "6784c5c60b100486d4b38db93ba01e651d737cb2"
+  },
+  "WGLMakie": {
+    "package_tree": "Makie/WGLMakie",
+    "commit": "6784c5c60b100486d4b38db93ba01e651d737cb2"
+  }
+}
