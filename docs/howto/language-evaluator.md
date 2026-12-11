@@ -1,75 +1,31 @@
-# How to Create a Language Evaluator
+# Add a language evaluator
 
-Add support for new programming languages in BonitoBook by creating a custom language evaluator.
+BonitoBook runs Julia cells with `JuliaEval`. Additional languages can supply a `LanguageEval` implementation from a BonitoBook package extension. Python uses this mechanism through [PythonCall.jl](https://github.com/JuliaPy/PythonCall.jl) and [CondaPkg.jl](https://github.com/JuliaPy/CondaPkg.jl).
 
-## Implementation
+## Implement evaluation
 
-Create an extension module that defines:
-
-1. **Evaluator struct** inheriting from `LanguageEval`
-2. **eval_code method** that executes code
-3. **get*language*evaluator function** that returns the evaluator
-
-## Example: Shell Evaluator
+Define an evaluator type, specialize `BonitoBook.eval_code`, and provide a zero-argument `get_language_evaluator()` in the extension module. The evaluator can hold state between cells.
 
 ```julia
-# ext/BonitoBookShellExt.jl
-module BonitoBookShellExt
-
 using BonitoBook
 
-struct ShellEval <: BonitoBook.LanguageEval end
+struct TextEval <: BonitoBook.LanguageEval end
 
-function BonitoBook.eval_code(::ShellEval, mod::Module, file::String, line::Int, source::String)
-    result = read(`bash -c $source`, String)
-    return result
+function BonitoBook.eval_code(::TextEval, mod::Module, file::String, line::Int, source::String)
+    return uppercase(source)
 end
 
-function get_language_evaluator()
-    return ShellEval()
-end
+get_language_evaluator() = TextEval()
 
-end # module
+BonitoBook.eval_code(get_language_evaluator(), Main, "notes.md", 1, "hello")
 ```
 
-## Register Language
+Return the value to display. Use `mod` if you need to expose values to subsequent Julia cells in the same notebook. Let errors propagate so BonitoBook can report them in the cell.
 
-Add your language to `ALL_LANGUAGES` in `src/BonitoBook.jl`:
+## Connect a runtime extension
 
-```julia
-const ALL_LANGUAGES = Dict(
-    "julia" => (icon = "julia-logo", always_available = true, activation_help = "", extension_module = nothing),
-    "python" => (icon = "python-logo", always_available = false, activation_help = "Install PythonCall.jl", extension_module = :BonitoBookPythonCallExt),
-    "shell" => (icon = "terminal", always_available = false, activation_help = "Enable shell extension", extension_module = :BonitoBookShellExt)
-)
-```
+1. Place the implementation in `ext/BonitoBookYourRuntimeExt.jl` in BonitoBook. Declare its runtime in `[weakdeps]` and add the extension under `[extensions]` in `Project.toml`.
+2. Add the language to `ALL_LANGUAGES` in `src/BonitoBook.jl`. Set `always_available = false` and `extension_module = :BonitoBookYourRuntimeExt`.
+3. Load the runtime before opening the notebook. `get_language_evaluators()` picks up the loaded extension when it sets up a notebook runner.
 
-## Real Example: Python
-
-The Python evaluator shows the full pattern:
-
-```julia
-mutable struct PythonEval <: BonitoBook.LanguageEval
-    globals::Py
-    locals::Py
-    eval_function::Base.RefValue{Union{Py, Nothing}}
-end
-
-function BonitoBook.eval_code(evaluator::PythonEval, mod::Module, ::String, ::Int, source::String)
-    eval_py = get_python_eval_function(evaluator)
-    result = eval_py(source, evaluator.globals, evaluator.locals)
-    # Transfer Python variables to Julia module
-    transfer_python_vars(evaluator.globals, mod, "global")
-    return result
-end
-```
-
-## Key Points
-
-  * **Extension loading**: BonitoBook uses `Base.get_extension()` to load evaluators
-  * **Thread safety**: Code runs in `spawnat(1)` for thread safety (e.g. for PythonCall)
-  * **Variable sharing**: Transfer variables between language and Julia using the `mod` parameter
-  * **Error handling**: Wrap execution in try-catch, BonitoBook handles display
-
-That's it! The `AsyncRunner` handles the rest automatically.
-
+See the [Python extension](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/ext/BonitoBookPythonCallExt.jl) for an example that keeps interpreter state, transfers variables, and renders Python results.

@@ -185056,6 +185056,17 @@ class Book {
     update_order(uuids) {
         this.cells = uuids;
     }
+    reorder_cells(uuids) {
+        const container = document.querySelector(".book-cells");
+        let next = null;
+        for(let i = uuids.length - 1; i >= 0; i--){
+            const item = this.get_cell_item(uuids[i]);
+            if (!item || item.parentElement !== container) continue;
+            if (item.nextElementSibling !== next) window.Bonito.Sessions.move_dom_node(item, container, next);
+            next = item;
+        }
+        this.update_order(uuids);
+    }
     add_editor(editor, uuid) {
         this.editors[uuid] = editor;
     }
@@ -185096,7 +185107,7 @@ class Book {
         if (index !== -1) {
             this.cells.splice(index, 1);
         }
-        document.getElementById(uuid).parentElement.remove();
+        this.get_cell_item(uuid)?.remove();
     }
     setup_drag_drop(move_cell_obs) {
         this.move_cell_obs = move_cell_obs;
@@ -185137,6 +185148,10 @@ class Book {
     get_cell_wrapper(uuid) {
         const el = document.getElementById(uuid);
         return el ? el.parentElement : null;
+    }
+    get_cell_item(uuid) {
+        const wrapper = this.get_cell_wrapper(uuid);
+        return wrapper?.closest("[data-book-cell]") ?? wrapper;
     }
     start_drag(uuid, event) {
         const wrapper = this.get_cell_wrapper(uuid);
@@ -185242,14 +185257,11 @@ class Book {
         this.cells.splice(from_idx, 1);
         const adjusted = from_idx < target_idx ? target_idx - 1 : target_idx;
         this.cells.splice(adjusted, 0, from_uuid);
-        const wrapper = this.drag_state.wrapper;
-        const target_wrapper = this.get_cell_wrapper(target_uuid);
-        if (target_wrapper) {
-            if (before) {
-                target_wrapper.insertAdjacentElement("beforebegin", wrapper);
-            } else {
-                target_wrapper.insertAdjacentElement("afterend", wrapper);
-            }
+        const wrapper = this.get_cell_item(from_uuid);
+        const target_wrapper = this.get_cell_item(target_uuid);
+        if (wrapper && target_wrapper) {
+            const ref = before ? target_wrapper : target_wrapper.nextSibling;
+            window.Bonito.Sessions.move_dom_node(wrapper, target_wrapper.parentElement, ref);
         }
         this.move_cell_obs.notify({
             uuid: from_uuid,
@@ -185280,37 +185292,16 @@ class Book {
 }
 const BOOK = new Book();
 function insert_editor_at_index(elem, uuid, index) {
-    if (BOOK.cells.length === 0) {
-        const container = document.querySelector(".book-cells");
-        if (container) {
-            container.appendChild(elem);
-        }
-        BOOK.cells.push(uuid);
-        return;
-    }
-    const arrayIndex = index - 1;
-    if (arrayIndex === 0) {
-        const first_uuid = BOOK.cells[0];
-        const first_editor_div = document.getElementById(first_uuid);
-        if (first_editor_div) {
-            first_editor_div.parentElement.insertAdjacentElement("beforebegin", elem);
-        }
-        BOOK.cells.unshift(uuid);
-        return;
-    }
-    if (arrayIndex >= BOOK.cells.length) {
-        const last_uuid = BOOK.cells[BOOK.cells.length - 1];
-        const last_editor_div = document.getElementById(last_uuid);
-        if (last_editor_div) {
-            last_editor_div.parentElement.insertAdjacentElement("afterend", elem);
-        }
-        BOOK.cells.push(uuid);
-        return;
-    }
-    const after_uuid = BOOK.cells[arrayIndex - 1];
-    const after_editor_div = document.getElementById(after_uuid);
-    if (after_editor_div) {
-        after_editor_div.parentElement.insertAdjacentElement("afterend", elem);
+    elem.dataset.bookCell = String(uuid);
+    const arrayIndex = Math.min(index - 1, BOOK.cells.length);
+    const next = BOOK.get_cell_item(BOOK.cells[arrayIndex]);
+    const last = BOOK.get_cell_item(BOOK.cells.at(-1));
+    if (next) {
+        next.before(elem);
+    } else if (last) {
+        last.after(elem);
+    } else {
+        document.querySelector(".book-cells")?.append(elem);
     }
     BOOK.cells.splice(arrayIndex, 0, uuid);
 }

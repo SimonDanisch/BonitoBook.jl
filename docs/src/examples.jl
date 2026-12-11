@@ -1,48 +1,29 @@
-# Examples page showing all BonitoBook examples
+const EXAMPLES = [
+    ("intro", "Getting started", "Open a Markdown notebook, plot with Makie, and pass data from Python to Julia."),
+    ("sunny", "Spin-wave simulations", "Explore a Sunny.jl notebook imported from Jupyter and plotted with WGLMakie."),
+    ("book-example", "Book layout", "See a document layout with chapters, a table of contents, and print styling."),
+    ("draggable_example", "Draggable cells", "Arrange notebook cells on a canvas with a custom layout."),
+    ("slideshow_example", "Makie slideshow", "Navigate a presentation with 2D and 3D plots.")
+]
 
 function examples()
-    intro = DOM.section(
-        DOM.h1("Examples", class="section-title"),
-        DOM.p(
-            "Explore these example notebooks to see what you can create with BonitoBook.",
-            class="section-content"
-        )
-    )
-
-    # Create example cards
-    example_cards = [
-        ExampleCard("intro", "A quick intro to BonitoBook, giving a rough overview of the features and how to use them.", "/examples"),
-        ExampleCard("sunny", "Sunny.jl uses Makie a lot and they have some wonderful notebooks, which we can import directly from ipynb.", "/examples"),
-        ExampleCard("book-example", "An AI generated Book format for BonitoBook, showing how easy it is to completely change the layout.", "/examples"),
-        ExampleCard("draggable_example", "Shows of a completely different layout with draggable cells.", "/examples"),
-        ExampleCard("slideshow_example", "A slideshow plugin for BonitoBook.", "/examples"),
-    ]
-    # Filter out nothing values
-    example_cards = filter(!isnothing, example_cards)
-
-    examples_grid = DOM.div(
-        example_cards...,
-        class="examples-grid"
-    )
     content = DOM.div(
-        intro,
-        examples_grid;
+        DOM.section(
+            DOM.h1("Examples", class="section-title"),
+            DOM.p("Browse rendered notebooks and use the Markdown sources to run them locally.", class="section-content")
+        ),
+        DOM.div([ExampleCard(title, description, "/examples/$slug") for (slug, title, description) in EXAMPLES];
+            class="examples-grid"),
         class="example-content"
     )
     return Page(content, "BonitoBook Examples")
 end
 
-# Add routes for individual example pages
 function add_example_routes!(routes)
-    examples_dir = normpath(joinpath(@__DIR__, "..", "examples"))
-    examples = ["intro", "sunny", "book-example", "draggable_example", "slideshow_example"]
-    for name in examples
-
-        file = joinpath(examples_dir, "$(name).md")
-        route_name = "/examples/$(name)"
-        routes[route_name] = App(title=name) do
-            # Create a book instance for this example
-            return Page(BonitoBook.InlineBook(file), name)
+    for (slug, title, _) in EXAMPLES
+        file = joinpath(@__DIR__, "..", "examples", "$slug.md")
+        routes["/examples/$slug"] = App(title=title) do
+            Page(DOM.div(notebook(file); class="example-notebook"), title)
         end
     end
     return routes

@@ -1,6 +1,6 @@
 # Advanced Computational Methods: A Complete Guide
 
-*An Interactive BonitoBook Example*
+*A sample document for the BonitoBook book layout. The text and bibliography illustrate the layout.*
 
 ## Abstract
 

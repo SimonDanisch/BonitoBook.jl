@@ -4,10 +4,15 @@ using BonitoBook
 using BonitoBook: Styles, CSS, DOM
 
 # Header component with BonitoBook styling
-function Header(title::String)
+function Header(title::String, navbar)
     return DOM.header(
         DOM.div(
-            DOM.h1(title, class="header-title"),
+            DOM.a(
+                DOM.img(src=LOGO, alt="", class="brand-mark"),
+                DOM.span(title);
+                href=Bonito.Link("/"), class="header-title"
+            ),
+            navbar,
             class="header-content"
         ),
         class="bonitobook-header"
@@ -26,18 +31,19 @@ function NavBar(items::Vector{Pair{String,String}})
 
     return DOM.nav(
         nav_items...,
+        aria_label="Documentation",
         class="bonitobook-navbar"
     )
 end
 
 # Card component for examples
-function ExampleCard(title::AbstractString, description::AbstractString, route_prefix::AbstractString="")
+function ExampleCard(title::AbstractString, description::AbstractString, route::AbstractString)
     return DOM.div(
-        DOM.h3(titlecase(title), class="example-title"),
+        DOM.h2(title, class="example-title"),
         DOM.p(description, class="example-description"),
         DOM.a(
-            "Open Example",
-            href=Bonito.Link("$(route_prefix)/$(title)"),
+            "Open $title",
+            href=Bonito.Link(route),
             class="example-link"
         ),
         class="example-card"
@@ -46,18 +52,16 @@ end
 
 # Page wrapper with consistent layout
 function Page(content, title::String="BonitoBook")
-    header = Header("BonitoBook")
     navbar = NavBar([
         "Home" => "/",
         "Examples" => "/examples",
-        "How-To" => "/howto",
+        "Guides" => "/howto",
         "Blog" => "/blog"
     ])
 
     return DOM.div(
         PageStyles,
-        header,
-        navbar,
+        Header("BonitoBook", navbar),
         DOM.main(
             content,
             class="main-content"
@@ -71,30 +75,34 @@ const PageStyles = Styles(
     # Website-specific variables
     CSS(
         ":root",
-        "--header-height" => "80px",
-        "--navbar-height" => "50px",
-        "--content-padding" => "40px",
+        "--header-height" => "72px",
+        "--content-padding" => "clamp(1.25rem, 4vw, 2.5rem)",
         "--card-gap" => "20px",
-        "--max-content-width" => "1200px",
+        "--max-content-width" => "1320px",
     ),
 
-    # Light theme colors - matching BonitoBook exactly
+    # Light theme
     CSS(
         "@media (prefers-color-scheme: light)",
         CSS(
             ":root",
-            "--site-bg-primary" => "#ffffff",
-            "--site-text-primary" => "#24292e",
-            "--site-text-secondary" => "#555555",
-            "--site-border-primary" => "rgba(0, 0, 0, 0.1)",
+            "--site-bg-primary" => "#f8f7ff",
+            "--site-surface" => "#ffffff",
+            "--site-text-primary" => "#221b40",
+            "--site-text-secondary" => "#514a69",
+            "--site-border-primary" => "#e0dcef",
             "--site-border-secondary" => "#ccc",
-            "--site-shadow-soft" => "0 4px 8px rgba(0, 0, 51, 0.2)",
+            "--site-shadow-soft" => "0 8px 26px rgba(43, 26, 93, 0.09)",
             "--site-shadow-button" => "0 2px 4px rgba(0, 0, 0, 0.2)",
             "--site-shadow-inset" => "inset 2px 2px 5px rgba(0, 0, 0, 0.5)",
-            "--site-hover-bg" => "#ddd",
+            "--site-hover-bg" => "#eeebfc",
             "--site-menu-hover-bg" => "rgba(0, 0, 0, 0.05)",
-            "--site-accent-blue" => "#0366d6",
-            "--site-animation-glow" => "0 0 20px rgba(0, 150, 51, 0.8)",
+            "--site-accent" => "#5734b2",
+            "--site-accent-text" => "#fff",
+            "--site-animation-glow" => "0 8px 24px rgba(87, 52, 178, 0.14)",
+            "--site-hero-start" => "#ede7ff",
+            "--site-hero-end" => "#ffeae2",
+            "--site-feature-colors" => "linear-gradient(90deg, #c68222, #c24778, #6744c4, #207bba)",
             "--site-icon-color" => "#666666",
             "--site-icon-hover-color" => "#333333",
             "--site-icon-filter" => "none",
@@ -105,23 +113,28 @@ const PageStyles = Styles(
         )
     ),
 
-    # Dark theme colors - matching BonitoBook exactly
+    # Dark theme
     CSS(
         "@media (prefers-color-scheme: dark)",
         CSS(
             ":root",
-            "--site-bg-primary" => "#1e1e1e",
-            "--site-text-primary" => "rgb(212, 212, 212)",
-            "--site-text-secondary" => "rgb(212, 212, 212)",
-            "--site-border-primary" => "rgba(255, 255, 255, 0.1)",
+            "--site-bg-primary" => "#151228",
+            "--site-surface" => "#201a36",
+            "--site-text-primary" => "#f6f1ff",
+            "--site-text-secondary" => "#c9bfdc",
+            "--site-border-primary" => "#3c3255",
             "--site-border-secondary" => "rgba(255, 255, 255, 0.1)",
-            "--site-shadow-soft" => "0 4px 8px rgba(255, 255, 255, 0.2)",
-            "--site-shadow-button" => "0 2px 4px rgba(255, 255, 255, 0.2)",
+            "--site-shadow-soft" => "0 8px 26px rgba(9, 6, 24, 0.32)",
+            "--site-shadow-button" => "0 2px 6px rgba(9, 6, 24, 0.24)",
             "--site-shadow-inset" => "inset 2px 2px 3px rgba(0, 0, 0, 0.5)",
             "--site-hover-bg" => "rgba(255, 255, 255, 0.1)",
             "--site-menu-hover-bg" => "rgba(255, 255, 255, 0.05)",
-            "--site-accent-blue" => "#0366d6",
-            "--site-animation-glow" => "0 0 20px rgba(10, 155, 55, 0.5)",
+            "--site-accent" => "#c8acff",
+            "--site-accent-text" => "#21103e",
+            "--site-animation-glow" => "0 8px 24px rgba(155, 109, 255, 0.20)",
+            "--site-hero-start" => "#302151",
+            "--site-hero-end" => "#50283d",
+            "--site-feature-colors" => "linear-gradient(90deg, #ffca76, #f088a7, #b491ff, #65bdec)",
             "--site-icon-color" => "#cccccc",
             "--site-icon-hover-color" => "#ffffff",
             "--site-icon-filter" => "invert(1)",
@@ -186,64 +199,43 @@ const PageStyles = Styles(
         "scrollbar-color" => "var(--site-scrollbar-thumb) var(--site-scrollbar-track)"
     ),
 
-    # Header styles with gradient
     CSS(
         ".bonitobook-header",
-        "background" => "linear-gradient(135deg, var(--site-bg-primary) 0%, var(--site-menu-hover-bg) 100%)",
+        "background" => "var(--site-surface)",
         "border-bottom" => "1px solid var(--site-border-primary)",
-        "height" => "var(--header-height)",
-        "display" => "flex",
-        "align-items" => "center",
-        "justify-content" => "center",
-        "box-shadow" => "var(--site-shadow-soft)",
-        "backdrop-filter" => "blur(10px)",
-        "position" => "relative"
-    ),
-    CSS(
-        ".bonitobook-header::before",
-        "content" => "''",
-        "position" => "absolute",
+        "position" => "sticky",
         "top" => "0",
-        "left" => "0",
-        "right" => "0",
-        "bottom" => "0",
-        "background" => "var(--site-animation-glow)",
-        "opacity" => "0.03",
-        "pointer-events" => "none"
+        "z-index" => "100"
     ),
     CSS(
         ".header-content",
-        "width" => "100%",
+        "display" => "flex",
+        "align-items" => "center",
+        "justify-content" => "space-between",
+        "flex-wrap" => "wrap",
+        "min-height" => "var(--header-height)",
         "max-width" => "var(--max-content-width)",
-        "padding" => "0 var(--content-padding)"
+        "padding" => "0.6rem var(--content-padding)",
+        "margin" => "0 auto"
     ),
     CSS(
         ".header-title",
-        "margin" => "0",
-        "font-size" => "2.5rem",
+        "display" => "inline-flex",
+        "align-items" => "center",
+        "gap" => "0.65rem",
+        "font-size" => "1.5rem",
         "font-weight" => "700",
         "color" => "var(--site-text-primary)"
     ),
+    CSS(".brand-mark", "width" => "2.3rem", "height" => "2.3rem", "object-fit" => "contain"),
 
     # Navigation styles
     CSS(
         ".bonitobook-navbar",
-        "background-color" => "var(--site-bg-primary)",
-        "border-bottom" => "1px solid var(--site-border-primary)",
-        "padding" => "0 40px",
-        "height" => "var(--navbar-height)",
         "display" => "flex",
         "align-items" => "center",
         "justify-content" => "center",
-        "position" => "sticky",
-        "top" => "0",
-        "z-index" => "100",
-        "box-shadow" => "0 2px 4px rgba(0, 0, 0, 0.05)"
-    ),
-    CSS(
-        ".nav-items",
-        "display" => "flex",
-        "width" => "100%",
+        "flex-wrap" => "wrap",
     ),
     CSS(
         ".nav-item",
@@ -258,7 +250,7 @@ const PageStyles = Styles(
     CSS(
         ".nav-item:hover",
         "background-color" => "var(--site-hover-bg)",
-        "color" => "var(--site-accent-blue)"
+        "color" => "var(--site-accent)"
     ),
 
     # Main content styles
@@ -273,33 +265,60 @@ const PageStyles = Styles(
         ".main-content",
         "margin" => "0 auto",
     ),
+    CSS(
+        ".example-notebook",
+        "max-width" => "var(--max-content-width)",
+        "margin" => "0 auto",
+        "padding" => "var(--content-padding)"
+    ),
+    CSS(
+        ".example-notebook .markdown-body [id]",
+        "scroll-margin-top" => "calc(var(--header-height) + 1rem)"
+    ),
+    CSS(
+        ".example-notebook .draggable-canvas",
+        "width" => "100%",
+        "overflow" => "auto"
+    ),
 
     # Hero section styles
     CSS(
         ".hero-section",
-        "text-align" => "center",
-        "padding" => "60px 0",
-        "border-bottom" => "1px solid var(--site-border-primary)"
+        "box-sizing" => "border-box",
+        "display" => "grid",
+        "grid-template-columns" => "minmax(0, 5fr) minmax(0, 4fr)",
+        "gap" => "clamp(1.5rem, 5vw, 4rem)",
+        "align-items" => "center",
+        "width" => "calc(100% - 2 * var(--content-padding))",
+        "max-width" => "var(--max-content-width)",
+        "margin" => "clamp(1rem, 3vw, 2rem) auto 0",
+        "padding" => "clamp(1.5rem, 4vw, 3rem)",
+        "background" => "linear-gradient(122deg, var(--site-hero-start), var(--site-hero-end))",
+        "border" => "1px solid var(--site-border-primary)",
+        "border-radius" => "18px"
     ),
     CSS(
         ".hero-title",
-        "font-size" => "3rem",
-        "font-weight" => "700",
-        "margin-bottom" => "20px",
+        "font-size" => "clamp(2.4rem, 4.7vw, 4.4rem)",
+        "font-weight" => "750",
+        "line-height" => "1.06",
+        "letter-spacing" => "-0.045em",
+        "margin" => "0 0 1.15rem",
         "color" => "var(--site-text-primary)"
     ),
     CSS(
         ".hero-subtitle",
-        "font-size" => "1.25rem",
+        "font-size" => "clamp(1rem, 1.6vw, 1.2rem)",
         "color" => "var(--site-text-secondary)",
-        "max-width" => "600px",
-        "margin" => "0 auto 40px"
+        "max-width" => "36rem",
+        "margin" => "0 0 1.65rem",
+        "line-height" => "1.6"
     ),
     CSS(
         ".hero-buttons",
         "display" => "flex",
-        "gap" => "20px",
-        "justify-content" => "center"
+        "gap" => "0.75rem",
+        "flex-wrap" => "wrap"
     ),
     # BonitoBook-style buttons
     CSS(
@@ -307,8 +326,8 @@ const PageStyles = Styles(
         "display" => "inline-flex",
         "align-items" => "center",
         "justify-content" => "center",
-        "background-color" => "var(--site-accent-blue)",
-        "color" => "white",
+        "background-color" => "var(--site-accent)",
+        "color" => "var(--site-accent-text)",
         "padding" => "12px 24px",
         "border-radius" => "8px",
         "text-decoration" => "none",
@@ -324,7 +343,7 @@ const PageStyles = Styles(
     CSS(
         ".hero-button:hover",
         "background-color" => "var(--site-hover-bg)",
-        "color" => "var(--site-accent-blue)",
+        "color" => "var(--site-accent)",
         "transform" => "translateY(-1px)",
         "box-shadow" => "0 4px 12px rgba(3, 102, 214, 0.3)"
     ),
@@ -335,7 +354,7 @@ const PageStyles = Styles(
     ),
     CSS(
         ".hero-button-secondary",
-        "background-color" => "var(--site-bg-primary)",
+        "background-color" => "var(--site-surface)",
         "color" => "var(--site-text-primary)",
         "border" => "1px solid var(--site-border-secondary)",
         "box-shadow" => "var(--site-shadow-button)"
@@ -343,10 +362,55 @@ const PageStyles = Styles(
     CSS(
         ".hero-button-secondary:hover",
         "background-color" => "var(--site-hover-bg)",
-        "border-color" => "var(--site-accent-blue)",
-        "color" => "var(--site-accent-blue)",
+        "border-color" => "var(--site-accent)",
+        "color" => "var(--site-accent)",
         "transform" => "translateY(-1px)"
     ),
+    CSS(
+        ".hero-demo",
+        "display" => "block",
+        "width" => "min(100%, 470px)",
+        "justify-self" => "center",
+        "aspect-ratio" => "1850 / 1450",
+        "object-fit" => "contain",
+        "background-color" => "#1c182a",
+        "border" => "1px solid var(--site-border-primary)",
+        "border-radius" => "12px",
+        "box-shadow" => "var(--site-shadow-soft)"
+    ),
+    CSS(
+        ".feature-overview",
+        "max-width" => "var(--max-content-width)",
+        "margin" => "0 auto",
+        "padding" => "1.5rem var(--content-padding) 2rem"
+    ),
+    CSS(
+        ".feature-grid",
+        "display" => "grid",
+        "grid-template-columns" => "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))",
+        "gap" => "0.85rem",
+        "padding-top" => "0.35rem"
+    ),
+    CSS(
+        ".feature-card",
+        "background" => "var(--site-surface)",
+        "border" => "1px solid var(--site-border-primary)",
+        "border-radius" => "10px",
+        "padding" => "1rem",
+        "box-shadow" => "var(--site-shadow-soft)"
+    ),
+    CSS(
+        ".feature-card::before",
+        "content" => "''",
+        "display" => "block",
+        "width" => "2.5rem",
+        "height" => "0.22rem",
+        "margin-bottom" => "0.8rem",
+        "border-radius" => "1rem",
+        "background" => "var(--site-feature-colors)"
+    ),
+    CSS(".feature-card h3", "font-size" => "1.05rem", "line-height" => "1.35", "margin" => "0 0 0.35rem"),
+    CSS(".feature-card p", "color" => "var(--site-text-secondary)", "line-height" => "1.5", "margin" => "0"),
 
     # Example card styles
     CSS(
@@ -363,7 +427,7 @@ const PageStyles = Styles(
     ),
     CSS(
         ".example-card",
-        "background-color" => "var(--site-bg-primary)",
+        "background-color" => "var(--site-surface)",
         "border" => "1px solid var(--site-border-primary)",
         "border-radius" => "10px",
         "padding" => "24px",
@@ -378,7 +442,7 @@ const PageStyles = Styles(
         ".example-card:hover",
         "transform" => "translateY(-2px)",
         "box-shadow" => "var(--site-animation-glow)",
-        "border-color" => "var(--site-accent-blue)"
+        "border-color" => "var(--site-accent)"
     ),
     CSS(
         ".example-card::before",
@@ -388,7 +452,7 @@ const PageStyles = Styles(
         "left" => "-100%",
         "width" => "100%",
         "height" => "2px",
-        "background" => "linear-gradient(90deg, transparent, var(--site-accent-blue), transparent)",
+        "background" => "linear-gradient(90deg, transparent, var(--site-accent), transparent)",
         "transition" => "left 0.5s ease"
     ),
     CSS(
@@ -413,12 +477,12 @@ const PageStyles = Styles(
         "display" => "inline-flex",
         "align-items" => "center",
         "justify-content" => "center",
-        "background-color" => "var(--site-bg-primary)",
-        "color" => "var(--site-accent-blue)",
+        "background-color" => "var(--site-surface)",
+        "color" => "var(--site-accent)",
         "text-decoration" => "none",
         "font-weight" => "500",
         "padding" => "8px 16px",
-        "border" => "1px solid var(--site-accent-blue)",
+        "border" => "1px solid var(--site-accent)",
         "border-radius" => "8px",
         "transition" => "all 0.2s ease",
         "box-shadow" => "var(--site-shadow-button)",
@@ -427,8 +491,8 @@ const PageStyles = Styles(
     ),
     CSS(
         ".example-link:hover",
-        "background-color" => "var(--site-accent-blue)",
-        "color" => "white",
+        "background-color" => "var(--site-accent)",
+        "color" => "var(--site-accent-text)",
         "transform" => "translateY(-1px)",
         "box-shadow" => "0 4px 12px rgba(3, 102, 214, 0.3)"
     ),
@@ -469,7 +533,7 @@ const PageStyles = Styles(
     CSS(
         ".blog-card:hover",
         "box-shadow" => "var(--site-animation-glow)",
-        "border-color" => "var(--site-accent-blue)"
+        "border-color" => "var(--site-accent)"
     ),
 
     # Section styles
@@ -520,8 +584,10 @@ const PageStyles = Styles(
         "background-color" => "var(--site-bg-primary)",
         "border" => "1px solid var(--site-border-primary)",
         "border-radius" => "10px",
-        "padding" => "30px",
-        "margin-top" => "20px",
+        "max-width" => "62rem",
+        "padding" => "var(--content-padding)",
+        "margin" => "1.25rem auto 2rem",
+        "scroll-margin-top" => "calc(var(--header-height) + 1rem)",
         "box-shadow" => "var(--site-shadow-soft)"
     ),
     CSS(
@@ -548,6 +614,15 @@ const PageStyles = Styles(
         "border" => "1px solid var(--site-border-primary)"
     ),
     CSS(
+        ".getting-started-inline .markdown-body",
+        "padding" => "clamp(0.75rem, 2vw, 1.5rem)"
+    ),
+    CSS(
+        ".cell-output canvas[data-jp-suppress-context-menu]",
+        "max-width" => "100%",
+        "height" => "auto"
+    ),
+    CSS(
         ".getting-started-inline .hover-buttons",
         "display" => "none !important"
     ),
@@ -559,9 +634,9 @@ const PageStyles = Styles(
     # Responsive design
     CSS(
         "@media (max-width: 768px)",
-        CSS(".hero-title", "font-size" => "2rem !important"),
-        CSS(".hero-subtitle", "font-size" => "1rem !important"),
-        CSS(".hero-buttons", "flex-direction" => "column", "align-items" => "center"),
+        CSS(".hero-section", "grid-template-columns" => "1fr"),
+        CSS(".example-notebook .real-book-container", "flex-direction" => "column"),
+        CSS(".example-notebook .book-toc-sidebar", "width" => "100% !important", "max-height" => "15rem"),
         CSS(".examples-grid", "grid-template-columns" => "1fr !important"),
         CSS(":root", "--content-padding" => "20px"),
         CSS(".getting-started-inline", "padding" => "20px"),
@@ -578,6 +653,10 @@ const PageStyles = Styles(
     ),
     CSS(
         "@media (max-width: 480px)",
+        CSS(".bonitobook-header", "position" => "relative"),
+        CSS(".header-content", "gap" => "0.3rem"),
+        CSS(".getting-started-inline", "scroll-margin-top" => "0"),
+        CSS(".nav-item", "padding" => "0.5rem", "font-size" => "0.9rem"),
         CSS(
             ".getting-started-inline .cell-editor",
             "padding" => "5px !important"

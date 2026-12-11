@@ -2,6 +2,7 @@ using Test
 using BonitoBook
 
 include("test_import_ipynb.jl")
+include("test_markdown_sync.jl")
 
 examples_src = normpath(joinpath(dirname(pathof(BonitoBook)), "..", "docs", "examples"))
 
@@ -47,3 +48,4 @@ end
 
 include("test_export_md_with_results.jl")
 include("test_export_typst.jl")
+include("test_export_html.jl")

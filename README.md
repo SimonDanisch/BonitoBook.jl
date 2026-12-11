@@ -1,24 +1,43 @@
 # BonitoBook
 
-[![Build Status](https://github.com/SimonDanisch/BonitoBook.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/SimonDanisch/BonitoBook.jl/actions/workflows/CI.yml?query=branch%3Amain)
+[![Build status](https://github.com/SimonDanisch/BonitoBook.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/SimonDanisch/BonitoBook.jl/actions/workflows/CI.yml?query=branch%3Amain)
 
-[website](https://bonitobook.org/website/)
+BonitoBook is an interactive notebook for Julia. Write notebooks in Markdown, edit and run cells in your browser, and use [Makie](https://docs.makie.org/stable/) plots and [Bonito](https://simondanisch.github.io/Bonito.jl/stable/) widgets alongside your code.
+
+[Getting started](https://bonitobook.org/website/) · [Example notebooks](https://bonitobook.org/website/examples/) · [How-to guides](https://bonitobook.org/website/howto/)
+
+## Install and open a notebook
+
+Use **Julia 1.11 or later**. In the Julia REPL, run
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/SimonDanisch/BonitoBook.jl/")
+Pkg.add(url = "https://github.com/SimonDanisch/BonitoBook.jl")
+
 using BonitoBook
-# Usage:
-BonitoBook.book("new-notebook.md") # non existing files create a new notebook
-# Example notebooks:
-path = normpath(joinpath(dirname(pathof(BonitoBook)), "..", "docs", "examples"))
-BonitoBook.book(joinpath(path, "intro.md"))
-BonitoBook.book(joinpath(path, "sunny.md"))
-BonitoBook.book(joinpath(path, "book-example.md"))
-BonitoBook.book(joinpath(path, "slideshow_example.md"))
+BonitoBook.book("my-notebook.md")
 ```
 
+This creates the Markdown file if needed, starts a local Julia server, and opens the notebook in your browser. You can also pass an existing `.md`, a Jupyter `.ipynb` to import, or a ZIP exported from BonitoBook. Use `openbrowser = false` to print the local URL and open it yourself.
+
+## Work with a notebook
+
+- **Write and explore.** Run Julia cells alongside Markdown and LaTeX. Load `WGLMakie` for interactive plots. Load both `PythonCall` and `CondaPkg` in your Julia project to enable Python cells.
+- **Keep notebooks in version control.** The notebook is a Markdown file. Its configuration and data live beside it in a folder such as `.my-notebook-bbook/`. Multiple notebooks can share a Julia project.
+- **Share your work.** Export HTML, Markdown, Quarto, Jupyter, Typst, or PDF. Use ZIP to share the notebook with its project files and data. Static HTML shows evaluated results and can retain browser-side interactions. Re-running cells requires a Julia session.
+- **Customize the layout.** Use a [style file](docs/howto/customize-styling.md), build a [plugin](docs/howto/bonitobook-plugin.md), or turn a notebook into a [slideshow](docs/howto/slideshow-presentation.md).
+
+## Try an example locally
+
+```julia
+using BonitoBook
+
+examples = joinpath(pkgdir(BonitoBook), "docs", "examples")
+BonitoBook.book(joinpath(examples, "intro.md"))
+```
+
+To run every cell in that notebook, install and load `WGLMakie`, `PythonCall`, and `CondaPkg` in the same project. The [examples directory](docs/examples) also contains a [Makie slideshow](docs/examples/slideshow_example.md), a [draggable layout](docs/examples/draggable_example.md), and a [Sunny.jl notebook](docs/examples/sunny.md).
 
 ## License
 
-BonitoBook.jl is available under the [MIT License](LICENSE).
+BonitoBook is available under the [MIT License](LICENSE).

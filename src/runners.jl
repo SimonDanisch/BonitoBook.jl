@@ -88,7 +88,7 @@ Parse markdown source into rendered HTML with syntax highlighting and math suppo
 # Returns
 Rendered markdown with embedded Monaco editors for code blocks and MathJax for LaTeX.
 """
-function parse_source(runner::MarkdownRunner, source)
+function parse_source(runner::MarkdownRunner, source; code_editor::Bool = true)
     return try
         replacements = Dict{Any, Function}(
             # CommonMark replacement keys (used by CommonMark parser path)
@@ -96,7 +96,7 @@ function parse_source(runner::MarkdownRunner, source)
                 info = node.t.info
                 if info == "latex"
                     return Bonito.KaTeX(node.literal)
-                elseif isempty(info)
+                elseif isempty(info) || !code_editor
                     return nothing  # Use default rendering
                 else
                     editor = MonacoEditor(node.literal; language=info, readOnly=true, lineNumbers="off", editor_classes=["markdown-inline-code"])
@@ -133,7 +133,7 @@ function parse_source(runner::MarkdownRunner, source)
             Markdown.Code => (node) -> begin
                 if node.language == "latex"
                     return [Bonito.KaTeX(node.code)]
-                elseif node.language == ""
+                elseif isempty(node.language) || !code_editor
                     return node
                 else
                     editor = MonacoEditor(node.code; language=node.language, readOnly=true, lineNumbers="off", editor_classes=["markdown-inline-code"])
