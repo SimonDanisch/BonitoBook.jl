@@ -13,6 +13,22 @@ end
 img_asset(files...) = Asset(asset_path("images", files...))
 css_asset(files...) = Asset(asset_path("css", files...))
 
+function notebook(path; replace_style=false)
+    inline = BonitoBook.InlineBook(path; replace_style)
+    book = inline.book
+    while !(book isa BonitoBook.Book) && hasproperty(book, :book)
+        book = book.book
+    end
+    if book isa BonitoBook.Book
+        for (index, cell) in enumerate(book.cells)
+            output = cell.editor.output[]
+            output isa BonitoBook.InteractiveError || continue
+            error("$(basename(path)), cell $index: $(sprint(showerror, output.error))")
+        end
+    end
+    return inline
+end
+
 # Include components
 include("components.jl")
 include("index.jl")

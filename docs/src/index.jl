@@ -1,88 +1,20 @@
-# Main index page for BonitoBook documentation
-
 function index()
-    # Features section with Cards
-    h2s = Styles(
-        "font-size" => "2.5rem",
-        "font-weight" => "700",
-        "text-align" => "center",
-        "margin" => "0 0 3rem 0",
-        "color" => "var(--text-primary)"
-    )
-    features = DOM.section(
+    hero = DOM.section(
+        DOM.h2("Interactive notebooks for Julia", class="hero-title"),
+        DOM.p("Write Markdown notebooks, run Julia and Python cells, and explore interactive Makie plots from your browser.",
+            class="hero-subtitle"),
         DOM.div(
-            DOM.h2("The new Julia native Notebook", style=h2s),
-            DOM.p("BonitoBook excels in plotting, customizability and language interoperability,
-                making it perfect for exploring data, building dashboards and any other interactive application."),
-            DOM.h2("Why BonitoBook?", style=h2s),
-            feature_cards(),
-            DOM.video(
-                src=Asset(asset_path("book-demo.mp4")),
-                autoplay=true, loop=true, muted=true, preload="none",
-                style=Styles("width" => "100%", "height" => "auto")
-            ),
-            style=Styles(
-                "max-width" => "1200px",
-                "margin" => "0 auto",
-                "padding" => "4rem 1rem"
-            )
+            DOM.a("Get started"; href="#getting-started", class="hero-button"),
+            DOM.a("Browse examples"; href=Bonito.Link("/examples"), class="hero-button hero-button-secondary"),
+            class="hero-buttons"
         ),
-        style=Styles("background" => "var(--bg-primary)")
+        class="hero-section"
     )
 
-    getting_started_path = joinpath(@__DIR__, "..", "examples", "intro.md")
-    getting_started = DOM.section(
-            BonitoBook.InlineBook(getting_started_path; replace_style=true),
-        class="section"
+    getting_started = notebook(joinpath(@__DIR__, "..", "examples", "intro.md"); replace_style=true)
+    content = DOM.div(
+        hero,
+        DOM.section(getting_started; id="getting-started", class="getting-started-inline")
     )
-    content = DOM.div(features, getting_started)
-    return Page(content, "BonitoBook - Interactive Julia Notebooks")
-end
-
-function feature_cards()
-    features = [
-        ("📝", "Live Code Editing", "Edit Julia, Python, and Markdown cells with syntax highlighting, auto-completion, and rich display"),
-        ("⚡", "Fast & Interactive", "Built on Bonito for real-time interactions thanks to an optimized serialization protocol"),
-        ("🎨", "Customizable", "Theme your notebooks with custom CSS and create your own widgets and layouts"),
-        ("📤", "Universal Export", "Export to HTML, Quarto, Markdown, IPynb, or PDF for sharing and publishing"),
-        ("🔧", "Extensible", "Add custom widgets, create dashboards, or build completely different layouts using the composable ecosystem")
-    ]
-
-    feature_items = map(features) do (icon, title, desc)
-        Components.Card(
-            DOM.div(
-                DOM.div(icon, style=Styles(
-                    "font-size" => "2.5rem",
-                    "margin-bottom" => "1rem",
-                    "display" => "block"
-                )),
-                DOM.h3(title, style=Styles(
-                    "margin" => "0 0 0.75rem 0",
-                    "font-weight" => "600",
-                    "font-size" => "1.25rem",
-                    "color" => "var(--text-primary)"
-                )),
-                DOM.p(desc, style=Styles(
-                    "margin" => "0",
-                    "color" => "var(--text-secondary)"
-                )),
-                style=Styles("text-align" => "center")
-            ),
-            style=Styles(
-                "flex" => "1 1 300px",
-                "margin" => "0",
-                "transition" => "transform 0.2s ease, box-shadow 0.2s ease"
-            )
-        )
-    end
-
-    return DOM.div(
-        feature_items...,
-        style=Styles(
-            "display" => "flex",
-            "flex-wrap" => "wrap",
-            "gap" => "1.5rem",
-            "justify-content" => "center"
-        )
-    )
+    return Page(content, "BonitoBook")
 end

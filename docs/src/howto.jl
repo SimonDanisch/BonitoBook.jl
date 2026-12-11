@@ -1,45 +1,28 @@
-# How-To page showing all BonitoBook how-to guides
+const GUIDES = [
+    ("customize-styling", "Customize notebook styling", "Change theme colors, typography, and layout in style.jl."),
+    ("slideshow-presentation", "Create a slideshow", "Split a Markdown notebook into slides and present it in the browser."),
+    ("bonitobook-plugin", "Write a notebook plugin", "Build a custom layout around an existing BonitoBook notebook."),
+    ("language-evaluator", "Add a language evaluator", "Connect a language runtime to notebook cells.")
+]
 
 function howto()
-    intro = DOM.section(
-        DOM.h1("How-To Guides", class="section-title"),
-        DOM.p(
-            "Learn how to extend and customize BonitoBook with these step-by-step guides.",
-            class="section-content"
-        )
-    )
-
-    # Create how-to cards
-    howto_cards = [
-        ExampleCard("language-evaluator", "Learn how to create a custom language evaluator to run code in your preferred language.", "/howto"),
-        ExampleCard("bonitobook-plugin", "Step-by-step guide to creating BonitoBook plugins like slideshow, draggable layouts, and custom book formats.", "/howto"),
-        ExampleCard("slideshow-presentation", "Learn how to create engaging presentations using the slideshow plugin with navigation and styling tips.", "/howto"),
-    ]
-    # Filter out nothing values
-    howto_cards = filter(!isnothing, howto_cards)
-
-    howto_grid = DOM.div(
-        howto_cards...,
-        class="examples-grid"
-    )
     content = DOM.div(
-        intro,
-        howto_grid;
+        DOM.section(
+            DOM.h1("How-to guides", class="section-title"),
+            DOM.p("Customize your notebooks and extend BonitoBook.", class="section-content")
+        ),
+        DOM.div([ExampleCard(title, description, "/howto/$slug") for (slug, title, description) in GUIDES];
+            class="examples-grid"),
         class="example-content"
     )
-    return Page(content, "BonitoBook How-To Guides")
+    return Page(content, "BonitoBook How-to Guides")
 end
 
-# Add routes for individual how-to pages
 function add_howto_routes!(routes)
-    howto_dir = normpath(joinpath(@__DIR__, "..", "howto"))
-    guides = ["language-evaluator", "bonitobook-plugin", "slideshow-presentation"]
-    for name in guides
-        file = joinpath(howto_dir, "$(name).md")
-        route_name = "/howto/$(name)"
-        routes[route_name] = App(title=name) do
-            # Create a book instance for this how-to guide
-            return Page(BonitoBook.InlineBook(file), name)
+    for (slug, title, _) in GUIDES
+        file = joinpath(@__DIR__, "..", "howto", "$slug.md")
+        routes["/howto/$slug"] = App(title=title) do
+            Page(notebook(file), title)
         end
     end
     return routes

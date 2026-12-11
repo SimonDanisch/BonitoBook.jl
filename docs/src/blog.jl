@@ -22,7 +22,7 @@ function add_blogposts!(routes)
         routes[route] = App(title=entry.title) do
             # Use BonitoBook's InlineBook to render the markdown file
             post_file = joinpath(dir, "post.md")
-            book = BonitoBook.InlineBook(post_file)
+            book = notebook(post_file)
 
             # Add metadata header
             human_date = Dates.format(entry.date, "e, d u Y")
@@ -58,7 +58,7 @@ function blog()
         rel="alternate",
         type="application/rss+xml",
         title="BonitoBook Blog RSS feed",
-        href="./rss.xml"
+        href="../rss.xml"
     )
 
     entries = all_posts()

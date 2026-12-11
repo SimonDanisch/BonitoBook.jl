@@ -30,17 +30,17 @@ end
 end # module
 ```
 
-From the [plugin guide](/howto/bonitobook-plugin):
+See the [plugin guide](https://bonitobook.org/website/howto/bonitobook-plugin/).
 
 ### Built-in Plugin Examples
 
 We've included three example plugins showcasing different use cases:
 
-**Slideshow Plugin** - [Turn notebooks into presentations](../../examples/slideshow_example)
+**Slideshow Plugin** - [Turn notebooks into presentations](https://bonitobook.org/website/examples/slideshow_example/)
 
-**Draggable Plugin** - [Interactive drag-and-drop layouts](../../examples/draggable_example)
+**Draggable Plugin** - [Interactive drag-and-drop layouts](https://bonitobook.org/website/examples/draggable_example/)
 
-**Book Plugin** - [Custom book formats with enhanced styling and table of content](../../examples/book-example)
+**Book Plugin** - [Custom book layout with a table of contents](https://bonitobook.org/website/examples/book-example/)
 
 ## 2. Extensible Language Evaluators
 
@@ -56,7 +56,7 @@ Variables are automatically transferred between Python and Julia scopes, and the
 
 ### Creating Custom Language Evaluators
 
-Adding a new language to BonitoBook is straightforward. From the [language evaluator guide](/howto/language-evaluator):
+See the [language evaluator guide](https://bonitobook.org/website/howto/language-evaluator/) for registration and an example evaluator.
 
 ```julia
 # ext/BonitoBookShellExt.jl
@@ -112,7 +112,6 @@ The new folder structure uses lazy initialization:
 ├── book.jl      # Plugin definition (optional)
 ├── style.jl     # Styling (lazy-loaded from template)
 ├── include.jl   # Optional include file, with code run on start
-├── ai/          # AI configs (lazy-loaded)
 ├── data/        # Data files
 └── meta.toml    # Version tracking
 ```
@@ -135,21 +134,5 @@ Beyond the major features, numerous small improvements enhance the daily experie
 
 Upgrading is straightforward:
 
-### For Books Without Custom Styling
-
-1. Delete your `.name-bbook/` folder
-2. A fresh structure will be created automatically the next time you run the book
-
-### For Books With Custom Styles/Plugins
-
-1. Backup your `book.jl` and custom styles
-2. Delete the old folder structure
-3. Recreate using the new plugin system if needed
-4. Use `generate_style()` for styling customization
-
-The new `meta.toml` file tracks versions and helps detect when migration is needed.
-
-## Looking Ahead
-
-This release shows how BonitoBook can be an extensible platform rather than a single-purpose tool. The next feature we plan to work on is a plugin for an LLM agent dashboard and polish the LLM integration. The plugin system opens up exciting possibilities for specialized notebook formats - we can't wait to see what the community builds!
+Keep the notebook's data and plugin files. Back up `style.jl` before updating it, then use the [current styling guide](https://bonitobook.org/website/howto/customize-styling/) to bring across custom settings.
 

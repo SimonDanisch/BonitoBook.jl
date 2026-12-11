@@ -1,9 +1,9 @@
 # BonitoBook Style Template
 #
 # This template demonstrates how to customize your BonitoBook's appearance.
-# Copy this to your book's styles/style.jl file and customize as needed.
+# Customize style.jl in your notebook's configuration folder.
 #
-# For full documentation, see docs/howto/styling_guide.md
+# See https://bonitobook.org/website/howto/customize-styling/.
 
 # Generate the base style with your customizations
 style = BonitoBook.generate_style(current_book(),

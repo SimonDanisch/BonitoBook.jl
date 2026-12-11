@@ -7,14 +7,14 @@ This tutorial introduces Sunny through its features for performing conventional 
 
 Sunny is implemented in Julia, which allows for interactive development (like Python or Matlab) while also providing high numerical efficiency (like C++ or Fortran). New Julia users should begin with our **[Getting Started](https://github.com/SunnySuite/Sunny.jl/wiki/Getting-started-with-Julia)** guide. Sunny requires Julia 1.10 or later.
 
-From the Julia prompt, load Sunny and also [GLMakie](https://docs.makie.org/) for graphics.
+To run this notebook in BonitoBook, install Sunny and [WGLMakie](https://docs.makie.org/stable/explanations/backends/wglmakie) in your Julia project.
 
 ```
 ```julia (editor=true, logging=false, output=true, id=2)
 using Sunny, WGLMakie
 ```
 ```markdown (editor=false, logging=false, output=true, id=2)
-If these packages are not yet installed, Julia will offer to install them. If executing this tutorial gives an error, you may need to update Sunny and GLMakie from the [built-in package manager](https://github.com/SunnySuite/Sunny.jl/wiki/Getting-started-with-Julia#the-built-in-julia-package-manager).
+If the packages are missing, use the [Julia package manager](https://github.com/SunnySuite/Sunny.jl/wiki/Getting-started-with-Julia#the-built-in-julia-package-manager) to add them to your active project.
 
 ### Units system
 

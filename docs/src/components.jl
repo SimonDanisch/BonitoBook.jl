@@ -26,18 +26,19 @@ function NavBar(items::Vector{Pair{String,String}})
 
     return DOM.nav(
         nav_items...,
+        aria_label="Documentation",
         class="bonitobook-navbar"
     )
 end
 
 # Card component for examples
-function ExampleCard(title::AbstractString, description::AbstractString, route_prefix::AbstractString="")
+function ExampleCard(title::AbstractString, description::AbstractString, route::AbstractString)
     return DOM.div(
-        DOM.h3(titlecase(title), class="example-title"),
+        DOM.h2(title, class="example-title"),
         DOM.p(description, class="example-description"),
         DOM.a(
-            "Open Example",
-            href=Bonito.Link("$(route_prefix)/$(title)"),
+            "Open $title",
+            href=Bonito.Link(route),
             class="example-link"
         ),
         class="example-card"
@@ -50,7 +51,7 @@ function Page(content, title::String="BonitoBook")
     navbar = NavBar([
         "Home" => "/",
         "Examples" => "/examples",
-        "How-To" => "/howto",
+        "Guides" => "/howto",
         "Blog" => "/blog"
     ])
 
@@ -94,6 +95,7 @@ const PageStyles = Styles(
             "--site-hover-bg" => "#ddd",
             "--site-menu-hover-bg" => "rgba(0, 0, 0, 0.05)",
             "--site-accent-blue" => "#0366d6",
+            "--site-accent-text" => "#fff",
             "--site-animation-glow" => "0 0 20px rgba(0, 150, 51, 0.8)",
             "--site-icon-color" => "#666666",
             "--site-icon-hover-color" => "#333333",
@@ -120,7 +122,8 @@ const PageStyles = Styles(
             "--site-shadow-inset" => "inset 2px 2px 3px rgba(0, 0, 0, 0.5)",
             "--site-hover-bg" => "rgba(255, 255, 255, 0.1)",
             "--site-menu-hover-bg" => "rgba(255, 255, 255, 0.05)",
-            "--site-accent-blue" => "#0366d6",
+            "--site-accent-blue" => "#8cc6ff",
+            "--site-accent-text" => "#10243a",
             "--site-animation-glow" => "0 0 20px rgba(10, 155, 55, 0.5)",
             "--site-icon-color" => "#cccccc",
             "--site-icon-hover-color" => "#ffffff",
@@ -278,7 +281,7 @@ const PageStyles = Styles(
     CSS(
         ".hero-section",
         "text-align" => "center",
-        "padding" => "60px 0",
+        "padding" => "clamp(2rem, 5vw, 4rem) var(--content-padding)",
         "border-bottom" => "1px solid var(--site-border-primary)"
     ),
     CSS(
@@ -293,12 +296,14 @@ const PageStyles = Styles(
         "font-size" => "1.25rem",
         "color" => "var(--site-text-secondary)",
         "max-width" => "600px",
-        "margin" => "0 auto 40px"
+        "margin" => "0 auto 2rem",
+        "line-height" => "1.6"
     ),
     CSS(
         ".hero-buttons",
         "display" => "flex",
-        "gap" => "20px",
+        "gap" => "0.75rem",
+        "flex-wrap" => "wrap",
         "justify-content" => "center"
     ),
     # BonitoBook-style buttons
@@ -308,7 +313,7 @@ const PageStyles = Styles(
         "align-items" => "center",
         "justify-content" => "center",
         "background-color" => "var(--site-accent-blue)",
-        "color" => "white",
+        "color" => "var(--site-accent-text)",
         "padding" => "12px 24px",
         "border-radius" => "8px",
         "text-decoration" => "none",
@@ -428,7 +433,7 @@ const PageStyles = Styles(
     CSS(
         ".example-link:hover",
         "background-color" => "var(--site-accent-blue)",
-        "color" => "white",
+        "color" => "var(--site-accent-text)",
         "transform" => "translateY(-1px)",
         "box-shadow" => "0 4px 12px rgba(3, 102, 214, 0.3)"
     ),
@@ -520,8 +525,10 @@ const PageStyles = Styles(
         "background-color" => "var(--site-bg-primary)",
         "border" => "1px solid var(--site-border-primary)",
         "border-radius" => "10px",
-        "padding" => "30px",
-        "margin-top" => "20px",
+        "max-width" => "62rem",
+        "padding" => "var(--content-padding)",
+        "margin" => "1.25rem auto 2rem",
+        "scroll-margin-top" => "var(--navbar-height)",
         "box-shadow" => "var(--site-shadow-soft)"
     ),
     CSS(
@@ -546,6 +553,15 @@ const PageStyles = Styles(
         "background-color" => "var(--site-menu-hover-bg)",
         "border-radius" => "6px",
         "border" => "1px solid var(--site-border-primary)"
+    ),
+    CSS(
+        ".getting-started-inline .markdown-body",
+        "padding" => "clamp(0.75rem, 2vw, 1.5rem)"
+    ),
+    CSS(
+        ".cell-output canvas[data-jp-suppress-context-menu]",
+        "max-width" => "100%",
+        "height" => "auto"
     ),
     CSS(
         ".getting-started-inline .hover-buttons",
@@ -578,6 +594,8 @@ const PageStyles = Styles(
     ),
     CSS(
         "@media (max-width: 480px)",
+        CSS(".bonitobook-navbar", "padding" => "0 0.25rem"),
+        CSS(".nav-item", "padding" => "0.5rem", "font-size" => "0.9rem"),
         CSS(
             ".getting-started-inline .cell-editor",
             "padding" => "5px !important"

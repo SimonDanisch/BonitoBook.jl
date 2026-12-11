@@ -1,5 +1,5 @@
 title = "BonitoBook Documentation"
-link = "https://bonitobook.org"
+link = "https://bonitobook.org/website/"
 description = "Interactive notebooks powered by Julia and Bonito"
 
 # Load packages
@@ -52,8 +52,11 @@ using BonitoSites
 
 # Generate RSS feed
 rss_path = joinpath(dir, "rss.xml")
-entries = last.(Website.all_posts())
-BonitoSites.generate_rss_feed(entries, rss_path; title, link, description, relative_path="./website/")
+entries = map(Website.all_posts()) do (_, entry)
+    url = replace(entry.link, "./" => link; count=1) * "/"
+    BonitoSites.SiteEntry(entry.title, url, entry.description, entry.date, "", entry.bsky_link)
+end
+BonitoSites.generate_rss_feed(entries, rss_path; title, link, description)
 
 # Deploy to GitHub Pages
 BonitoSites.deploy(
