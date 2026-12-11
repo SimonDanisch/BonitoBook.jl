@@ -45,15 +45,21 @@ function start_watch_loop!(efo::EvalFileOnChange)
     efo.watcher_task[] = @async begin
         while !efo.close[]
             try
+                if !isfile(efo.filepath)
+                    sleep(0.25)
+                    continue
+                end
                 result = FileWatching.watch_file(efo.filepath, 1)
-                if result.changed || result.renamed || file != efo.filepath
-                    efo.file_watcher[] = mtime(efo.filepath)
+                efo.close[] && break
+                isfile(efo.filepath) || continue
+                timestamp = mtime(efo.filepath)
+                if result.changed || result.renamed || file != efo.filepath || timestamp != efo.file_watcher[]
+                    efo.file_watcher[] = timestamp
                     file = efo.filepath
                 end
             catch e
-                if e isa InterruptException || !isfile(efo.filepath)
-                    break
-                end
+                e isa InterruptException && break
+                isfile(efo.filepath) || continue
                 @error "Error watching file $(efo.filepath): $(string(e))" exception = (e, catch_backtrace())
             end
         end
