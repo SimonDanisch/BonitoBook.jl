@@ -1354,6 +1354,12 @@ function generate_style(book;
             "padding" => "0.45rem 0.7rem"
         ),
         CSS(
+            ".book-menu-item > img.codicon",
+            "width" => "1.2em",
+            "height" => "1.2em",
+            "object-fit" => "contain"
+        ),
+        CSS(
             ".book-menu-container",
             "position" => "relative",
             "flex" => "0 0 auto",

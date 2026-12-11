@@ -26,6 +26,10 @@ file = TH.write_book(tmp, "export"; body = """
 
 A regular markdown cell with some content.
 
+```julia (editor=false, logging=false, output=false)
+import Dates
+```
+
 ```julia (editor=true, logging=false, output=true)
 1 + 1
 ```
@@ -135,9 +139,8 @@ try
         record("book.qmd written by Quarto export", @TH.test_true ok)
         if ok
             text = read(qmd_file, String)
-            # Quarto's executable-block format is `{language}` (curly braces).
-            record("Quarto markdown uses {julia} fence syntax",
-                   @TH.test_true occursin("```{julia", text))
+            record("Quarto visibility options appear inside the Julia fence",
+                   @TH.test_true occursin("```{julia}\n#| echo: false\n#| output: false\nimport Dates", text))
         end
     end
 
@@ -150,10 +153,11 @@ try
                         timeout = 10.0)
         record("book.ipynb written by ipynb export", @TH.test_true ok)
         if ok
-            text = read(ipynb_file, String)
-            record("ipynb is valid JSON with cells",
-                   @TH.test_true (occursin("\"cells\"", text) &&
-                                  occursin("\"nbformat\"", text)))
+            notebook = BonitoBook.JSON3.read(read(ipynb_file, String))
+            record("Jupyter uses the Julia kernel for Julia imports",
+                   @TH.test_true notebook.metadata.kernelspec.language == "julia")
+            record("Jupyter cell IDs are unique",
+                   @TH.test_true length(unique(cell.id for cell in notebook.cells)) == length(notebook.cells))
         end
     end
 
@@ -162,15 +166,21 @@ try
         rm(zip_file; force = true)
         record("clicked ZIP export button",
                @TH.test_true click_export_button(ctx, "archive"))
-        # p7zip shells out — bump the budget a bit.
         ok = wait_until(() -> isfile(zip_file) && filesize(zip_file) > 64;
                         timeout = 30.0)
         record("zip archive written", @TH.test_true ok)
         if ok
-            # ZIP magic bytes are "PK\x03\x04".
-            header = read(zip_file, 4)
-            record("zip file has PK magic bytes",
-                   @TH.test_true (header[1] == UInt8('P') && header[2] == UInt8('K')))
+            archive = BonitoBook.ZipFile.Reader(zip_file)
+            try
+                entries = Dict(entry.name => entry for entry in archive.files)
+                record("ZIP includes the exported notebook and project",
+                       @TH.test_true haskey(entries, "Project.toml") &&
+                                     occursin("hello export", read(entries["export.md"], String)))
+                record("ZIP excludes itself",
+                       @TH.test_true all(name -> !endswith(name, "/export.zip"), keys(entries)))
+            finally
+                close(archive)
+            end
         end
     end
 

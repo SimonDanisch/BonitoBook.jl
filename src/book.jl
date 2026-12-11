@@ -364,14 +364,37 @@ struct Cell
 end
 
 
+download_url(session, assets, file) = Bonito.url(session, Asset(file))
+portable_export_project(assets) = false
+
+@static if isdefined(Bonito, :WasmAssetServer)
+    portable_export_project(::Bonito.WasmAssetServer) = true
+
+    function download_url(session, assets::Bonito.WasmAssetServer, file)
+        # A download can replace an earlier file at the same path. Publish fresh
+        # bytes and let the browser release the temporary URL after the click.
+        return Bonito.publish_asset(assets.host, read(file), Bonito.file_mimetype(file))
+    end
+end
+
 function download_file_js(session, file)
+    url = download_url(session, session.asset_server, file)
     return js"""
-    const a = document.createElement('a');
-    a.href = $(Bonito.url(session, Asset(file)));
-    a.download = $(basename(file));
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    (async () => {
+        let url = $(url);
+        if (!url.startsWith('blob:')) {
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) throw new Error('Download failed: ' + response.status);
+            url = URL.createObjectURL(await response.blob());
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = $(basename(file));
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    })();
     """
 end
 
@@ -413,18 +436,22 @@ it, with the toolbar's progress bar running meanwhile.
 """
 function export_menu_items(session::Session, book::Book)
     name = splitext(basename(book.file))[1]
+    portable_project = portable_export_project(session.asset_server)
     formats = [
         ("HTML", "html-file", "export-html", () -> export_html(joinpath(book.folder, "book.html"), book)),
         ("Markdown", "markdown", "export-markdown", () -> export_md(book.file, book)),
         ("Quarto", "quarto.png", "export-quarto", () -> export_quarto(joinpath(book.folder, "book.qmd"), book)),
         ("Jupyter notebook", "notebook", "export-ipynb", () -> export_ipynb(joinpath(book.folder, "book.ipynb"), book)),
-        ("ZIP archive, with the project", "archive", "export-zip", () -> export_zip(book, joinpath(book.folder, "$(name).zip"))),
+        ("ZIP archive, with the project", "archive", "export-zip", () -> export_zip(book, joinpath(book.folder, "$(name).zip"); portable_project)),
     ]
     items = Any[DOM.div("Export"; class = "bw-menu-title")]
     for (label, icon_name, class, write_file) in formats
         item, click = menu_item(label, icon_name; class = class)
         on(session, click) do _
-            download() = trigger_js_download(session, write_file())
+            function download()
+                sync_editor_sources!(session, book)
+                return trigger_js_download(session, write_file())
+            end
             # the HTML export renders the book, which belongs on the first thread
             task = class == "export-html" ? spawnat(download, 1) : Threads.@async download()
             show_spinner!(book.spinner, task; message = "Exporting to $label...")
@@ -438,6 +465,25 @@ function export_menu_items(session::Session, book::Book)
     )
     push!(items, print_item)
     return items
+end
+
+function sync_editor_sources!(session, book)
+    ids = [cell.uuid for cell in book.cells]
+    sources = evaljs_value(session, js"""
+        $(Monaco).then(async Monaco => Object.fromEntries(await Promise.all(
+            $(ids).map(async id => {
+                const editor = await Monaco.BOOK.editors[id]?.editor.editor;
+                return [id, editor?.getValue() ?? null];
+            })
+        )))
+    """)
+    for cell in book.cells
+        source = get(sources, string(cell.uuid), nothing)
+        if source !== nothing && cell.editor.source[] != source
+            cell.editor.source[] = source
+        end
+    end
+    return nothing
 end
 
 "The toolbar's buttons that run all cells and stop them."

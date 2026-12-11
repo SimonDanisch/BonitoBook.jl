@@ -67,7 +67,7 @@ function Bonito.jsrender(session::Session, inline_book::InlineBook)
     return Bonito.jsrender(session, export_dom(session, inline_book.book))
 end
 
-function export_dom(session::Session, book::Book)
+function export_dom(session::Session, book::Book; cells = book.cells)
     markdown = IOBuffer()
     export_md(markdown, book)
     notebook = Bonito.BinaryAsset(take!(markdown), "text/markdown")
@@ -89,7 +89,7 @@ function export_dom(session::Session, book::Book)
         class = "saving small-menu-bar"
     ); class = "book-main-menu")
 
-    body = Centered(DOM.div(export_menu, book.cells))
+    body = Centered(DOM.div(export_menu, cells))
     document = DOM.div(DOM.div(body; style = Styles("width" => "100%")))
     # Inject script to set export mode global variable and add CSS class
     export_mode_script = js"""
@@ -97,6 +97,23 @@ function export_dom(session::Session, book::Book)
         document.body.classList.add('bonito-export-mode');
     """
     return DOM.div(book.style_eval.last_valid_output, export_mode_script, document)
+end
+
+function export_cell(cell::CellEditor)
+    editor = cell.editor
+    content = editor.source[]
+    language = cell.language
+    source = if editor.show_editor[]
+        DOM.div(DOM.pre(DOM.code(content; class = "language-$language")); class = "markdown-body")
+    end
+    logging = if editor.show_logging[]
+        DOM.div(editor.terminal_output; class = "cell-logging")
+    end
+    output = if editor.show_output[]
+        value = language == "markdown" ? parse_source(editor.runner, content; code_editor = false) : editor.output[]
+        DOM.div(value; class = "cell-output cell-output-$language")
+    end
+    return DOM.div(source, logging, output; class = "cell-editor-container $(cell.class)", id = cell.uuid)
 end
 
 """
@@ -108,7 +125,7 @@ Export book to HTML with styling.
 - `book::Book`: Book to export
 """
 function export_html(file::AbstractString, book::Book)
-    Bonito.export_static(file, App((s)-> export_dom(s, book)))
+    Bonito.export_static(file, App(s -> export_dom(s, book; cells = map(export_cell, book.cells))))
     return file
 end
 
@@ -429,34 +446,22 @@ function export_quarto(file::AbstractString, book::Book)
             language = cell_editor.language
             editor = cell_editor.editor
             content = editor.source[]
-            show_editor = editor.show_editor[]
-            _ = editor.show_logging[]  # Not used in Quarto export
-            show_output = editor.show_output[]
 
             if language == "markdown"
                 println(io, content)
             else
-                # Quarto format uses {language} syntax for executable blocks
-                # Add execution options based on visibility flags
-                execution_opts = []
-                if !show_output
-                    push!(execution_opts, "output: false")
-                end
-                if !show_editor
-                    push!(execution_opts, "echo: false")
-                end
-
-                opts_str = isempty(execution_opts) ? "" : ", $(join(execution_opts, ", "))"
-                println(io, "```{$language$opts_str}")
-                println(io, content)
-                println(io, "```")
+                options = IOBuffer()
+                editor.show_editor[] || println(options, "#| echo: false")
+                editor.show_output[] || println(options, "#| output: false")
+                print(options, content)
+                write_code_fence(io, "{$language}", String(take!(options)))
             end
             println(io) # Add blank line between cells
         end
     end
     return file
 end
-using JSON3, ZipFile, Pkg, p7zip_jll
+using ZipFile, p7zip_jll
 
 """
     export_ipynb(file, book)
@@ -486,14 +491,12 @@ function export_ipynb(file::AbstractString, book::Book)
 
         if language == "markdown"
             cell = Dict(
+                "id" => string(cell_editor.uuid),
                 "cell_type" => "markdown",
                 "metadata" => Dict(),
                 "source" => source_array
             )
         else
-            # Map language names to Jupyter kernel names
-            _ = language == "julia" ? "julia" : language  # Not used currently
-
             # Build bonitobook metadata including cell metadata
             bb_meta = Dict(
                 "show_editor" => show_editor,
@@ -505,6 +508,7 @@ function export_ipynb(file::AbstractString, book::Book)
             end
 
             cell = Dict(
+                "id" => string(cell_editor.uuid),
                 "cell_type" => "code",
                 "execution_count" => nothing,
                 "metadata" => Dict(
@@ -525,12 +529,8 @@ function export_ipynb(file::AbstractString, book::Book)
         "name" => "julia"
     )
 
-    # Check if there are any Python cells and adjust kernel accordingly
-    has_python = any(c -> get(c, "cell_type", "") == "code" &&
-                           any(line -> occursin(r"^(import|from)\s+\w+", line),
-                               get(c, "source", [])), cells)
-
-    if has_python
+    languages = Set(cell.language for cell in book.cells if cell.language != "markdown")
+    if languages == Set(["python"])
         kernelspec = Dict(
             "display_name" => "Python 3",
             "language" => "python",
@@ -562,7 +562,7 @@ function export_ipynb(file::AbstractString, book::Book)
 end
 
 """
-    export_zip(book::Book, zip_path::String)
+    export_zip(book::Book, zip_path::String; portable_project=false)
 
 Export a book and its Julia project to a ZIP file.
 
@@ -574,10 +574,13 @@ Export a book and its Julia project to a ZIP file.
 Path to the exported ZIP file.
 
 The ZIP contains:
-- The book file (`.md` or `.ipynb`)
+- The current notebook as Markdown
 - The book's hidden folder structure (`.book-name-bbook/`)
-- Project.toml and Manifest.toml from the current Julia project
-- Any additional data files in the project directory
+- Project.toml and, when available, Manifest.toml from the current Julia project
+- Data files in the book's folder
+
+Browser exports use `portable_project=true` to include the project's dependencies
+without the generated Whisk application packages and the browser manifest.
 
 # Examples
 ```julia
@@ -585,22 +588,51 @@ book = Book("mybook.md")
 export_zip(book, "mybook.zip")
 ```
 """
-function export_zip(book::Book, zip_path::String)
-    # Get project information
-    project_path = dirname(Pkg.project().path)
-
-    # Determine book file and its directory
-    book_file = book.file
-    book_dir = book.folder
-    # Create temporary directory for staging
-    temp_dir = mktempdir() do temp_dir
-        cp(book_file, joinpath(temp_dir, basename(book_file)))
-        cp(book_dir, joinpath(temp_dir, basename(book_dir)))
-        project_toml = joinpath(project_path, "Project.toml")
-        manifest_toml = joinpath(project_path, "Manifest.toml")
-        cp(project_toml, joinpath(temp_dir, "Project.toml"))
-        cp(manifest_toml, joinpath(temp_dir, "Manifest.toml"))
-        run(`$(p7zip_jll.p7zip()) a -tzip $(zip_path) $(temp_dir)/\*`)
+function export_zip(book::Book, zip_path::String; portable_project::Bool = false)
+    destination = abspath(zip_path)
+    project = Base.active_project()
+    folder_name = basename(normpath(book.folder))
+    add_entry(zip, name) = ZipFile.addfile(zip, name; method = ZipFile.Deflate)
+    function add_file(zip, path, name)
+        open(path, "r") do source
+            write(add_entry(zip, name), source)
+        end
+    end
+    mktempdir(dirname(destination)) do staging
+        temporary = joinpath(staging, basename(destination))
+        zip = ZipFile.Writer(temporary)
+        try
+            export_md(add_entry(zip, basename(splitext(book.file)[1]) * ".md"), book)
+            for (directory, subdirs, files) in walkdir(book.folder)
+                filter!(name -> joinpath(abspath(directory), name) != staging, subdirs)
+                relative_dir = relpath(directory, book.folder)
+                entry_dir = relative_dir == "." ? folder_name : folder_name * "/" * replace(relative_dir, '\\' => '/')
+                if isempty(subdirs) && isempty(files) && directory != book.folder
+                    ZipFile.addfile(zip, entry_dir * "/")
+                end
+                for file in files
+                    path = joinpath(directory, file)
+                    abspath(path) == destination && continue
+                    add_file(zip, path, entry_dir * "/" * file)
+                end
+            end
+            if project !== nothing && isfile(project)
+                if portable_project
+                    dependencies = get(TOML.parsefile(project), "deps", Dict{String,Any}())
+                    for name in ("WhiskApp", "WhiskAppCompiled", "WhiskHost")
+                        pop!(dependencies, name, nothing)
+                    end
+                    TOML.print(add_entry(zip, "Project.toml"), Dict("deps" => dependencies); sorted = true)
+                else
+                    add_file(zip, project, "Project.toml")
+                    manifest = Base.project_file_manifest_path(project)
+                    manifest === nothing || add_file(zip, manifest, "Manifest.toml")
+                end
+            end
+        finally
+            close(zip)
+        end
+        mv(temporary, destination; force = true)
     end
     @info "Exported book to ZIP: $zip_path"
     return zip_path
