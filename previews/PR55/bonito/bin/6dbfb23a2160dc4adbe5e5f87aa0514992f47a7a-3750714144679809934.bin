@@ -1,0 +1,63 @@
+Èòk”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ1Ç.j“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÔÈ–È,k”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇnÇkj“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ=‘Ç9e’¥46328Ù0\frac{dy}{dt} = f(t, y), \quad y(t_{0}) = y_{0}
+ÈŒ‚§payloadÈtf“³6669640729084950512Çh¥46328Úconst elem = Bonito.lookup_node("272");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('6669640729084950512').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2È"k”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇbÇ_j“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ1‘Ç-e’¥46329Ù$y_{n+1} = y_n + h \cdot f(t_n, y_n)
+ÈŽ‚§payloadÈvf“´15234661835068343351Çh¥46329Úconst elem = Bonito.lookup_node("275");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('15234661835068343351').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èþk”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ>Ç;j“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ‘Ç	e’¥46330¡hÈŽ‚§payloadÈvf“´16000386679409999692Çh¥46330Úconst elem = Bonito.lookup_node("278");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('16000386679409999692').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇTÇQj“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ#‘Çe’¥46331·t_n = t_{0} + n \cdot hÈŒ‚§payloadÈtf“³9445963540080825836Çh¥46331Úconst elem = Bonito.lookup_node("280");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('9445963540080825836').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇOÇLj“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ‘Çe’¥46332²\frac{dy}{dt} = kyÈŽ‚§payloadÈvf“´12286788623775498668Çh¥46332Úconst elem = Bonito.lookup_node("284");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('12286788623775498668').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2È	k”Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇIÇFj“Ù$23d9a757-7ff3-42c7-8ed3-69e4ea8045da£subÇ‘Çe’¥46333¬y(0) = y_{0}ÈŽ‚§payloadÈvf“´13359889223672300599Çh¥46333Úconst elem = Bonito.lookup_node("286");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('13359889223672300599').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2
