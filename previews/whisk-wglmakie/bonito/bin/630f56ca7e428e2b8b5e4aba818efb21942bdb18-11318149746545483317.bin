@@ -1,0 +1,22 @@
+Èik”Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÇ1Ç.j“Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÔÈ“ÈÑk”Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÇuÇrj“Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÇD”Çe’¤4577 Çe’¤4576 Çe’¤4578ÂÇ"e’¤4575»/sim/Programmieren/WhiskDevÈ*‚§payloadÈf“„´17245790372966674298Çh¤4576³5076703568278089389Çh¤4575´16556085069397791745Çh¤4578´12775826746447375731Çh¤4577ÚX{const e=Bonito.lookup_node("98");if(e){e["onkeydown"]=event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        const path = event.target.value;
+
+        // Check if it's a valid file or directory
+        const base = __lookup_interpolated('5076703568278089389').value;
+        const fullPath = path.startsWith('/') ? path : base + '/' + path;
+
+        __lookup_interpolated('17245790372966674298').notify(path);
+
+        // Try to select as file
+        setTimeout(() => {
+            if (!path.endsWith('/')) {
+                __lookup_interpolated('12775826746447375731').notify(path);
+                __lookup_interpolated('16556085069397791745').notify(false);
+            }
+        }, 100);
+    }
+}}else{console.warn('Bonito: skip '+"onkeydown"+' from '+"/sim/Programmieren/WhiskDev/dev/BonitoBook/src/components.jl:381")}}Ù@/sim/Programmieren/WhiskDev/dev/BonitoBook/src/components.jl:381¨msg_type¡2ÈHk”Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÇ<Ç9j“Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÇ‘Çe’¤4618 ÇÛƒ£obsÇh¤4618§payloadÇ¸f“€Ù_return value => {
+    Bonito.update_node_attribute(Bonito.lookup_node("98"), "value", value);
+}ÙS/sim/Programmieren/WhiskDev/dev/Bonito/src/rendering/hyperscript_integration.jl:211¨msg_type¡1Èàk”Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÇ1Ç.j“Ù$b14535e1-f661-4621-940d-b14dd7102d01£subÔÈ}‚§payloadÈef“´17245790372966674298Çh¤4576Ú{const e=Bonito.lookup_node("98");if(e){e["oninput"]=event => __lookup_interpolated('17245790372966674298').notify(event.target.value)}else{console.warn('Bonito: skip '+"oninput"+' from '+"/sim/Programmieren/WhiskDev/dev/BonitoBook/src/components.jl:401")}}Ù@/sim/Programmieren/WhiskDev/dev/BonitoBook/src/components.jl:401¨msg_type¡2

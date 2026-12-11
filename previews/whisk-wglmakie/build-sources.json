@@ -1,7 +1,11 @@
 {
   "Bonito": {
     "branch": "sd/whisk-page",
-    "commit": "9fd6a5d0152395c1d73d33603ea37ead22962772"
+    "commit": "9fd6a5d0152395c1d73d33603ea37ead22962772",
+    "local_runtime_changes": [
+      " M src/asset-serving/no-server.jl"
+    ],
+    "runtime_sources_sha256": "59576f239f7c5aa8e16f2b3d3d1ab2d6cf4d9bbfc749e46c7f8ece7be8bc6b6a"
   },
   "BonitoBook": {
     "branch": "sd/docs-polish",
@@ -9,11 +13,13 @@
     "local_runtime_changes": [
       " M Project.toml",
       " M src/book.jl",
+      " M src/export.jl",
       " M src/runners.jl",
+      " M src/style.jl",
       "?? ext/BonitoBookPlutoDependencyExplorerExt.jl",
       "?? src/process_runner.jl"
     ],
-    "runtime_sources_sha256": "3566ff96304d6cf4517ff1bc20301a7f80d5dc2f076aed59c812ab446b3db238"
+    "runtime_sources_sha256": "84f26dc6f52a48904372ef4583c208c1c6a7f29bc23e8e82587ffb7928883166"
   },
   "Whisk": {
     "branch": "sd/whisk-release",
