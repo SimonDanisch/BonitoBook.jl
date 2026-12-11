@@ -2,6 +2,7 @@ module Website
 
 using BonitoBook
 using BonitoBook.Bonito
+using LazyArtifacts
 using Markdown
 
 # Asset helpers
@@ -12,6 +13,7 @@ end
 
 img_asset(files...) = Asset(asset_path("images", files...))
 css_asset(files...) = Asset(asset_path("css", files...))
+const LOGO = Asset(asset_path("bonitobook-logo.svg"))
 
 function notebook(path; replace_style=false)
     inline = BonitoBook.InlineBook(path; replace_style)
@@ -36,6 +38,50 @@ include("examples.jl")
 include("howto.jl")
 include("blog.jl")
 
-export index, examples, howto, blog, add_example_routes!, add_howto_routes!, add_blogposts!, all_posts
+function create_routes()
+    routes = Routes(
+        "/" => App(index, title="BonitoBook"),
+        "/examples" => App(examples, title="Examples"),
+        "/howto" => App(howto, title="How-To Guides"),
+        "/blog" => App(blog, title="Blog"),
+    )
+    add_example_routes!(routes)
+    add_howto_routes!(routes)
+    add_blogposts!(routes)
+    for app in values(routes.routes)
+        app.favicon = LOGO
+    end
+    return routes
+end
+
+function export_site(dir, routes=create_routes())
+    Bonito.export_static(dir, routes)
+    for (route, app) in routes.routes
+        session = app.session[]
+        isnothing(session) && error("Docs route $route did not render")
+        render_error = session.init_error[]
+        if !isnothing(render_error)
+            error("Docs route $route failed to render\n$(sprint(showerror, render_error))")
+        end
+    end
+    export_katex_fonts(dir)
+    return dir
+end
+
+function export_katex_fonts(dir)
+    # Bonito exports the stylesheet as an asset. Its font URLs are relative
+    # to that stylesheet, so include the matching distribution's fonts there.
+    assets = AssetFolder(dir, dir)
+    stylesheet = joinpath(dir, Bonito.url(assets, Bonito.KaTeXCSS))
+    distribution = joinpath(artifact"katex", "package")
+    for font in eachmatch(r"url\((fonts/[^)]+)\)", read(stylesheet, String))
+        relative = only(font.captures)
+        destination = joinpath(dirname(stylesheet), relative)
+        mkpath(dirname(destination))
+        cp(joinpath(distribution, "dist", relative), destination; force=true)
+    end
+    cp(joinpath(distribution, "LICENSE"), joinpath(dirname(stylesheet), "KaTeX-LICENSE"); force=true)
+    return nothing
+end
 
 end

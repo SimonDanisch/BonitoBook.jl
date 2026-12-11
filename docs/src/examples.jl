@@ -23,7 +23,7 @@ function add_example_routes!(routes)
     for (slug, title, _) in EXAMPLES
         file = joinpath(@__DIR__, "..", "examples", "$slug.md")
         routes["/examples/$slug"] = App(title=title) do
-            Page(notebook(file), title)
+            Page(DOM.div(notebook(file); class="example-notebook"), title)
         end
     end
     return routes

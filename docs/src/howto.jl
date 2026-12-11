@@ -22,7 +22,7 @@ function add_howto_routes!(routes)
     for (slug, title, _) in GUIDES
         file = joinpath(@__DIR__, "..", "howto", "$slug.md")
         routes["/howto/$slug"] = App(title=title) do
-            Page(notebook(file), title)
+            Page(DOM.div(notebook(file); class="example-notebook"), title)
         end
     end
     return routes

@@ -68,16 +68,15 @@ function Bonito.jsrender(session::Session, inline_book::InlineBook)
 end
 
 function export_dom(session::Session, book::Book)
-    # Create export menu that matches saving_menu style
-        # Pre-save the markdown file
-    md_file = book.file
-    export_md(md_file, book)
-    save_md = DOM.div(
+    markdown = IOBuffer()
+    export_md(markdown, book)
+    notebook = Bonito.BinaryAsset(take!(markdown), "text/markdown")
+    save_md = DOM.a(
         BonitoBook.icon("markdown");
         class = "small-button",
-        onclick = js"""() => {
-            $(download_file_js(session, md_file))
-        }"""
+        aria_label = "Download Markdown notebook",
+        href = Bonito.url(session, notebook),
+        download = basename(book.file),
     )
     save_pdf = DOM.div(
         BonitoBook.icon("file-pdf");
@@ -86,7 +85,7 @@ function export_dom(session::Session, book::Book)
     )
 
     export_menu = DOM.div(DOM.div(
-        BonitoBook.icon("save"), save_md, save_pdf;
+        save_md, save_pdf;
         class = "saving small-menu-bar"
     ); class = "book-main-menu")
 
@@ -198,11 +197,16 @@ id=…)` so `Book(file)` round-trips back to the same cell layout.
 """
 function export_md(file::AbstractString, book::Book)
     open(file, "w") do io
-        for cell_editor in book.cells
-            write_code_fence(io, cell_editor)
-        end
+        export_md(io, book)
     end
     return file
+end
+
+function export_md(io::IO, book::Book)
+    for cell_editor in book.cells
+        write_code_fence(io, cell_editor)
+    end
+    return nothing
 end
 
 """

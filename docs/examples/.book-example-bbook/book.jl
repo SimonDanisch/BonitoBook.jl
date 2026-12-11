@@ -122,8 +122,10 @@ Recursively extract headings from a Markdown AST.
 function extract_headings_from_ast!(headings, ast)
     if ast isa Markdown.Header
         level = get_level(ast)
-        text = only(ast.text)
-        push!(headings, (level, text, text))
+        if length(ast.text) == 1 && first(ast.text) isa String
+            text = only(ast.text)
+            push!(headings, (level, text, text))
+        end
     elseif hasproperty(ast, :content) && ast.content isa Vector
         # Recursively process nested content
         for item in ast.content
@@ -155,11 +157,10 @@ end
 Create table of contents sidebar widget.
 """
 function create_toc_sidebar_widget(real_book::RealBook)
-    # Read the markdown file to extract headings
-    headings = []
-
-    content = read(real_book.book.file, String)
-    headings = extract_headings_from_markdown(content)
+    headings = [
+        heading for cell in real_book.book.cells if cell.language == "markdown"
+        for heading in extract_headings_from_markdown(cell.editor.source[])
+    ]
 
     # Build TOC structure
     toc_items = []
@@ -174,7 +175,7 @@ function create_toc_sidebar_widget(real_book::RealBook)
         item = DOM.div(
             DOM.a(
                 text,
-                href = "#" * replace(id, " " => "%20"),
+                href = "#" * Bonito.URIs.escapeuri(id),
                 class = "toc-link level-$(level)"
             ),
             class = "toc-item",
