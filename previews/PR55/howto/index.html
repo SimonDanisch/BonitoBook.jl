@@ -1,26 +1,29 @@
 <!doctype html>
 <html class="bonito-fragment"><head><script src="../bonito/js/Bonito.bundled15348122630315682078.js" type="module"></script><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta charset="UTF-8" /><title>How-To Guides</title><style></style><style>:root {
-  --header-height: 80px;
-  --navbar-height: 50px;
-  --content-padding: 40px;
+  --header-height: 72px;
+  --content-padding: clamp(1.25rem, 4vw, 2.5rem);
   --card-gap: 20px;
-  --max-content-width: 1200px;
+  --max-content-width: 1320px;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --site-bg-primary: #ffffff;
-    --site-text-primary: #24292e;
-    --site-text-secondary: #555555;
-    --site-border-primary: rgba(0, 0, 0, 0.1);
+    --site-bg-primary: #f8f7ff;
+    --site-surface: #ffffff;
+    --site-text-primary: #221b40;
+    --site-text-secondary: #514a69;
+    --site-border-primary: #e0dcef;
     --site-border-secondary: #ccc;
-    --site-shadow-soft: 0 4px 8px rgba(0, 0, 51, 0.2);
+    --site-shadow-soft: 0 8px 26px rgba(43, 26, 93, 0.09);
     --site-shadow-button: 0 2px 4px rgba(0, 0, 0, 0.2);
     --site-shadow-inset: inset 2px 2px 5px rgba(0, 0, 0, 0.5);
-    --site-hover-bg: #ddd;
+    --site-hover-bg: #eeebfc;
     --site-menu-hover-bg: rgba(0, 0, 0, 0.05);
-    --site-accent-blue: #0366d6;
+    --site-accent: #5734b2;
     --site-accent-text: #fff;
-    --site-animation-glow: 0 0 20px rgba(0, 150, 51, 0.8);
+    --site-animation-glow: 0 8px 24px rgba(87, 52, 178, 0.14);
+    --site-hero-start: #ede7ff;
+    --site-hero-end: #ffeae2;
+    --site-feature-colors: linear-gradient(90deg, #c68222, #c24778, #6744c4, #207bba);
     --site-icon-color: #666666;
     --site-icon-hover-color: #333333;
     --site-icon-filter: none;
@@ -32,19 +35,23 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --site-bg-primary: #1e1e1e;
-    --site-text-primary: rgb(212, 212, 212);
-    --site-text-secondary: rgb(212, 212, 212);
-    --site-border-primary: rgba(255, 255, 255, 0.1);
+    --site-bg-primary: #151228;
+    --site-surface: #201a36;
+    --site-text-primary: #f6f1ff;
+    --site-text-secondary: #c9bfdc;
+    --site-border-primary: #3c3255;
     --site-border-secondary: rgba(255, 255, 255, 0.1);
-    --site-shadow-soft: 0 4px 8px rgba(255, 255, 255, 0.2);
-    --site-shadow-button: 0 2px 4px rgba(255, 255, 255, 0.2);
+    --site-shadow-soft: 0 8px 26px rgba(9, 6, 24, 0.32);
+    --site-shadow-button: 0 2px 6px rgba(9, 6, 24, 0.24);
     --site-shadow-inset: inset 2px 2px 3px rgba(0, 0, 0, 0.5);
     --site-hover-bg: rgba(255, 255, 255, 0.1);
     --site-menu-hover-bg: rgba(255, 255, 255, 0.05);
-    --site-accent-blue: #8cc6ff;
-    --site-accent-text: #10243a;
-    --site-animation-glow: 0 0 20px rgba(10, 155, 55, 0.5);
+    --site-accent: #c8acff;
+    --site-accent-text: #21103e;
+    --site-animation-glow: 0 8px 24px rgba(155, 109, 255, 0.20);
+    --site-hero-start: #302151;
+    --site-hero-end: #50283d;
+    --site-feature-colors: linear-gradient(90deg, #ffca76, #f088a7, #b491ff, #65bdec);
     --site-icon-color: #cccccc;
     --site-icon-hover-color: #ffffff;
     --site-icon-filter: invert(1);
@@ -95,54 +102,40 @@ a {
   background-color: var(--site-scrollbar-thumb-hover);
 }
 .bonitobook-header {
-  background: linear-gradient(135deg, var(--site-bg-primary) 0%, var(--site-menu-hover-bg) 100%);
+  background: var(--site-surface);
   border-bottom: 1px solid var(--site-border-primary);
-  height: var(--header-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--site-shadow-soft);
-  backdrop-filter: blur(10px);
-  position: relative;
-}
-.bonitobook-header::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--site-animation-glow);
-  opacity: 0.03;
-  pointer-events: none;
-}
-.header-content {
-  width: 100%;
-  max-width: var(--max-content-width);
-  padding: 0 var(--content-padding);
-}
-.header-title {
-  margin: 0;
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: var(--site-text-primary);
-}
-.bonitobook-navbar {
-  background-color: var(--site-bg-primary);
-  border-bottom: 1px solid var(--site-border-primary);
-  padding: 0 40px;
-  height: var(--navbar-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
-.nav-items {
+.header-content {
   display: flex;
-  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: var(--header-height);
+  max-width: var(--max-content-width);
+  padding: 0.6rem var(--content-padding);
+  margin: 0 auto;
+}
+.header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--site-text-primary);
+}
+.brand-mark {
+  width: 2.3rem;
+  height: 2.3rem;
+  object-fit: contain;
+}
+.bonitobook-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 .nav-item {
   text-decoration: none;
@@ -155,7 +148,7 @@ a {
 }
 .nav-item:hover {
   background-color: var(--site-hover-bg);
-  color: var(--site-accent-blue);
+  color: var(--site-accent);
 }
 .bonitobook-page {
   min-height: 100vh;
@@ -166,35 +159,57 @@ a {
 .main-content {
   margin: 0 auto;
 }
+.example-notebook {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: var(--content-padding);
+}
+.example-notebook .markdown-body [id] {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+.example-notebook .draggable-canvas {
+  width: 100%;
+  overflow: auto;
+}
 .hero-section {
-  text-align: center;
-  padding: clamp(2rem, 5vw, 4rem) var(--content-padding);
-  border-bottom: 1px solid var(--site-border-primary);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  align-items: center;
+  width: calc(100% - 2 * var(--content-padding));
+  max-width: var(--max-content-width);
+  margin: clamp(1rem, 3vw, 2rem) auto 0;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: linear-gradient(122deg, var(--site-hero-start), var(--site-hero-end));
+  border: 1px solid var(--site-border-primary);
+  border-radius: 18px;
 }
 .hero-title {
-  font-size: 3rem;
-  font-weight: 700;
-  margin-bottom: 20px;
+  font-size: clamp(2.4rem, 4.7vw, 4.4rem);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  margin: 0 0 1.15rem;
   color: var(--site-text-primary);
 }
 .hero-subtitle {
-  font-size: 1.25rem;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
   color: var(--site-text-secondary);
-  max-width: 600px;
-  margin: 0 auto 2rem;
+  max-width: 36rem;
+  margin: 0 0 1.65rem;
   line-height: 1.6;
 }
 .hero-buttons {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
-  justify-content: center;
 }
 .hero-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--site-accent-blue);
+  background-color: var(--site-accent);
   color: var(--site-accent-text);
   padding: 12px 24px;
   border-radius: 8px;
@@ -210,7 +225,7 @@ a {
 }
 .hero-button:hover {
   background-color: var(--site-hover-bg);
-  color: var(--site-accent-blue);
+  color: var(--site-accent);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
 }
@@ -219,16 +234,64 @@ a {
   box-shadow: var(--site-shadow-inset);
 }
 .hero-button-secondary {
-  background-color: var(--site-bg-primary);
+  background-color: var(--site-surface);
   color: var(--site-text-primary);
   border: 1px solid var(--site-border-secondary);
   box-shadow: var(--site-shadow-button);
 }
 .hero-button-secondary:hover {
   background-color: var(--site-hover-bg);
-  border-color: var(--site-accent-blue);
-  color: var(--site-accent-blue);
+  border-color: var(--site-accent);
+  color: var(--site-accent);
   transform: translateY(-1px);
+}
+.hero-demo {
+  display: block;
+  width: min(100%, 470px);
+  justify-self: center;
+  aspect-ratio: 1850 / 1450;
+  object-fit: contain;
+  background-color: #1c182a;
+  border: 1px solid var(--site-border-primary);
+  border-radius: 12px;
+  box-shadow: var(--site-shadow-soft);
+}
+.feature-overview {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: 1.5rem var(--content-padding) 2rem;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.85rem;
+  padding-top: 0.35rem;
+}
+.feature-card {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border-primary);
+  border-radius: 10px;
+  padding: 1rem;
+  box-shadow: var(--site-shadow-soft);
+}
+.feature-card::before {
+  content: '';
+  display: block;
+  width: 2.5rem;
+  height: 0.22rem;
+  margin-bottom: 0.8rem;
+  border-radius: 1rem;
+  background: var(--site-feature-colors);
+}
+.feature-card h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  margin: 0 0 0.35rem;
+}
+.feature-card p {
+  color: var(--site-text-secondary);
+  line-height: 1.5;
+  margin: 0;
 }
 .examples-grid {
   display: grid;
@@ -242,7 +305,7 @@ a {
   padding: var(--content-padding);
 }
 .example-card {
-  background-color: var(--site-bg-primary);
+  background-color: var(--site-surface);
   border: 1px solid var(--site-border-primary);
   border-radius: 10px;
   padding: 24px;
@@ -256,7 +319,7 @@ a {
 .example-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--site-animation-glow);
-  border-color: var(--site-accent-blue);
+  border-color: var(--site-accent);
 }
 .example-card::before {
   content: '';
@@ -265,7 +328,7 @@ a {
   left: -100%;
   width: 100%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--site-accent-blue), transparent);
+  background: linear-gradient(90deg, transparent, var(--site-accent), transparent);
   transition: left 0.5s ease;
 }
 .example-card:hover::before {
@@ -286,12 +349,12 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--site-bg-primary);
-  color: var(--site-accent-blue);
+  background-color: var(--site-surface);
+  color: var(--site-accent);
   text-decoration: none;
   font-weight: 500;
   padding: 8px 16px;
-  border: 1px solid var(--site-accent-blue);
+  border: 1px solid var(--site-accent);
   border-radius: 8px;
   transition: all 0.2s ease;
   box-shadow: var(--site-shadow-button);
@@ -299,7 +362,7 @@ a {
   min-width: 100px;
 }
 .example-link:hover {
-  background-color: var(--site-accent-blue);
+  background-color: var(--site-accent);
   color: var(--site-accent-text);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
@@ -334,7 +397,7 @@ a {
 }
 .blog-card:hover {
   box-shadow: var(--site-animation-glow);
-  border-color: var(--site-accent-blue);
+  border-color: var(--site-accent);
 }
 .section {
   margin: 60px 0;
@@ -370,7 +433,7 @@ pre code {
   max-width: 62rem;
   padding: var(--content-padding);
   margin: 1.25rem auto 2rem;
-  scroll-margin-top: var(--navbar-height);
+  scroll-margin-top: calc(var(--header-height) + 1rem);
   box-shadow: var(--site-shadow-soft);
 }
 .getting-started-inline .cell-editor-container {
@@ -406,15 +469,15 @@ pre code {
   display: none !important;
 }
 @media (max-width: 768px) {
-  .hero-title {
-    font-size: 2rem !important;
+  .hero-section {
+    grid-template-columns: 1fr;
   }
-  .hero-subtitle {
-    font-size: 1rem !important;
-  }
-  .hero-buttons {
+  .example-notebook .real-book-container {
     flex-direction: column;
-    align-items: center;
+  }
+  .example-notebook .book-toc-sidebar {
+    width: 100% !important;
+    max-height: 15rem;
   }
   .examples-grid {
     grid-template-columns: 1fr !important;
@@ -434,8 +497,14 @@ pre code {
   }
 }
 @media (max-width: 480px) {
-  .bonitobook-navbar {
-    padding: 0 0.25rem;
+  .bonitobook-header {
+    position: relative;
+  }
+  .header-content {
+    gap: 0.3rem;
+  }
+  .getting-started-inline {
+    scroll-margin-top: 0;
   }
   .nav-item {
     padding: 0.5rem;
@@ -505,5 +574,5 @@ html .noUi-marker {
 html .noUi-value {
   color: var(--bonito-widget-fg, inherit);
 }
-</style></head><body><script type="module">Bonito.init_session("9f307c20-67fe-438a-877f-241d5376a392", Bonito.fetch_binary('../bonito/bin/519c372ba65276343b1a5acc1ecc77b2f7617a68-7249476776607706550.bin'), "root", false);
-</script><div id="9f307c20-67fe-438a-877f-241d5376a392" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><h1 class="header-title" data-jscall-id="4">BonitoBook</h1></div></header><nav class="bonitobook-navbar" data-jscall-id="5" aria-_label="Documentation"><a class="nav-item" href="../" data-jscall-id="6">Home</a><a class="nav-item" href="../examples" data-jscall-id="7">Examples</a><a class="nav-item" href="../howto" data-jscall-id="8">Guides</a><a class="nav-item" href="../blog" data-jscall-id="9">Blog</a></nav><main class="main-content" data-jscall-id="10"><div class="example-content" data-jscall-id="11"><section data-jscall-id="12"><h1 class="section-title" data-jscall-id="13">How-to guides</h1><p class="section-content" data-jscall-id="14">Customize your notebooks and extend BonitoBook.</p></section><div class="examples-grid" data-jscall-id="15"><div class="example-card" data-jscall-id="16"><h2 class="example-title" data-jscall-id="17">Customize notebook styling</h2><p class="example-description" data-jscall-id="18">Change theme colors, typography, and layout in style.jl.</p><a class="example-link" href="../howto/customize-styling" data-jscall-id="19">Open Customize notebook styling</a></div><div class="example-card" data-jscall-id="20"><h2 class="example-title" data-jscall-id="21">Create a slideshow</h2><p class="example-description" data-jscall-id="22">Split a Markdown notebook into slides and present it in the browser.</p><a class="example-link" href="../howto/slideshow-presentation" data-jscall-id="23">Open Create a slideshow</a></div><div class="example-card" data-jscall-id="24"><h2 class="example-title" data-jscall-id="25">Write a notebook plugin</h2><p class="example-description" data-jscall-id="26">Build a custom layout around an existing BonitoBook notebook.</p><a class="example-link" href="../howto/bonitobook-plugin" data-jscall-id="27">Open Write a notebook plugin</a></div><div class="example-card" data-jscall-id="28"><h2 class="example-title" data-jscall-id="29">Add a language evaluator</h2><p class="example-description" data-jscall-id="30">Connect a language runtime to notebook cells.</p><a class="example-link" href="../howto/language-evaluator" data-jscall-id="31">Open Add a language evaluator</a></div></div></div></main></div></div></body></html>
+</style><link rel="icon" href="../bonito/svg/bonitobook-logo393187969052760531.svg" /></head><body><script type="module">Bonito.init_session("feddced1-71c1-4d2b-9680-f631da9b21a9", Bonito.fetch_binary('../bonito/bin/47f412dc1b0eb98a5b07a1a064a6b54704d7ead3-13938885788197133226.bin'), "root", false);
+</script><div id="feddced1-71c1-4d2b-9680-f631da9b21a9" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><a class="header-title" href="../" data-jscall-id="4"><img alt="" class="brand-mark" data-jscall-id="5" src="../bonito/svg/bonitobook-logo393187969052760531.svg" /><span data-jscall-id="6">BonitoBook</span></a><nav class="bonitobook-navbar" data-jscall-id="7" aria-_label="Documentation"><a class="nav-item" href="../" data-jscall-id="8">Home</a><a class="nav-item" href="../examples" data-jscall-id="9">Examples</a><a class="nav-item" href="../howto" data-jscall-id="10">Guides</a><a class="nav-item" href="../blog" data-jscall-id="11">Blog</a></nav></div></header><main class="main-content" data-jscall-id="12"><div class="example-content" data-jscall-id="13"><section data-jscall-id="14"><h1 class="section-title" data-jscall-id="15">How-to guides</h1><p class="section-content" data-jscall-id="16">Customize your notebooks and extend BonitoBook.</p></section><div class="examples-grid" data-jscall-id="17"><div class="example-card" data-jscall-id="18"><h2 class="example-title" data-jscall-id="19">Customize notebook styling</h2><p class="example-description" data-jscall-id="20">Change theme colors, typography, and layout in style.jl.</p><a class="example-link" href="../howto/customize-styling" data-jscall-id="21">Open Customize notebook styling</a></div><div class="example-card" data-jscall-id="22"><h2 class="example-title" data-jscall-id="23">Create a slideshow</h2><p class="example-description" data-jscall-id="24">Split a Markdown notebook into slides and present it in the browser.</p><a class="example-link" href="../howto/slideshow-presentation" data-jscall-id="25">Open Create a slideshow</a></div><div class="example-card" data-jscall-id="26"><h2 class="example-title" data-jscall-id="27">Write a notebook plugin</h2><p class="example-description" data-jscall-id="28">Build a custom layout around an existing BonitoBook notebook.</p><a class="example-link" href="../howto/bonitobook-plugin" data-jscall-id="29">Open Write a notebook plugin</a></div><div class="example-card" data-jscall-id="30"><h2 class="example-title" data-jscall-id="31">Add a language evaluator</h2><p class="example-description" data-jscall-id="32">Connect a language runtime to notebook cells.</p><a class="example-link" href="../howto/language-evaluator" data-jscall-id="33">Open Add a language evaluator</a></div></div></div></main></div></div></body></html>

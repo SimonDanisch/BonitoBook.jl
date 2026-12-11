@@ -40,27 +40,30 @@
   top: 600px;
 }
 </style><style>:root {
-  --header-height: 80px;
-  --navbar-height: 50px;
-  --content-padding: 40px;
+  --header-height: 72px;
+  --content-padding: clamp(1.25rem, 4vw, 2.5rem);
   --card-gap: 20px;
-  --max-content-width: 1200px;
+  --max-content-width: 1320px;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --site-bg-primary: #ffffff;
-    --site-text-primary: #24292e;
-    --site-text-secondary: #555555;
-    --site-border-primary: rgba(0, 0, 0, 0.1);
+    --site-bg-primary: #f8f7ff;
+    --site-surface: #ffffff;
+    --site-text-primary: #221b40;
+    --site-text-secondary: #514a69;
+    --site-border-primary: #e0dcef;
     --site-border-secondary: #ccc;
-    --site-shadow-soft: 0 4px 8px rgba(0, 0, 51, 0.2);
+    --site-shadow-soft: 0 8px 26px rgba(43, 26, 93, 0.09);
     --site-shadow-button: 0 2px 4px rgba(0, 0, 0, 0.2);
     --site-shadow-inset: inset 2px 2px 5px rgba(0, 0, 0, 0.5);
-    --site-hover-bg: #ddd;
+    --site-hover-bg: #eeebfc;
     --site-menu-hover-bg: rgba(0, 0, 0, 0.05);
-    --site-accent-blue: #0366d6;
+    --site-accent: #5734b2;
     --site-accent-text: #fff;
-    --site-animation-glow: 0 0 20px rgba(0, 150, 51, 0.8);
+    --site-animation-glow: 0 8px 24px rgba(87, 52, 178, 0.14);
+    --site-hero-start: #ede7ff;
+    --site-hero-end: #ffeae2;
+    --site-feature-colors: linear-gradient(90deg, #c68222, #c24778, #6744c4, #207bba);
     --site-icon-color: #666666;
     --site-icon-hover-color: #333333;
     --site-icon-filter: none;
@@ -72,19 +75,23 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --site-bg-primary: #1e1e1e;
-    --site-text-primary: rgb(212, 212, 212);
-    --site-text-secondary: rgb(212, 212, 212);
-    --site-border-primary: rgba(255, 255, 255, 0.1);
+    --site-bg-primary: #151228;
+    --site-surface: #201a36;
+    --site-text-primary: #f6f1ff;
+    --site-text-secondary: #c9bfdc;
+    --site-border-primary: #3c3255;
     --site-border-secondary: rgba(255, 255, 255, 0.1);
-    --site-shadow-soft: 0 4px 8px rgba(255, 255, 255, 0.2);
-    --site-shadow-button: 0 2px 4px rgba(255, 255, 255, 0.2);
+    --site-shadow-soft: 0 8px 26px rgba(9, 6, 24, 0.32);
+    --site-shadow-button: 0 2px 6px rgba(9, 6, 24, 0.24);
     --site-shadow-inset: inset 2px 2px 3px rgba(0, 0, 0, 0.5);
     --site-hover-bg: rgba(255, 255, 255, 0.1);
     --site-menu-hover-bg: rgba(255, 255, 255, 0.05);
-    --site-accent-blue: #8cc6ff;
-    --site-accent-text: #10243a;
-    --site-animation-glow: 0 0 20px rgba(10, 155, 55, 0.5);
+    --site-accent: #c8acff;
+    --site-accent-text: #21103e;
+    --site-animation-glow: 0 8px 24px rgba(155, 109, 255, 0.20);
+    --site-hero-start: #302151;
+    --site-hero-end: #50283d;
+    --site-feature-colors: linear-gradient(90deg, #ffca76, #f088a7, #b491ff, #65bdec);
     --site-icon-color: #cccccc;
     --site-icon-hover-color: #ffffff;
     --site-icon-filter: invert(1);
@@ -135,54 +142,40 @@ a {
   background-color: var(--site-scrollbar-thumb-hover);
 }
 .bonitobook-header {
-  background: linear-gradient(135deg, var(--site-bg-primary) 0%, var(--site-menu-hover-bg) 100%);
+  background: var(--site-surface);
   border-bottom: 1px solid var(--site-border-primary);
-  height: var(--header-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--site-shadow-soft);
-  backdrop-filter: blur(10px);
-  position: relative;
-}
-.bonitobook-header::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--site-animation-glow);
-  opacity: 0.03;
-  pointer-events: none;
-}
-.header-content {
-  width: 100%;
-  max-width: var(--max-content-width);
-  padding: 0 var(--content-padding);
-}
-.header-title {
-  margin: 0;
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: var(--site-text-primary);
-}
-.bonitobook-navbar {
-  background-color: var(--site-bg-primary);
-  border-bottom: 1px solid var(--site-border-primary);
-  padding: 0 40px;
-  height: var(--navbar-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
-.nav-items {
+.header-content {
   display: flex;
-  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: var(--header-height);
+  max-width: var(--max-content-width);
+  padding: 0.6rem var(--content-padding);
+  margin: 0 auto;
+}
+.header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--site-text-primary);
+}
+.brand-mark {
+  width: 2.3rem;
+  height: 2.3rem;
+  object-fit: contain;
+}
+.bonitobook-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 .nav-item {
   text-decoration: none;
@@ -195,7 +188,7 @@ a {
 }
 .nav-item:hover {
   background-color: var(--site-hover-bg);
-  color: var(--site-accent-blue);
+  color: var(--site-accent);
 }
 .bonitobook-page {
   min-height: 100vh;
@@ -206,35 +199,57 @@ a {
 .main-content {
   margin: 0 auto;
 }
+.example-notebook {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: var(--content-padding);
+}
+.example-notebook .markdown-body [id] {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+.example-notebook .draggable-canvas {
+  width: 100%;
+  overflow: auto;
+}
 .hero-section {
-  text-align: center;
-  padding: clamp(2rem, 5vw, 4rem) var(--content-padding);
-  border-bottom: 1px solid var(--site-border-primary);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  align-items: center;
+  width: calc(100% - 2 * var(--content-padding));
+  max-width: var(--max-content-width);
+  margin: clamp(1rem, 3vw, 2rem) auto 0;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: linear-gradient(122deg, var(--site-hero-start), var(--site-hero-end));
+  border: 1px solid var(--site-border-primary);
+  border-radius: 18px;
 }
 .hero-title {
-  font-size: 3rem;
-  font-weight: 700;
-  margin-bottom: 20px;
+  font-size: clamp(2.4rem, 4.7vw, 4.4rem);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  margin: 0 0 1.15rem;
   color: var(--site-text-primary);
 }
 .hero-subtitle {
-  font-size: 1.25rem;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
   color: var(--site-text-secondary);
-  max-width: 600px;
-  margin: 0 auto 2rem;
+  max-width: 36rem;
+  margin: 0 0 1.65rem;
   line-height: 1.6;
 }
 .hero-buttons {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
-  justify-content: center;
 }
 .hero-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--site-accent-blue);
+  background-color: var(--site-accent);
   color: var(--site-accent-text);
   padding: 12px 24px;
   border-radius: 8px;
@@ -250,7 +265,7 @@ a {
 }
 .hero-button:hover {
   background-color: var(--site-hover-bg);
-  color: var(--site-accent-blue);
+  color: var(--site-accent);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
 }
@@ -259,16 +274,64 @@ a {
   box-shadow: var(--site-shadow-inset);
 }
 .hero-button-secondary {
-  background-color: var(--site-bg-primary);
+  background-color: var(--site-surface);
   color: var(--site-text-primary);
   border: 1px solid var(--site-border-secondary);
   box-shadow: var(--site-shadow-button);
 }
 .hero-button-secondary:hover {
   background-color: var(--site-hover-bg);
-  border-color: var(--site-accent-blue);
-  color: var(--site-accent-blue);
+  border-color: var(--site-accent);
+  color: var(--site-accent);
   transform: translateY(-1px);
+}
+.hero-demo {
+  display: block;
+  width: min(100%, 470px);
+  justify-self: center;
+  aspect-ratio: 1850 / 1450;
+  object-fit: contain;
+  background-color: #1c182a;
+  border: 1px solid var(--site-border-primary);
+  border-radius: 12px;
+  box-shadow: var(--site-shadow-soft);
+}
+.feature-overview {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: 1.5rem var(--content-padding) 2rem;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.85rem;
+  padding-top: 0.35rem;
+}
+.feature-card {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border-primary);
+  border-radius: 10px;
+  padding: 1rem;
+  box-shadow: var(--site-shadow-soft);
+}
+.feature-card::before {
+  content: '';
+  display: block;
+  width: 2.5rem;
+  height: 0.22rem;
+  margin-bottom: 0.8rem;
+  border-radius: 1rem;
+  background: var(--site-feature-colors);
+}
+.feature-card h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  margin: 0 0 0.35rem;
+}
+.feature-card p {
+  color: var(--site-text-secondary);
+  line-height: 1.5;
+  margin: 0;
 }
 .examples-grid {
   display: grid;
@@ -282,7 +345,7 @@ a {
   padding: var(--content-padding);
 }
 .example-card {
-  background-color: var(--site-bg-primary);
+  background-color: var(--site-surface);
   border: 1px solid var(--site-border-primary);
   border-radius: 10px;
   padding: 24px;
@@ -296,7 +359,7 @@ a {
 .example-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--site-animation-glow);
-  border-color: var(--site-accent-blue);
+  border-color: var(--site-accent);
 }
 .example-card::before {
   content: '';
@@ -305,7 +368,7 @@ a {
   left: -100%;
   width: 100%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--site-accent-blue), transparent);
+  background: linear-gradient(90deg, transparent, var(--site-accent), transparent);
   transition: left 0.5s ease;
 }
 .example-card:hover::before {
@@ -326,12 +389,12 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--site-bg-primary);
-  color: var(--site-accent-blue);
+  background-color: var(--site-surface);
+  color: var(--site-accent);
   text-decoration: none;
   font-weight: 500;
   padding: 8px 16px;
-  border: 1px solid var(--site-accent-blue);
+  border: 1px solid var(--site-accent);
   border-radius: 8px;
   transition: all 0.2s ease;
   box-shadow: var(--site-shadow-button);
@@ -339,7 +402,7 @@ a {
   min-width: 100px;
 }
 .example-link:hover {
-  background-color: var(--site-accent-blue);
+  background-color: var(--site-accent);
   color: var(--site-accent-text);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
@@ -374,7 +437,7 @@ a {
 }
 .blog-card:hover {
   box-shadow: var(--site-animation-glow);
-  border-color: var(--site-accent-blue);
+  border-color: var(--site-accent);
 }
 .section {
   margin: 60px 0;
@@ -410,7 +473,7 @@ pre code {
   max-width: 62rem;
   padding: var(--content-padding);
   margin: 1.25rem auto 2rem;
-  scroll-margin-top: var(--navbar-height);
+  scroll-margin-top: calc(var(--header-height) + 1rem);
   box-shadow: var(--site-shadow-soft);
 }
 .getting-started-inline .cell-editor-container {
@@ -446,15 +509,15 @@ pre code {
   display: none !important;
 }
 @media (max-width: 768px) {
-  .hero-title {
-    font-size: 2rem !important;
+  .hero-section {
+    grid-template-columns: 1fr;
   }
-  .hero-subtitle {
-    font-size: 1rem !important;
-  }
-  .hero-buttons {
+  .example-notebook .real-book-container {
     flex-direction: column;
-    align-items: center;
+  }
+  .example-notebook .book-toc-sidebar {
+    width: 100% !important;
+    max-height: 15rem;
   }
   .examples-grid {
     grid-template-columns: 1fr !important;
@@ -474,8 +537,14 @@ pre code {
   }
 }
 @media (max-width: 480px) {
-  .bonitobook-navbar {
-    padding: 0 0.25rem;
+  .bonitobook-header {
+    position: relative;
+  }
+  .header-content {
+    gap: 0.3rem;
+  }
+  .getting-started-inline {
+    scroll-margin-top: 0;
   }
   .nav-item {
     padding: 0.5rem;
@@ -765,8 +834,8 @@ html .noUi-marker {
 html .noUi-value {
   color: var(--bonito-widget-fg, inherit);
 }
-</style><script src="../../bonito/js/Monaco.bundled3416595435388543907.js" type="module"></script></head><body><script type="module">Bonito.init_session("372565a6-9b49-461a-b958-37b66d6b1ae9", Bonito.fetch_binary('../../bonito/bin/09a5ab948ac596271a72a364e4826b08f7c8c9f5-16800936477018646321.bin'), "root", false);
-</script><div id="372565a6-9b49-461a-b958-37b66d6b1ae9" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><h1 class="header-title" data-jscall-id="4">BonitoBook</h1></div></header><nav class="bonitobook-navbar" data-jscall-id="5" aria-_label="Documentation"><a class="nav-item" href="../../" data-jscall-id="6">Home</a><a class="nav-item" href="../../examples" data-jscall-id="7">Examples</a><a class="nav-item" href="../../howto" data-jscall-id="8">Guides</a><a class="nav-item" href="../../blog" data-jscall-id="9">Blog</a></nav><main class="main-content" data-jscall-id="10"><div data-jscall-id="11"><div style="display:contents" data-jscall-id="13"><div class="bonito-fragment" id="d880c872-953f-4403-a9a2-9a72e89e3995" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="14"><style data-jscall-id="15"></style><style data-jscall-id="16">:root {
+</style><link rel="icon" href="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><script src="../../bonito/js/Monaco.bundled8162414694735666767.js" type="module"></script></head><body><script type="module">Bonito.init_session("1ad42b45-75f5-4898-b173-412af3f17819", Bonito.fetch_binary('../../bonito/bin/795818a413f8564711ab4c553ae1bfa86482ac94-1082050926189503002.bin'), "root", false);
+</script><div id="1ad42b45-75f5-4898-b173-412af3f17819" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><a class="header-title" href="../../" data-jscall-id="4"><img alt="" class="brand-mark" data-jscall-id="5" src="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><span data-jscall-id="6">BonitoBook</span></a><nav class="bonitobook-navbar" data-jscall-id="7" aria-_label="Documentation"><a class="nav-item" href="../../" data-jscall-id="8">Home</a><a class="nav-item" href="../../examples" data-jscall-id="9">Examples</a><a class="nav-item" href="../../howto" data-jscall-id="10">Guides</a><a class="nav-item" href="../../blog" data-jscall-id="11">Blog</a></nav></div></header><main class="main-content" data-jscall-id="12"><div class="example-notebook" data-jscall-id="13"><div data-jscall-id="14"><div style="display:contents" data-jscall-id="16"><div class="bonito-fragment" id="bba6a5c5-0d10-41e9-9e43-e16621b9d6b9" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="17"><style data-jscall-id="18"></style><style data-jscall-id="19">:root {
   --editor-width: 90ch;
   --editor-min-width: 25rem;
   --editor-max-width: 95vw;
@@ -2504,9 +2573,9 @@ body:not(.logmode-console) .book-bottom-panel {
   max-width: none;
   width: auto;
 }
-</style></div><div style="display:contents" data-jscall-id="17"><script data-jscall-id="18" type="module">Bonito.init_session("d880c872-953f-4403-a9a2-9a72e89e3995", null, "sub", false);
-</script><span data-jscall-id="12"></span></div></div></div><div class="draggable-canvas" data-jscall-id="19"><div class="canvas-grid" data-jscall-id="20"></div><div data-jscall-id="21"><div class="draggable-cell bs-fcae75d3d95902ac" style="" data-jscall-id="22"><div class="drag-handle" data-jscall-id="23"></div><div data-jscall-id="24"><div class="cell-editor-container" id="1" data-jscall-id="25"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="26" id="1-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="27"><div class="hover-buttons" id="1-hover" data-jscall-id="28"><div draggable="true" class="drag-handle small-button" data-jscall-id="29" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="30" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="31" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="32" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="33" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="34" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="35" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="36" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="37" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="38" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="39" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="40" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor " id="1-card-content" data-jscall-id="41" style="position: relative;"><div data-jscall-id="42"><div class="monaco-editor-div language-julia" data-jscall-id="43"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="45"><div class="terminal-output" style="" data-jscall-id="46"><span data-jscall-id="47"><span><span class="sgr36"><span class="sgr1">[ Info: </span></span>Loading book extension: /home/runner/work/BonitoBook.jl/BonitoBook.jl/docs/examples/.draggable_example-bbook/book.jl
-</span></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="48" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></div><div data-jscall-id="49" tabindex="0"><div class="cell-output cell-output-julia " data-jscall-id="44"><div style="display:contents" data-jscall-id="54"><div class="bonito-fragment" id="139099b6-9dc2-4b8d-a58a-8fbe254b8103" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="55"><style data-jscall-id="56"></style><style data-jscall-id="57">.wglmakie-spinner {
+</style></div><div style="display:contents" data-jscall-id="20"><script data-jscall-id="21" type="module">Bonito.init_session("bba6a5c5-0d10-41e9-9e43-e16621b9d6b9", null, "sub", false);
+</script><span data-jscall-id="15"></span></div></div></div><div class="draggable-canvas" data-jscall-id="22"><div class="canvas-grid" data-jscall-id="23"></div><div data-jscall-id="24"><div class="draggable-cell bs-fcae75d3d95902ac" style="" data-jscall-id="25"><div class="drag-handle" data-jscall-id="26"></div><div data-jscall-id="27"><div class="cell-editor-container" id="1" data-jscall-id="28"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="29" id="1-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="30"><div class="hover-buttons" id="1-hover" data-jscall-id="31"><div draggable="true" class="drag-handle small-button" data-jscall-id="32" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="33" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="34" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="35" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="36" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="37" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="38" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="39" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="40" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="41" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="42" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="43" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor " id="1-card-content" data-jscall-id="44" style="position: relative;"><div data-jscall-id="45"><div class="monaco-editor-div language-julia" data-jscall-id="46"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="48"><div class="terminal-output" style="" data-jscall-id="49"><span data-jscall-id="50"><span><span class="sgr36"><span class="sgr1">[ Info: </span></span>Loading book extension: /home/runner/work/BonitoBook.jl/BonitoBook.jl/docs/examples/.draggable_example-bbook/book.jl
+</span></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="51" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></div><div data-jscall-id="52" tabindex="0"><div class="cell-output cell-output-julia " data-jscall-id="47"><div style="display:contents" data-jscall-id="57"><div class="bonito-fragment" id="0631b600-a2ff-45ce-85bc-8295e8e8272c" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="58"><style data-jscall-id="59"></style><style data-jscall-id="60">.wglmakie-spinner {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -2528,8 +2597,8 @@ body:not(.logmode-console) .book-bottom-panel {
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
-</style><script data-jscall-id="58" src="../../bonito/js/WGLMakie.bundled14196690323180320639.js" type="module"></script></div><div style="display:contents" data-jscall-id="59"><script data-jscall-id="60" type="module">Bonito.init_session("139099b6-9dc2-4b8d-a58a-8fbe254b8103", Bonito.fetch_binary('../../bonito/bin/40606d0d8346c1810da7c6d3cd61f58a96bb1ec5-12779233901067153062.bin'), "sub", false);
-</script><span data-jscall-id="50"><div style="width: 100%; height: 100%; position: relative;" data-jscall-id="51"><canvas height="300px" data-jp-suppress-context-menu style="display: block" data-jscall-id="52" data-lm-suppress-shortcuts="true" width="400px" tabindex="0"></canvas><div class="wglmakie-spinner" data-jscall-id="53"></div></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="61"></div></div></div><div class="new-cell-menu" data-jscall-id="62"><div onclick="" class="new-cell-plus" data-jscall-id="63"><div data-jscall-id="64"><div class="tooltip-container" data-jscall-id="65"><div data-jscall-id="66">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="67">Add new julia cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="68"><div data-jscall-id="69"><div class="tooltip-container" data-jscall-id="70"><button onclick="" class="small-button " data-jscall-id="71"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="72" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="73">Add new julia cell</div></div></div><div data-jscall-id="74"><div class="tooltip-container" data-jscall-id="75"><button onclick="" class="small-button " data-jscall-id="76"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="77" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="78">Add new python cell</div></div></div><div data-jscall-id="79"><div class="tooltip-container" data-jscall-id="80"><button onclick="" class="small-button " data-jscall-id="81"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="82" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="83">Add new markdown cell</div></div></div></div></div></div></div></div><div data-jscall-id="84"><div class="draggable-cell bs-ad64282671e83508" style="" data-jscall-id="85"><div class="drag-handle" data-jscall-id="86"></div><div data-jscall-id="87"><div class="cell-editor-container" id="2" data-jscall-id="88"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="89" id="2-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="90"><div class="hover-buttons" id="2-hover" data-jscall-id="91"><div draggable="true" class="drag-handle small-button" data-jscall-id="92" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="93" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="94" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="95" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="96" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="97" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="98" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="99" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="100" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="101" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="102" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="103" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor " id="2-card-content" data-jscall-id="104" style="position: relative;"><div data-jscall-id="105"><div class="monaco-editor-div language-julia" data-jscall-id="106"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="108"><div class="terminal-output" style="" data-jscall-id="109"><span data-jscall-id="110"></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="111" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></div><div data-jscall-id="112" tabindex="0"><div class="cell-output cell-output-julia " data-jscall-id="107"><div style="display:contents" data-jscall-id="117"><div class="bonito-fragment" id="cfd7a2fd-1bc2-466d-ad2d-e887b3c2d8f0" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="118"><style data-jscall-id="119"></style><style data-jscall-id="120">.wglmakie-spinner {
+</style><script data-jscall-id="61" src="../../bonito/js/WGLMakie.bundled14196690323180320639.js" type="module"></script></div><div style="display:contents" data-jscall-id="62"><script data-jscall-id="63" type="module">Bonito.init_session("0631b600-a2ff-45ce-85bc-8295e8e8272c", Bonito.fetch_binary('../../bonito/bin/0ab389eca7ae1cbefecc55555b02c0d6925d237b-6630917914220690996.bin'), "sub", false);
+</script><span data-jscall-id="53"><div style="width: 100%; height: 100%; position: relative;" data-jscall-id="54"><canvas height="300px" data-jp-suppress-context-menu style="display: block" data-jscall-id="55" data-lm-suppress-shortcuts="true" width="400px" tabindex="0"></canvas><div class="wglmakie-spinner" data-jscall-id="56"></div></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="64"></div></div></div><div class="new-cell-menu" data-jscall-id="65"><div onclick="" class="new-cell-plus" data-jscall-id="66"><div data-jscall-id="67"><div class="tooltip-container" data-jscall-id="68"><div data-jscall-id="69">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="70">Add new julia cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="71"><div data-jscall-id="72"><div class="tooltip-container" data-jscall-id="73"><button onclick="" class="small-button " data-jscall-id="74"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="75" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="76">Add new julia cell</div></div></div><div data-jscall-id="77"><div class="tooltip-container" data-jscall-id="78"><button onclick="" class="small-button " data-jscall-id="79"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="80" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="81">Add new python cell</div></div></div><div data-jscall-id="82"><div class="tooltip-container" data-jscall-id="83"><button onclick="" class="small-button " data-jscall-id="84"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="85" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="86">Add new markdown cell</div></div></div></div></div></div></div></div><div data-jscall-id="87"><div class="draggable-cell bs-ad64282671e83508" style="" data-jscall-id="88"><div class="drag-handle" data-jscall-id="89"></div><div data-jscall-id="90"><div class="cell-editor-container" id="2" data-jscall-id="91"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="92" id="2-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="93"><div class="hover-buttons" id="2-hover" data-jscall-id="94"><div draggable="true" class="drag-handle small-button" data-jscall-id="95" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="96" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="97" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="98" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="99" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="100" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="101" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="102" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="103" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="104" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="105" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="106" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor " id="2-card-content" data-jscall-id="107" style="position: relative;"><div data-jscall-id="108"><div class="monaco-editor-div language-julia" data-jscall-id="109"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="111"><div class="terminal-output" style="" data-jscall-id="112"><span data-jscall-id="113"></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="114" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></div><div data-jscall-id="115" tabindex="0"><div class="cell-output cell-output-julia " data-jscall-id="110"><div style="display:contents" data-jscall-id="120"><div class="bonito-fragment" id="c02ef26c-8e82-490f-8bfb-84b87951d3af" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="121"><style data-jscall-id="122"></style><style data-jscall-id="123">.wglmakie-spinner {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -2551,8 +2620,8 @@ body:not(.logmode-console) .book-bottom-panel {
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
-</style><script data-jscall-id="121" src="../../bonito/js/WGLMakie.bundled14196690323180320639.js" type="module"></script></div><div style="display:contents" data-jscall-id="122"><script data-jscall-id="123" type="module">Bonito.init_session("cfd7a2fd-1bc2-466d-ad2d-e887b3c2d8f0", Bonito.fetch_binary('../../bonito/bin/20a0810f49e8a1bd764ab6667d493ab56650a5a0-16704807852110484572.bin'), "sub", false);
-</script><span data-jscall-id="113"><div style="width: 100%; height: 100%; position: relative;" data-jscall-id="114"><canvas height="300px" data-jp-suppress-context-menu style="display: block" data-jscall-id="115" data-lm-suppress-shortcuts="true" width="400px" tabindex="0"></canvas><div class="wglmakie-spinner" data-jscall-id="116"></div></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="124"></div></div></div><div class="new-cell-menu" data-jscall-id="125"><div onclick="" class="new-cell-plus" data-jscall-id="126"><div data-jscall-id="127"><div class="tooltip-container" data-jscall-id="128"><div data-jscall-id="129">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="130">Add new julia cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="131"><div data-jscall-id="132"><div class="tooltip-container" data-jscall-id="133"><button onclick="" class="small-button " data-jscall-id="134"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="135" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="136">Add new julia cell</div></div></div><div data-jscall-id="137"><div class="tooltip-container" data-jscall-id="138"><button onclick="" class="small-button " data-jscall-id="139"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="140" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="141">Add new python cell</div></div></div><div data-jscall-id="142"><div class="tooltip-container" data-jscall-id="143"><button onclick="" class="small-button " data-jscall-id="144"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="145" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="146">Add new markdown cell</div></div></div></div></div></div></div></div><div data-jscall-id="147"><div class="draggable-cell bs-72b9a1419ace5175" style="" data-jscall-id="148"><div class="drag-handle" data-jscall-id="149"></div><div data-jscall-id="150"><div class="cell-editor-container" id="3" data-jscall-id="151"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="152" id="3-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="153"><div class="hover-buttons" id="3-hover" data-jscall-id="154"><div draggable="true" class="drag-handle small-button" data-jscall-id="155" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="156" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="157" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="158" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="159" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="160" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="161" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="162" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="163" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="164" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="165" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="166" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor " id="3-card-content" data-jscall-id="167" style="position: relative;"><div data-jscall-id="168"><div class="monaco-editor-div language-julia" data-jscall-id="169"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="171"><div class="terminal-output" style="" data-jscall-id="172"><span data-jscall-id="173"></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="174" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></div><div data-jscall-id="175" tabindex="0"><div class="cell-output cell-output-julia " data-jscall-id="170"><div style="display:contents" data-jscall-id="185"><div class="bonito-fragment" id="f731aea5-c08e-4df2-a06c-3d6b271a28d4" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="186"><style data-jscall-id="187">.bs-a19ca8b7a943bbb8 {
+</style><script data-jscall-id="124" src="../../bonito/js/WGLMakie.bundled14196690323180320639.js" type="module"></script></div><div style="display:contents" data-jscall-id="125"><script data-jscall-id="126" type="module">Bonito.init_session("c02ef26c-8e82-490f-8bfb-84b87951d3af", Bonito.fetch_binary('../../bonito/bin/894a6f3154e85015302606325fb8a7b7870522a9-10158841006039369313.bin'), "sub", false);
+</script><span data-jscall-id="116"><div style="width: 100%; height: 100%; position: relative;" data-jscall-id="117"><canvas height="300px" data-jp-suppress-context-menu style="display: block" data-jscall-id="118" data-lm-suppress-shortcuts="true" width="400px" tabindex="0"></canvas><div class="wglmakie-spinner" data-jscall-id="119"></div></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="127"></div></div></div><div class="new-cell-menu" data-jscall-id="128"><div onclick="" class="new-cell-plus" data-jscall-id="129"><div data-jscall-id="130"><div class="tooltip-container" data-jscall-id="131"><div data-jscall-id="132">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="133">Add new julia cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="134"><div data-jscall-id="135"><div class="tooltip-container" data-jscall-id="136"><button onclick="" class="small-button " data-jscall-id="137"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="138" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="139">Add new julia cell</div></div></div><div data-jscall-id="140"><div class="tooltip-container" data-jscall-id="141"><button onclick="" class="small-button " data-jscall-id="142"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="143" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="144">Add new python cell</div></div></div><div data-jscall-id="145"><div class="tooltip-container" data-jscall-id="146"><button onclick="" class="small-button " data-jscall-id="147"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="148" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="149">Add new markdown cell</div></div></div></div></div></div></div></div><div data-jscall-id="150"><div class="draggable-cell bs-72b9a1419ace5175" style="" data-jscall-id="151"><div class="drag-handle" data-jscall-id="152"></div><div data-jscall-id="153"><div class="cell-editor-container" id="3" data-jscall-id="154"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="155" id="3-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="156"><div class="hover-buttons" id="3-hover" data-jscall-id="157"><div draggable="true" class="drag-handle small-button" data-jscall-id="158" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="159" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="160" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="161" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="162" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="163" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="164" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="165" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="166" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="167" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="168" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="169" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor " id="3-card-content" data-jscall-id="170" style="position: relative;"><div data-jscall-id="171"><div class="monaco-editor-div language-julia" data-jscall-id="172"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="174"><div class="terminal-output" style="" data-jscall-id="175"><span data-jscall-id="176"></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="177" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></div><div data-jscall-id="178" tabindex="0"><div class="cell-output cell-output-julia " data-jscall-id="173"><div style="display:contents" data-jscall-id="188"><div class="bonito-fragment" id="38067d12-5e90-43c6-abe2-776e2cc745b3" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="189"><style data-jscall-id="190">.bs-a19ca8b7a943bbb8 {
   color: var(--text-primary);
   margin-bottom: 12px;
 }
@@ -2568,13 +2637,13 @@ body:not(.logmode-console) .book-bottom-panel {
   border-radius: 8px;
   background-color: var(--bg-primary);
 }
-</style><script data-jscall-id="188">    window.__define = window.define;
+</style><script data-jscall-id="191">    window.__define = window.define;
     window.__require = window.require;
     window.define = undefined;
     window.require = undefined;
-</script><script data-jscall-id="189" src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script><script data-jscall-id="190">    window.define = window.__define;
+</script><script data-jscall-id="192" src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script><script data-jscall-id="193">    window.define = window.__define;
     window.require = window.__require;
     window.__define = undefined;
     window.__require = undefined;
-</script></div><div style="display:contents" data-jscall-id="191"><script data-jscall-id="192" type="module">Bonito.init_session("f731aea5-c08e-4df2-a06c-3d6b271a28d4", Bonito.fetch_binary('../../bonito/bin/b3b4c825c282cb1991a1cfebc24cefc646a34dca-12519055750805553728.bin'), "sub", false);
-</script><span data-jscall-id="176"><div data-jscall-id="177"><div class=" bs-e316329a1e73371f" style="" data-jscall-id="178"><h4 class=" bs-a19ca8b7a943bbb8" style="" data-jscall-id="179">Drawing Canvas</h4><div class=" bs-4675b6f6e21e8709" style="" data-jscall-id="180"><button class="bonitobook-button bs-acfe099096a36767" style="" data-jscall-id="181">Rectangle</button><button class="bonitobook-button bs-acfe099096a36767" style="" data-jscall-id="182">Circle</button><button class="bonitobook-button bs-acfe099096a36767" style="" data-jscall-id="183">Line</button></div><canvas height="200" data-jscall-id="184" width="200"></canvas></div></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="193"></div></div></div><div class="new-cell-menu" data-jscall-id="194"><div onclick="" class="new-cell-plus" data-jscall-id="195"><div data-jscall-id="196"><div class="tooltip-container" data-jscall-id="197"><div data-jscall-id="198">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="199">Add new julia cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="200"><div data-jscall-id="201"><div class="tooltip-container" data-jscall-id="202"><button onclick="" class="small-button " data-jscall-id="203"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="204" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="205">Add new julia cell</div></div></div><div data-jscall-id="206"><div class="tooltip-container" data-jscall-id="207"><button onclick="" class="small-button " data-jscall-id="208"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="209" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="210">Add new python cell</div></div></div><div data-jscall-id="211"><div class="tooltip-container" data-jscall-id="212"><button onclick="" class="small-button " data-jscall-id="213"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="214" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="215">Add new markdown cell</div></div></div></div></div></div></div></div></div></div></main></div></div></body></html>
+</script></div><div style="display:contents" data-jscall-id="194"><script data-jscall-id="195" type="module">Bonito.init_session("38067d12-5e90-43c6-abe2-776e2cc745b3", Bonito.fetch_binary('../../bonito/bin/dfccc319451a9fd0b62e717940a08b73be04cfa3-5141445355893849330.bin'), "sub", false);
+</script><span data-jscall-id="179"><div data-jscall-id="180"><div class=" bs-e316329a1e73371f" style="" data-jscall-id="181"><h4 class=" bs-a19ca8b7a943bbb8" style="" data-jscall-id="182">Drawing Canvas</h4><div class=" bs-4675b6f6e21e8709" style="" data-jscall-id="183"><button class="bonitobook-button bs-acfe099096a36767" style="" data-jscall-id="184">Rectangle</button><button class="bonitobook-button bs-acfe099096a36767" style="" data-jscall-id="185">Circle</button><button class="bonitobook-button bs-acfe099096a36767" style="" data-jscall-id="186">Line</button></div><canvas height="200" data-jscall-id="187" width="200"></canvas></div></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="196"></div></div></div><div class="new-cell-menu" data-jscall-id="197"><div onclick="" class="new-cell-plus" data-jscall-id="198"><div data-jscall-id="199"><div class="tooltip-container" data-jscall-id="200"><div data-jscall-id="201">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="202">Add new julia cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="203"><div data-jscall-id="204"><div class="tooltip-container" data-jscall-id="205"><button onclick="" class="small-button " data-jscall-id="206"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="207" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="208">Add new julia cell</div></div></div><div data-jscall-id="209"><div class="tooltip-container" data-jscall-id="210"><button onclick="" class="small-button " data-jscall-id="211"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="212" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="213">Add new python cell</div></div></div><div data-jscall-id="214"><div class="tooltip-container" data-jscall-id="215"><button onclick="" class="small-button " data-jscall-id="216"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="217" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="218">Add new markdown cell</div></div></div></div></div></div></div></div></div></div></div></main></div></div></body></html>
