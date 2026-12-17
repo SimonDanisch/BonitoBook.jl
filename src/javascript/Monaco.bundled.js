@@ -185578,95 +185578,109 @@ class Connection {
         this.outbox = outbox;
         this.message_id = 0;
         this.promises = {};
-        inbox.on((msg)=>{
+        this.on_response = (msg)=>{
             const [id, data] = msg;
             const promise = this.promises[id];
             if (promise) {
                 delete this.promises[id];
                 promise.resolve(data);
             }
-        });
+        };
+        inbox.on(this.on_response);
     }
     send(data) {
         const id = crypto.randomUUID();
-        this.outbox.notify([
-            id,
-            data
-        ]);
-        const promise = new Promise((resolve, reject)=>{
+        return new Promise((resolve)=>{
             this.promises[id] = {
-                resolve,
-                reject
+                resolve
             };
+            this.outbox.notify([
+                id,
+                data
+            ]);
         });
-        return promise;
+    }
+    dispose() {
+        this.inbox.off(this.on_response);
+        for (const { resolve  } of Object.values(this.promises))resolve([]);
+        this.promises = {};
     }
 }
-function register_completions(inbox, outbox) {
-    const comm = new Connection(inbox, outbox);
-    return monaco.then((monaco)=>{
-        monaco.languages.registerCompletionItemProvider("julia", {
-            triggerCharacters: [
-                ".",
-                "/",
-                ":",
-                "@",
-                "(",
-                "[",
-                '"',
-                "\\"
-            ],
-            provideCompletionItems: (model, position, context, token)=>{
-                return new Promise((resolve)=>{
-                    const line = position.lineNumber;
-                    const column = position.column;
-                    const text = model.getValueInRange({
-                        startLineNumber: line,
-                        startColumn: 1,
-                        endLineNumber: line,
-                        endColumn: column
-                    });
-                    const request = {
-                        text
-                    };
-                    const word = model.getWordUntilPosition(position);
-                    let need_to_remove_trigger = false;
-                    let prev_char = null;
-                    if (word.startColumn > 1) {
-                        prev_char = model.getValueInRange({
-                            startLineNumber: line,
-                            startColumn: word.startColumn - 1,
-                            endLineNumber: line,
-                            endColumn: word.startColumn
-                        });
-                        need_to_remove_trigger = prev_char === "\\";
-                    }
-                    comm.send(request).then((response)=>{
-                        const suggestions = response.map((item)=>{
-                            let offset = need_to_remove_trigger ? 1 : 0;
-                            if (prev_char === "." && item.insertText.startsWith(".") && item.kind == 16) {
-                                offset = 1;
-                            }
-                            return {
-                                kind: item.kind,
-                                insertText: item.insertText,
-                                label: item.label || item.insertText,
-                                range: {
-                                    startLineNumber: line,
-                                    endLineNumber: line,
-                                    startColumn: word.startColumn - offset,
-                                    endColumn: word.endColumn
-                                }
-                            };
-                        });
-                        resolve({
-                            suggestions
-                        });
-                    });
+async function register_completions(symbols_url, inbox, outbox) {
+    const comm = inbox == null ? null : new Connection(inbox, outbox);
+    const m = await monaco;
+    let symbols;
+    const provider = m.languages.registerCompletionItemProvider("julia", {
+        triggerCharacters: comm ? [
+            ".",
+            "/",
+            ":",
+            "@",
+            "(",
+            "[",
+            '"',
+            "\\"
+        ] : [
+            "\\"
+        ],
+        async provideCompletionItems (model, position, context, token) {
+            const { lineNumber: line , column  } = position;
+            const text = model.getLineContent(line).slice(0, column - 1);
+            const prefix = text.match(/\\[^\s\\]*$/)?.[0];
+            if (prefix) {
+                symbols ??= fetch(symbols_url).then(async (response)=>{
+                    if (!response.ok) throw new Error("Could not load Julia symbols: " + response.status);
+                    return Object.entries(await response.json());
                 });
+                const table = await symbols;
+                if (token.isCancellationRequested) return {
+                    suggestions: []
+                };
+                const range = new m.Range(line, column - prefix.length, line, column);
+                const suggestions = [];
+                for (const [name, symbol] of table){
+                    if (!name.startsWith(prefix)) continue;
+                    suggestions.push({
+                        label: name,
+                        detail: symbol,
+                        insertText: symbol,
+                        kind: m.languages.CompletionItemKind.Text,
+                        range
+                    });
+                }
+                return {
+                    suggestions,
+                    incomplete: true
+                };
             }
-        });
+            if (!comm) return {
+                suggestions: []
+            };
+            const word = model.getWordUntilPosition(position);
+            const prev_char = text[word.startColumn - 2];
+            const response = await comm.send({
+                text
+            });
+            const suggestions = response.map((item)=>{
+                const offset = prev_char === "." && item.insertText.startsWith(".") && item.kind === 16 ? 1 : 0;
+                return {
+                    kind: item.kind,
+                    insertText: item.insertText,
+                    label: item.label || item.insertText,
+                    range: new m.Range(line, word.startColumn - offset, line, word.endColumn)
+                };
+            });
+            return {
+                suggestions
+            };
+        }
     });
+    return {
+        dispose () {
+            provider.dispose();
+            comm?.dispose();
+        }
+    };
 }
 function move_to_editor(editor) {
     const editorElement = editor.getDomNode();

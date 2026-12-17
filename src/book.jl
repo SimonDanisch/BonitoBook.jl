@@ -195,7 +195,7 @@ Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 - `folder`: Notebook configuration and data folder. Defaults to a folder beside the Markdown file.
 - `replace_style::Bool`: Replace style.jl with template
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
-- `completions::Bool`: Enable Julia-backed code suggestions (default: true).
+- `completions::Bool`: Enable Julia-backed code suggestions. Backslash symbol completion is always available.
 """
 function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
               plugin_template=nothing, plugin_module_name=nothing, completions::Bool=true)
@@ -1022,7 +1022,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     return DOM.div(left, right, outline_panel, file_dialog, settings_popup; class = "book-main-menu")
 end
 
-function setup_completions(session, cell_module)
+function completion_channel(session, cell_module)
     inbox = Observable{Any}([])
     outbox = Observable{Any}([])
     on(session, outbox) do (id, data)
@@ -1036,9 +1036,16 @@ function setup_completions(session, cell_module)
         end
         return
     end
+    return inbox, outbox
+end
+
+function setup_completions(session, book::Book)
+    inbox, outbox = book.completions ? completion_channel(session, book.runner.mod) : (nothing, nothing)
+    symbols_url = Bonito.url(session, COMPLETION_SYMBOLS)
     return js"""
-        $(Monaco).then(Monaco => {
-            Monaco.register_completions($inbox, $outbox);
+        $(Monaco).then(async Monaco => {
+            const provider = await Monaco.register_completions($symbols_url, $inbox, $outbox);
+            Bonito.Sessions.on_free($(session.id), () => provider.dispose());
         })
     """
 end
@@ -1063,7 +1070,7 @@ function standard_setup!(session::Session, book::Book)
         })
     """
 
-    completions = book.completions ? setup_completions(session, book.runner.mod) : js""
+    completions = setup_completions(session, book)
 
     # Set up theme preference tracking
     theme_tracking = js"""
