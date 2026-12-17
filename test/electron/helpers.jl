@@ -179,7 +179,8 @@ function open_book(book::BonitoBook.Book;
             # keeps all of that running, as in a window a user looks at.
             "webPreferences" => Dict{String,Any}("offscreen" => true, "backgroundThrottling" => false),
         ),
-        electron_args = ["--ozone-platform=x11"],
+        # Use the same software WebGL renderer on desktop and Xvfb.
+        electron_args = ["--ozone-platform=x11", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
     )
     app = Bonito.App(() -> book; title = "BonitoBook test")
     display(disp, app)

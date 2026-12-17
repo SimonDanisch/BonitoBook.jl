@@ -10,10 +10,9 @@
 # Usage:
 #     julia --project=. dev/BonitoBook/test/electron/runtests.jl
 #
-# These tests are independent of the existing test/runtests.jl unit
-# suite. They require ElectronCall's sd/testsuite branch and a usable X11 (or XWayland)
-# session, so they aren't checked into CI by default. Run locally
-# whenever you touch:
+# The Electron interactions CI job runs this suite under Xvfb with ElectronCall's
+# sd/testsuite branch. Local runs need that branch and a usable X11 (or XWayland)
+# display. Run locally whenever you touch:
 #   - cell lifecycle (insert / delete / move / cell_id assignment)
 #   - the AsyncRunner / eval pipeline
 #   - layout CSS, breakpoint or touch behaviour, the toolbar, the file panel
