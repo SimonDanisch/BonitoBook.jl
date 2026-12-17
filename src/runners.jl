@@ -53,7 +53,13 @@ function eval_code(::JuliaEval, mod::Module, file::String, line::Int, source::St
         return Base.Docs.doc(sym)
     elseif startswith(source, ";")
         cmd = `$(split(source[2:end]))`
-        run(cmd)
+        if isassigned(REDIRECT_TARGET)
+            output = REDIRECT_TARGET[]
+            # Wait for the process output to drain before changing the active cell.
+            run(pipeline(cmd; stdout=output, stderr=output))
+        else
+            run(cmd)
+        end
         return nothing
     else
         res = Base.include_string(mod, source)

@@ -272,7 +272,6 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
     end))
     notify(style_eval.file_watcher)
     export_md(markdown_file, book)
-    book.last_save_hash[] = hash(read(markdown_file))
     return book
 end
 
@@ -587,10 +586,7 @@ function save(book::Book)
     # Create backup with original filename
     backup_name = "$(splitext(basename(book.file))[1])-$version.md"
     cp(book.file, joinpath(book.folder, ".versions", backup_name); force=true)
-    result = export_md(book.file, book)
-    # Record hash so file watcher can ignore our own saves
-    book.last_save_hash[] = hash(read(book.file))
-    return result
+    return export_md(book.file, book)
 end
 
 """
