@@ -191,8 +191,22 @@ restore the cell layout. Use `export_md_with_results` for a report that includes
 cell outputs.
 """
 function export_md(file::AbstractString, book::Book)
-    open(file, "w") do io
-        export_md(io, book)
+    target = ispath(file) ? realpath(file) : abspath(file)
+    is_book_source = abspath(file) == abspath(book.file)
+    contents = sprint(export_md, book)
+    mktemp(dirname(target)) do temporary, io
+        write(io, contents)
+        close(io)
+        isfile(target) && chmod(temporary, filemode(target))
+        previous_hash = book.last_save_hash[]
+        # Publish only a complete file and let the watcher recognize our own save.
+        is_book_source && (book.last_save_hash[] = hash(codeunits(contents)))
+        try
+            Base.Filesystem.rename(temporary, target)
+        catch
+            is_book_source && (book.last_save_hash[] = previous_hash)
+            rethrow()
+        end
     end
     return file
 end

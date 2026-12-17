@@ -119,6 +119,9 @@ mktempdir() do directory
         finished = text_is(15, "31")
         check("Run All reaches a dependent cell after a runtime error", finished)
         finished || error("Run All did not finish the report")
+        check("Run All hides its progress bar after completing the queue",
+            TH.wait_for(ctx, "document.querySelector('.book-spinner')?.classList.contains('hidden') === true";
+                timeout=20.0))
         cases = [
             (1, "Rendered Markdown.MD bold text", "el.querySelector('strong')?.textContent === 'Nine readings'"),
             (2, "HTML MIME preserves the table and last decimal", "el.querySelectorAll('tbody tr').length === 3 && el.textContent.includes('2.25')"),
@@ -146,7 +149,11 @@ mktempdir() do directory
                 """),
         ]
         for (id, label, predicate) in cases
-            check(label, ready(id, predicate; timeout=3.0))
+            passed = ready(id, predicate; timeout=3.0)
+            check(label, passed)
+            if id == 25 && !passed
+                capture("[id='125-container']", "ANSI result")
+            end
         end
         check("stdout and stderr reach the producing cell", TH.wait_for(ctx, """
             (() => {
@@ -157,9 +164,7 @@ mktempdir() do directory
         check("Shell mode writes to the cell log", logged(21, "shell-cell-ok"))
         check("Package status inspects the active project and writes to the cell log", logged(22, "Status"))
         check("Styled Julia output reaches the cell log", logged(23, "Quality check passed"))
-        check("The queue reaches the last result after both failures", text_is(24, "Batch complete"))
-        check("Run All hides its progress bar after the last result",
-            TH.wait_for(ctx, "document.querySelector('.book-spinner')?.classList.contains('hidden') === true"))
+        check("The queue reaches the batch result after both failures", text_is(24, "Batch complete"))
 
         capture(".book-cells", "River desktop report")
         capture("[id='104-container']", "River desktop plot")

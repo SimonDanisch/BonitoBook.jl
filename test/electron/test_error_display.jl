@@ -29,13 +29,16 @@ mktempdir() do directory
             document.querySelector($(repr(header))).getAttribute('aria-expanded') === 'false'
             """))
         TH.click_mouse(ctx, header)
+        check("Clicking reopens the stacktrace", TH.wait_for(ctx, """
+            document.querySelector($(repr(header))).getAttribute('aria-expanded') === 'true'
+            """))
 
         toggle = "button[title='Toggle stacktrace filtering']"
-        previous = TH.dom_text(ctx, ".stacktrace-content")
+        stacktrace_lines = "document.querySelectorAll('.stacktrace-content br').length"
+        filtered_lines = TH.eval_js(ctx, stacktrace_lines)
         TH.click_mouse(ctx, toggle)
-        check("Clicking the filter reveals additional stack frames", TH.wait_for(ctx, """
-            document.querySelector('.stacktrace-content')?.innerText.length > $(length(previous))
-            """))
+        check("Clicking the filter reveals additional stacktrace lines",
+            TH.wait_for(ctx, "$stacktrace_lines > $filtered_lines"))
         TH.emit_screenshot(ctx; label="Cell error and stacktrace")
 
         link = ".error-file-link[title*='failing example.jl']"

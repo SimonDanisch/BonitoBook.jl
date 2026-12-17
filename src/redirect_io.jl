@@ -1,20 +1,29 @@
 
-mutable struct RedirectTarget
+mutable struct RedirectTarget <: IO
     lock::ReentrantLock
     observable::Observable{String}
+    console::IO
 end
 
-RedirectTarget() = RedirectTarget(ReentrantLock(), Observable(""))
+RedirectTarget(console::IO) = RedirectTarget(ReentrantLock(), Observable(""), console)
 
 const REDIRECT_TARGET = Base.RefValue{RedirectTarget}()
 
-function Base.write(target::RedirectTarget, bytes::AbstractVector{UInt8})
+function Base.write(target::RedirectTarget, bytes::Vector{UInt8})
+    isempty(bytes) && return 0
+    written = write(target.console, bytes)
     lock(target.lock) do
-        if !isempty(bytes)
-            str = Bonito.ansi_to_html(bytes)
-            target.observable[] = str
-        end
+        target.observable[] = Bonito.ansi_to_html(bytes)
     end
+    return written
+end
+
+function Base.write(target::RedirectTarget, source::Base.PipeEndpoint)
+    written = 0
+    while !eof(source)
+        written += write(target, readavailable(source))
+    end
+    return written
 end
 
 function Base.setindex!(target::RedirectTarget, obs::Observable{String})
@@ -47,14 +56,10 @@ function redirect_all_to_channel()
     # `String`. We need to use an asynchronous task to continously tranfer bytes from the
     # pipe to `output` in order to avoid the buffer filling up and stalling write() calls in
     # user code.
-    redirect_target = RedirectTarget()
+    redirect_target = RedirectTarget(default_stdout)
 
     Threads.@spawn begin
-        while !eof(pipe)
-            data = copy(readavailable(pipe))
-            write(default_stdout, data)
-            write(redirect_target, data)
-        end
+        write(redirect_target, pipe.out)
         # Clean up after channel is closed
         redirect_stdout(default_stdout)
         redirect_stderr(default_stderr)

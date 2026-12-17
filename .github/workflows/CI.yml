@@ -37,3 +37,42 @@ jobs:
       - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+
+  electron:
+    name: Electron interactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.11'
+      - uses: julia-actions/cache@v3
+      - name: Install Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+      - name: Install browser test dependencies
+        run: |
+          julia --project=. -e '
+            using Pkg
+            Pkg.add([
+                # ElectronCall sd/testsuite provides real keyboard and mouse input.
+                PackageSpec(url="https://github.com/JuliaWeb/ElectronCall.jl.git",
+                            rev="cfbe383946efd8b372980f3fc8db494976ac5534"),
+                PackageSpec(name="JSON"),
+                PackageSpec(name="WGLMakie"),
+            ])
+          '
+      - name: Run Electron interaction tests
+        env:
+          BONITOBOOK_SCREENSHOTS: ${{ runner.temp }}/bonitobook-screenshots
+        run: xvfb-run -a -s '-screen 0 1600x1200x24' julia --project=. --threads=2 test/electron/runtests.jl
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: bonitobook-screenshots
+          path: ${{ runner.temp }}/bonitobook-screenshots
