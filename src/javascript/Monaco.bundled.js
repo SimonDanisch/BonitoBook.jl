@@ -125650,7 +125650,9 @@ var oFe, q1, Ome, Vh, Mme, eK, Pme, rFe = w(()=>{
         updateLayout() {
             if (this.ui && this.isVisible()) {
                 let e = this.ui.container.style, t = Math.min(this.dimension.width * .62, Ome.MAX_WIDTH);
-                e.width = t + "px", e.top = `${this.viewState?.top ? Math.round(this.dimension.height * this.viewState.top) : this.titleBarOffset}px`, e.left = `${Math.round(this.dimension.width * (this.viewState?.left ?? .5) - t / 2)}px`, this.ui.inputBox.layout(), this.ui.list.layout(this.dimension && this.dimension.height * .4), this.ui.tree.layout(this.dimension && this.dimension.height * .4);
+                e.width = t + "px", e.top = `${this.viewState?.top ? Math.round(this.dimension.height * this.viewState.top) : this.titleBarOffset}px`, e.left = `${Math.round(this.dimension.width * (this.viewState?.left ?? .5) - t / 2)}px`, this.ui.inputBox.layout();
+                let i = this.ui.container, n = Ce(i), r = (n.getComputedStyle(i).position === "fixed" ? n.visualViewport?.height ?? n.innerHeight : this.dimension.height) * .4;
+                this.ui.list.layout(r), this.ui.tree.layout(r);
             }
         }
         applyStyles(e) {
