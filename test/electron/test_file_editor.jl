@@ -68,7 +68,7 @@ try
     end
 
     TH.section("The paint can opens the style of the book beside the cells") do
-        record("clicked the paint can", @TH.test_true TH.dom_click(ctx, ".small-button.edit-style"))
+        record("clicked the paint can", @TH.test_true TH.click_mouse(ctx, ".small-button.edit-style"))
         opened = TH.wait_for(ctx, "document.querySelector('.book-file-panel.open .monaco-editor') !== null"; timeout = 30.0)
         record("the style file is open in an editor", @TH.test_true opened)
         sleep(1.0)
@@ -84,16 +84,22 @@ try
 
     TH.section("Saving the style restyles the page") do
         record("the page starts with the default column width", @TH.test_eq root_var(ctx, "--editor-width") "90ch")
-        edited = TH.eval_js(ctx, """
-            $shown_editor.then((editor) => {
-                editor.setValue(editor.getValue().replace('    # editor_width = "90ch",', '    editor_width = "44ch",'));
-                return editor.getValue().includes('    editor_width = "44ch",');
-            })
-        """)
+        style = read(joinpath(book.folder, "style.jl"), String)
+        edited_style = replace(style,
+            "    # editor_width = \"90ch\"," => "    editor_width = \"44ch\",",
+            r"(?m)^    # text_font = .*$" => "    text_font = \"Georgia, serif\",")
+        TH.click_mouse(ctx, TH.Input.Sel("$shown_tab .monaco-editor"; rel=(0.4, 0.3)))
+        TH.select_all(ctx)
+        TH.insert_text(ctx, edited_style)
+        edited = TH.wait_for(ctx, "$shown_editor.then(editor => editor.getValue().includes('    editor_width = \"44ch\",'))")
         record("changed a value in the editor", @TH.test_true edited)
-        record("clicked save", @TH.test_true TH.dom_click(ctx, ".file-panel-save"))
+        record("clicked save", @TH.test_true TH.click_mouse(ctx, ".file-panel-save"))
         applied = TH.wait_for(ctx, "getComputedStyle(document.documentElement).getPropertyValue('--editor-width').trim() === '44ch'"; timeout = 30.0)
         record("the page has the new width", @TH.test_true applied)
+        record("the saved text font reaches the notebook prose",
+            TH.wait_for(ctx, """
+                getComputedStyle(document.querySelector('.cell-output-markdown p')).fontFamily.includes('Georgia')
+                """))
         record("and the file on disk the new line",
                @TH.test_true occursin("    editor_width = \"44ch\",", read(joinpath(book.folder, "style.jl"), String)))
         column = TH.dom_rect(ctx, ".book-cells")
@@ -113,35 +119,52 @@ try
         record("opening it again adds no tab", @TH.test_eq tab_labels(ctx) Any["style.jl", "notes.jl"])
         moved = TH.wait_for(ctx, "$shown_editor.then((editor) => editor.getPosition().lineNumber === 5)"; timeout = 15.0)
         record("but moves the cursor", @TH.test_true moved)
-        TH.eval_js(ctx, "$shown_editor.then((editor) => (editor.setValue('# rewritten\\n'), true))")
-        TH.dom_click(ctx, "$shown_tab .file-panel-save")
+        TH.click_mouse(ctx, TH.Input.Sel("$shown_tab .monaco-editor"; rel=(0.4, 0.3)))
+        TH.wait_for(ctx, "$shown_editor.then(editor => editor.hasTextFocus())") ||
+            error("The notes editor did not receive focus")
+        TH.select_all(ctx)
+        TH.wait_for(ctx, """
+            $shown_editor.then(editor => editor.getModel().getValueInRange(editor.getSelection()) === editor.getValue())
+            """) || error("Ctrl+A did not select the notes: " *
+                repr(TH.eval_js(ctx, "$shown_editor.then(editor => ({ selection: editor.getSelection(), focused: editor.hasTextFocus(), active: document.activeElement?.className }))")))
+        TH.insert_text(ctx, "# rewritten\n")
+        TH.wait_for(ctx, "$shown_editor.then(editor => editor.getValue() === '# rewritten\\n')") ||
+            error("Unexpected notes editor source: " * repr(TH.eval_js(ctx, "$shown_editor.then(editor => editor.getValue())")))
+        TH.click_mouse(ctx, "$shown_tab .file-panel-save")
         record("saving writes the file of the tab that is shown",
                @TH.test_true wait_until(() -> read(notes, String) == "# rewritten\n"))
     end
 
     TH.section("Closing the tabs closes the panel, and it opens again") do
-        TH.eval_js(ctx, "[...document.querySelectorAll('.book-file-panel .bw-tab')].find((t) => t.textContent.includes('notes.jl')).querySelector('.bw-tab-close').click(), 1")
+        TH.click_mouse(ctx, TH.Input.JS("""
+            (() => {
+                const tab = [...document.querySelectorAll('.book-file-panel .bw-tab')]
+                    .find(t => t.textContent.includes('notes.jl'));
+                const r = tab.querySelector('.bw-tab-close').getBoundingClientRect();
+                return [r.x + r.width / 2, r.y + r.height / 2];
+            })()
+            """))
         one = TH.wait_for(ctx, "document.querySelectorAll('.book-file-panel .bw-tab-label').length === 1"; timeout = 10.0)
         record("the close button of a tab closes that file", @TH.test_true one)
         record("the panel stays for the other", @TH.test_eq panel_open(ctx) true)
-        TH.eval_js(ctx, "document.querySelector('.book-file-panel .bw-tab .bw-tab-close').click(), 1")
+        TH.click_mouse(ctx, ".book-file-panel .bw-tab .bw-tab-close")
         closed = TH.wait_for(ctx, "!document.querySelector('.book-file-panel').classList.contains('open')"; timeout = 10.0)
         record("closing the last file closes the panel", @TH.test_true closed)
         record("Julia holds no editor any more", @TH.test_true wait_until(() -> isempty(files.editors)))
         cells = TH.dom_rect(ctx, ".book-cells-area")
         record("the cells have the whole window again", @TH.test_true (abs(cells["w"] - 1280) < 2))
-        TH.dom_click(ctx, ".small-button.edit-style")
+        TH.click_mouse(ctx, ".small-button.edit-style")
         reopened = TH.wait_for(ctx, "document.querySelector('.book-file-panel.open') !== null && document.querySelectorAll('.book-file-panel .bw-tab-label').length === 1"; timeout = 30.0)
         record("the paint can opens the style again", @TH.test_true reopened)
         kept = TH.wait_for(ctx, "$shown_editor.then((editor) => editor.getValue().includes('    editor_width = \"44ch\",'))"; timeout = 15.0)
         record("with what was saved", @TH.test_true kept)
-        TH.dom_click(ctx, ".file-panel-hide")
+        TH.click_mouse(ctx, ".file-panel-hide")
         record("the hide button closes the panel and keeps the file open",
                @TH.test_true (TH.wait_for(ctx, "!document.querySelector('.book-file-panel').classList.contains('open')"; timeout = 5.0) && length(files.editors) == 1))
-        TH.dom_click(ctx, ".small-button.toggle-files")
+        TH.click_mouse(ctx, ".small-button.toggle-files")
         record("the files button shows it again",
                @TH.test_true TH.wait_for(ctx, "document.querySelector('.book-file-panel').classList.contains('open')"; timeout = 5.0))
-        TH.dom_click(ctx, ".small-button.toggle-files")
+        TH.click_mouse(ctx, ".small-button.toggle-files")
         sleep(0.3)
     end
 
@@ -149,23 +172,37 @@ try
         stamp = code_cells[1]
         hidden = TH.eval_js(ctx, "[...document.querySelectorAll('.hover-buttons')].every((b) => getComputedStyle(b).opacity === '0' && getComputedStyle(b).pointerEvents === 'none')")
         record("hidden, they take no clicks", @TH.test_true hidden)
-        TH.mouse_over(ctx, "[id='$(stamp.uuid)'] .cell-editor")
+        TH.move_mouse(ctx, "[id='$(stamp.uuid)'] .cell-editor")
+        TH.wait_for(ctx, "document.querySelector('.bb-cell.bb-hover') !== null")
         shown = TH.eval_js(ctx, "[...document.querySelectorAll('.hover-buttons')].filter((b) => getComputedStyle(b).opacity === '1').length")
         record("the mouse over a cell shows that cell's buttons", @TH.test_eq shown 1)
         bar = TH.eval_js(ctx, "(() => { const b = [...document.querySelectorAll('.hover-buttons')].find((b) => getComputedStyle(b).opacity === '1'); const r = b.getBoundingClientRect(); const c = b.closest('.bb-cell').getBoundingClientRect(); return [r.right <= c.right, r.left >= c.left, Math.abs(r.top - c.top) < 30]; })()")
         record("at the upper right edge of the cell", @TH.test_eq bar Any[true, true, true])
         before = TH.eval_js(ctx, "document.getElementById('$(stamp.uuid)').querySelector('.cell-output').textContent")
-        record("clicked the run button", @TH.test_true TH.dom_click(ctx, ".bb-cell.bb-hover .run-cell"))
+        record("clicked the run button", @TH.test_true TH.click_mouse(ctx, ".bb-cell.bb-hover .run-cell"))
         ran = TH.wait_for(ctx, "document.getElementById('$(stamp.uuid)').querySelector('.cell-output').textContent !== $(TH.JSON.json(before))"; timeout = 15.0)
         record("the cell ran: its output is a new one", @TH.test_true ran)
-        TH.mouse_out(ctx, "[id='$(stamp.uuid)'] .cell-editor")
-        record("when the mouse leaves, they hide again",
-               @TH.test_eq TH.eval_js(ctx, "[...document.querySelectorAll('.hover-buttons')].filter((b) => getComputedStyle(b).opacity === '1').length") 0)
+        for (label, setting) in (("the output", stamp.editor.show_output), ("the code", stamp.editor.show_editor),
+                                 ("what the cell printed", stamp.editor.show_logging))
+            toggle = "[id='$(stamp.uuid)'] .hover-buttons button[title='Show or hide $label']"
+            original = setting[]
+            TH.click_mouse(ctx, toggle)
+            record("The button for $label flips visibility", wait_until(() -> setting[] !== original))
+            TH.click_mouse(ctx, toggle)
+            record("The button for $label restores visibility on a second click", wait_until(() -> setting[] === original))
+        end
+        TH.click_mouse(ctx, ".bb-cell.bb-hover .run-cell")
+        TH.move_mouse(ctx, ".book-title")
+        record("the buttons stay available while the run button keeps focus",
+            TH.wait_for(ctx, "document.activeElement?.classList.contains('run-cell')"))
+        TH.click_mouse(ctx, ".book-title")
+        record("the buttons hide when the mouse and focus leave",
+            TH.wait_for(ctx, "[...document.querySelectorAll('.hover-buttons')].every(b => getComputedStyle(b).opacity === '0')"))
     end
 
     TH.section("With a mouse, a click on text edits it") do
         editors = TH.dom_count(ctx, ".monaco-editor")
-        record("clicked a paragraph", @TH.test_true TH.dom_click(ctx, ".cell-output-markdown p"))
+        record("clicked a paragraph", @TH.test_true TH.click_mouse(ctx, ".cell-output-markdown p"))
         editing = TH.wait_for(ctx, "document.querySelectorAll('.monaco-editor').length === $(editors + 1)"; timeout = 10.0)
         record("its source opens in an editor", @TH.test_true editing)
     end

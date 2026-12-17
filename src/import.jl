@@ -295,16 +295,18 @@ Convert a vector of cells to interactive cell editors.
 Vector of `CellEditor` objects ready for interactive use.
 """
 function cells2editors(cells, runner, theme = Observable("default"), folder = "")
-    return map(cells) do cell
-        return CellEditor(
-            cell.source, string(cell.language), runner;
-            show_editor = cell.show_editor,
-            show_logging = cell.show_logging,
-            show_output = cell.show_output,
-            theme = theme,
-            metadata = cell.metadata,
-            id = cell.id,
-            folder = folder
-        )
-    end
+    return [cell2editor(cell, runner, theme, folder) for cell in cells]
+end
+
+function cell2editor(cell::Cell, runner, theme, folder)
+    return CellEditor(
+        cell.source, cell.language, runner;
+        show_editor = cell.show_editor,
+        show_logging = cell.show_logging,
+        show_output = cell.show_output,
+        theme = theme,
+        metadata = cell.metadata,
+        id = cell.id,
+        folder = folder
+    )
 end

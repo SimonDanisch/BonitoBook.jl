@@ -1,29 +1,3 @@
-const asset = Asset("https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.10.10/html-to-image.min.js")
-
-function export_svg(element)
-    return DOM.div(
-        asset,
-        js"""(()=> {
-            function filter (node) {
-                return (node.tagName !== 'SCRIPT');
-            }
-            if (typeof htmlToImage === 'undefined') {
-                console.error('htmlToImage library not loaded');
-                return;
-            }
-            htmlToImage.toSvg($element, {filter}).then((dataUrl) => {
-                const link = document.createElement('a');
-                link.href = dataUrl;
-                link.download = 'output.svg';
-                link.click();
-            }).catch(function (error) {
-                console.error('Could not convert', error);
-            })
-        })()
-        """
-    )
-end
-
 """
     export_html(filename, book)
 
@@ -52,6 +26,13 @@ function run_all!(book::Book)
     return book
 end
 
+"""
+    InlineBook(path; replace_style=false)
+
+Open the notebook, run its cells, and render their results when embedded in a
+Bonito page. Use `replace_style=true` to replace the notebook's local style
+with its template.
+"""
 function InlineBook(path::String; replace_style::Bool = false)
     book = create_book(path; replace_style=replace_style)
     run_all!(book)
@@ -67,30 +48,29 @@ function Bonito.jsrender(session::Session, inline_book::InlineBook)
     return Bonito.jsrender(session, export_dom(session, inline_book.book))
 end
 
-function export_dom(session::Session, book::Book)
-    # Create export menu that matches saving_menu style
-        # Pre-save the markdown file
-    md_file = book.file
-    export_md(md_file, book)
-    save_md = DOM.div(
+function export_dom(session::Session, book::Book; cells = book.cells)
+    markdown = IOBuffer()
+    export_md(markdown, book)
+    notebook = Bonito.BinaryAsset(take!(markdown), "text/markdown")
+    save_md = DOM.a(
         BonitoBook.icon("markdown");
         class = "small-button",
-        onclick = js"""() => {
-            $(download_file_js(session, md_file))
-        }"""
+        ariaLabel = "Download Markdown notebook",
+        href = Bonito.url(session, notebook),
+        download = basename(book.file),
     )
-    save_pdf = DOM.div(
+    save_pdf = DOM.button(
         BonitoBook.icon("file-pdf");
-        class = "small-button",
+        type = "button", class = "small-button", ariaLabel = "Print, or save as PDF",
         onclick = js"""()=> window.print();"""
     )
 
     export_menu = DOM.div(DOM.div(
-        BonitoBook.icon("save"), save_md, save_pdf;
+        save_md, save_pdf;
         class = "saving small-menu-bar"
     ); class = "book-main-menu")
 
-    body = Centered(DOM.div(export_menu, book.cells))
+    body = Centered(DOM.div(export_menu, cells))
     document = DOM.div(DOM.div(body; style = Styles("width" => "100%")))
     # Inject script to set export mode global variable and add CSS class
     export_mode_script = js"""
@@ -100,16 +80,32 @@ function export_dom(session::Session, book::Book)
     return DOM.div(book.style_eval.last_valid_output, export_mode_script, document)
 end
 
+function export_cell(cell::CellEditor)
+    editor = cell.editor
+    content = editor.source[]
+    language = cell.language
+    source = if editor.show_editor[]
+        DOM.div(DOM.pre(DOM.code(content; class = "language-$language")); class = "markdown-body")
+    end
+    logging = if editor.show_logging[]
+        DOM.div(editor.terminal_output; class = "cell-logging")
+    end
+    output = if editor.show_output[]
+        value = language == "markdown" ? parse_source(editor.runner, content; code_editor = false) : editor.output[]
+        DOM.div(value; class = "cell-output cell-output-$language")
+    end
+    return DOM.div(source, logging, output; class = "cell-editor-container $(cell.class)", id = cell.uuid)
+end
+
 """
     export_html(file, book)
 
-Export book to HTML with styling.
-
-- `file::AbstractString`: Output file path
-- `book::Book`: Book to export
+Write a standalone HTML copy of the book with its styles and current results.
+Visible source is rendered in static code blocks. The page includes a Markdown
+download and a print control.
 """
 function export_html(file::AbstractString, book::Book)
-    Bonito.export_static(file, App((s)-> export_dom(s, book)))
+    Bonito.export_static(file, App(s -> export_dom(s, book; cells = map(export_cell, book.cells))))
     return file
 end
 
@@ -189,20 +185,23 @@ write_code_fence(io::IO, cell_editor::CellEditor) =
 """
     export_md(file, book)
 
-Export book to markdown with cell metadata. Each non-markdown cell
-becomes a fenced block tagged with `(editor=…, logging=…, output=…,
-id=…)` so `Book(file)` round-trips back to the same cell layout.
-
-- `file::AbstractString`: Output file path
-- `book::Book`: Book to export
+Write editable notebook source. Fenced code blocks record the cell's language,
+visibility settings, ID, and other metadata. Open the file with `Book(file)` to
+restore the cell layout. Use `export_md_with_results` for a report that includes
+cell outputs.
 """
 function export_md(file::AbstractString, book::Book)
     open(file, "w") do io
-        for cell_editor in book.cells
-            write_code_fence(io, cell_editor)
-        end
+        export_md(io, book)
     end
     return file
+end
+
+function export_md(io::IO, book::Book)
+    for cell_editor in book.cells
+        write_code_fence(io, cell_editor)
+    end
+    return nothing
 end
 
 """
@@ -308,6 +307,10 @@ function _capture_output_png_from_browser(output_dir::String, cell_editor::CellE
     return basename(path)
 end
 
+function markdown_output_path(directory, file)
+    return join(Bonito.URIs.escapeuri.(splitpath(joinpath(directory, file))), "/")
+end
+
 """
     write_cell_output_md(io, output_file, output_dir, rel_output_dir, cell_editor, book)
 
@@ -324,7 +327,7 @@ result blocks can reuse it.
 function write_cell_output_md(io::IO, output_file::AbstractString,
                               output_dir::AbstractString, rel_output_dir::AbstractString,
                               cell_editor::CellEditor, book::Book)
-    rel_path = joinpath(rel_output_dir, output_file)
+    rel_path = markdown_output_path(rel_output_dir, output_file)
     if endswith(output_file, ".png") || endswith(output_file, ".svg")
         println(io, "![Output]($(rel_path))")
     elseif endswith(output_file, ".html")
@@ -337,7 +340,7 @@ function write_cell_output_md(io::IO, output_file::AbstractString,
             nothing
         end
         if browser_img !== nothing
-            img_rel_path = joinpath(rel_output_dir, browser_img)
+            img_rel_path = markdown_output_path(rel_output_dir, browser_img)
             println(io, "![Output]($(img_rel_path))")
             println(io)
         end
@@ -365,50 +368,43 @@ end
 """
     export_md_with_results(file, book; output_dir="")
 
-Export book to markdown with cell outputs inlined as images or code
-blocks. Output files are saved to `output_dir` (defaults to
-`./<name>-bbook/data/output/`). The generated markdown is plain
-(GitHub-renderable): each Julia cell becomes a `\`\`\`julia` fence
-followed by a referenced image / text block for its result.
+Write a readable Markdown report from the book's current cell sources and
+results. The export uses results already present in the book. Each code cell
+has a fenced source block followed by its available text, image, or HTML
+output. Keep a live browser session open to capture WGLMakie plots as PNGs.
 
-- `file::AbstractString`: Output file path
-- `book::Book`: Book to export
-- `output_dir`: Directory for output files (default: auto)
+Output assets go in `output_dir`, which defaults to `data/output` inside the
+book's folder. Keep the Markdown file and its linked assets together when sharing.
 """
 function export_md_with_results(file::AbstractString, book::Book; output_dir::String = "")
-    if isempty(output_dir)
-        output_dir = joinpath(book.folder, "data", "output")
-    end
-    mkpath(output_dir)
-
-    md_dir = dirname(abspath(file))
-    rel_output_dir = relpath(abspath(output_dir), md_dir)
-
     open(file, "w") do io
-        for cell_editor in book.cells
-            language = cell_editor.language
-            content  = cell_editor.editor.source[]
-
-            if language == "markdown"
-                println(io, content)
-            else
-                # Plain fence (no metadata) so the markdown renders on
-                # GitHub. Use the shared fence helper so backticks in
-                # the cell source can't break the closing delimiter.
-                write_code_fence(io, language, content)
-                println(io)
-
-                output_file = cell_output_to_file(output_dir, cell_editor.uuid,
-                                                  cell_editor.editor.output[])
-                if !isnothing(output_file)
-                    write_cell_output_md(io, output_file, output_dir,
-                                         rel_output_dir, cell_editor, book)
-                end
-            end
-            println(io)
-        end
+        export_md_with_results(io, book, dirname(abspath(file)), export_output_dir(book, output_dir))
     end
     return file
+end
+
+export_output_dir(book::Book, dir::String) =
+    isempty(dir) ? joinpath(book.folder, "data", "output") : dir
+
+function export_md_with_results(io::IO, book::Book, document_dir::String, output_dir::String)
+    mkpath(output_dir)
+    rel_output_dir = relpath(abspath(output_dir), document_dir)
+    for cell in book.cells
+        language = cell.language
+        source = cell.editor.source[]
+        if language == "markdown"
+            println(io, source)
+        else
+            write_code_fence(io, language, source)
+            println(io)
+            output_file = cell_output_to_file(output_dir, cell.uuid, cell.editor.output[])
+            if output_file !== nothing
+                write_cell_output_md(io, output_file, output_dir, rel_output_dir, cell, book)
+            end
+        end
+        println(io)
+    end
+    return nothing
 end
 
 """
@@ -425,34 +421,22 @@ function export_quarto(file::AbstractString, book::Book)
             language = cell_editor.language
             editor = cell_editor.editor
             content = editor.source[]
-            show_editor = editor.show_editor[]
-            _ = editor.show_logging[]  # Not used in Quarto export
-            show_output = editor.show_output[]
 
             if language == "markdown"
                 println(io, content)
             else
-                # Quarto format uses {language} syntax for executable blocks
-                # Add execution options based on visibility flags
-                execution_opts = []
-                if !show_output
-                    push!(execution_opts, "output: false")
-                end
-                if !show_editor
-                    push!(execution_opts, "echo: false")
-                end
-
-                opts_str = isempty(execution_opts) ? "" : ", $(join(execution_opts, ", "))"
-                println(io, "```{$language$opts_str}")
-                println(io, content)
-                println(io, "```")
+                options = IOBuffer()
+                editor.show_editor[] || println(options, "#| echo: false")
+                editor.show_output[] || println(options, "#| output: false")
+                print(options, content)
+                write_code_fence(io, "{$language}", String(take!(options)))
             end
             println(io) # Add blank line between cells
         end
     end
     return file
 end
-using JSON3, ZipFile, Pkg, p7zip_jll
+using ZipFile, p7zip_jll
 
 """
     export_ipynb(file, book)
@@ -482,14 +466,12 @@ function export_ipynb(file::AbstractString, book::Book)
 
         if language == "markdown"
             cell = Dict(
+                "id" => string(cell_editor.uuid),
                 "cell_type" => "markdown",
                 "metadata" => Dict(),
                 "source" => source_array
             )
         else
-            # Map language names to Jupyter kernel names
-            _ = language == "julia" ? "julia" : language  # Not used currently
-
             # Build bonitobook metadata including cell metadata
             bb_meta = Dict(
                 "show_editor" => show_editor,
@@ -501,6 +483,7 @@ function export_ipynb(file::AbstractString, book::Book)
             end
 
             cell = Dict(
+                "id" => string(cell_editor.uuid),
                 "cell_type" => "code",
                 "execution_count" => nothing,
                 "metadata" => Dict(
@@ -521,12 +504,8 @@ function export_ipynb(file::AbstractString, book::Book)
         "name" => "julia"
     )
 
-    # Check if there are any Python cells and adjust kernel accordingly
-    has_python = any(c -> get(c, "cell_type", "") == "code" &&
-                           any(line -> occursin(r"^(import|from)\s+\w+", line),
-                               get(c, "source", [])), cells)
-
-    if has_python
+    languages = Set(cell.language for cell in book.cells if cell.language != "markdown")
+    if languages == Set(["python"])
         kernelspec = Dict(
             "display_name" => "Python 3",
             "language" => "python",
@@ -558,7 +537,7 @@ function export_ipynb(file::AbstractString, book::Book)
 end
 
 """
-    export_zip(book::Book, zip_path::String)
+    export_zip(book::Book, zip_path::String; portable_project=false)
 
 Export a book and its Julia project to a ZIP file.
 
@@ -570,10 +549,13 @@ Export a book and its Julia project to a ZIP file.
 Path to the exported ZIP file.
 
 The ZIP contains:
-- The book file (`.md` or `.ipynb`)
+- The current notebook as Markdown
 - The book's hidden folder structure (`.book-name-bbook/`)
-- Project.toml and Manifest.toml from the current Julia project
-- Any additional data files in the project directory
+- Project.toml and, when available, Manifest.toml from the current Julia project
+- Data files in the book's folder
+
+Browser exports use `portable_project=true` to include the project's dependencies
+without the generated Whisk application packages and the browser manifest.
 
 # Examples
 ```julia
@@ -581,22 +563,51 @@ book = Book("mybook.md")
 export_zip(book, "mybook.zip")
 ```
 """
-function export_zip(book::Book, zip_path::String)
-    # Get project information
-    project_path = dirname(Pkg.project().path)
-
-    # Determine book file and its directory
-    book_file = book.file
-    book_dir = book.folder
-    # Create temporary directory for staging
-    temp_dir = mktempdir() do temp_dir
-        cp(book_file, joinpath(temp_dir, basename(book_file)))
-        cp(book_dir, joinpath(temp_dir, basename(book_dir)))
-        project_toml = joinpath(project_path, "Project.toml")
-        manifest_toml = joinpath(project_path, "Manifest.toml")
-        cp(project_toml, joinpath(temp_dir, "Project.toml"))
-        cp(manifest_toml, joinpath(temp_dir, "Manifest.toml"))
-        run(`$(p7zip_jll.p7zip()) a -tzip $(zip_path) $(temp_dir)/\*`)
+function export_zip(book::Book, zip_path::String; portable_project::Bool = false)
+    destination = abspath(zip_path)
+    project = Base.active_project()
+    folder_name = basename(normpath(book.folder))
+    add_entry(zip, name) = ZipFile.addfile(zip, name; method = ZipFile.Deflate)
+    function add_file(zip, path, name)
+        open(path, "r") do source
+            write(add_entry(zip, name), source)
+        end
+    end
+    mktempdir(dirname(destination)) do staging
+        temporary = joinpath(staging, basename(destination))
+        zip = ZipFile.Writer(temporary)
+        try
+            export_md(add_entry(zip, basename(splitext(book.file)[1]) * ".md"), book)
+            for (directory, subdirs, files) in walkdir(book.folder)
+                filter!(name -> joinpath(abspath(directory), name) != staging, subdirs)
+                relative_dir = relpath(directory, book.folder)
+                entry_dir = relative_dir == "." ? folder_name : folder_name * "/" * replace(relative_dir, '\\' => '/')
+                if isempty(subdirs) && isempty(files) && directory != book.folder
+                    ZipFile.addfile(zip, entry_dir * "/")
+                end
+                for file in files
+                    path = joinpath(directory, file)
+                    abspath(path) == destination && continue
+                    add_file(zip, path, entry_dir * "/" * file)
+                end
+            end
+            if project !== nothing && isfile(project)
+                if portable_project
+                    dependencies = get(TOML.parsefile(project), "deps", Dict{String,Any}())
+                    for name in ("WhiskApp", "WhiskAppCompiled", "WhiskHost")
+                        pop!(dependencies, name, nothing)
+                    end
+                    TOML.print(add_entry(zip, "Project.toml"), Dict("deps" => dependencies); sorted = true)
+                else
+                    add_file(zip, project, "Project.toml")
+                    manifest = Base.project_file_manifest_path(project)
+                    manifest === nothing || add_file(zip, manifest, "Manifest.toml")
+                end
+            end
+        finally
+            close(zip)
+        end
+        mv(temporary, destination; force = true)
     end
     @info "Exported book to ZIP: $zip_path"
     return zip_path
@@ -612,20 +623,48 @@ Import a book from a ZIP file created by export_zip.
 - `target_dir::String`: Directory to extract to (default: uses zip filename)
 
 # Returns
-Path to the extracted book file.
+A tuple with the extracted Markdown path and its notebook data and settings folder.
 
 # Examples
 ```julia
 # Extract to directory named after zip file
-book_path = import_zip("mybook.zip")
+book_path, folder = import_zip("mybook.zip")
 
 # Extract to specific directory
-book_path = import_zip("mybook.zip", "/path/to/extract")
+book_path, folder = import_zip("mybook.zip", "/path/to/extract")
 ```
 """
 function import_zip(zip_path::String, target_dir::String="")
     if !isfile(zip_path)
         error("ZIP file not found: $zip_path")
+    end
+
+    archive = ZipFile.Reader(zip_path)
+    entries = try
+        [file.name for file in archive.files]
+    finally
+        close(archive)
+    end
+    expected_file = splitext(basename(zip_path))[1] * ".md"
+    notebooks = filter(name -> !occursin('/', name) && endswith(name, ".md"), entries)
+    notebook = if expected_file in notebooks
+        expected_file
+    elseif length(notebooks) == 1
+        only(notebooks)
+    else
+        error("Cannot identify the notebook in $zip_path. Expected one Markdown file at the archive root.")
+    end
+
+    folders = unique(first(split(name, '/'; limit=2)) for name in entries if occursin('/', name))
+    per_book_folder = "." * splitext(notebook)[1] * "-bbook"
+    folder = if ".bbook" in folders
+        ".bbook"
+    elseif per_book_folder in folders
+        per_book_folder
+    elseif length(folders) == 1
+        only(folders)
+    else
+        ""
     end
 
     # Determine extraction directory
@@ -643,9 +682,9 @@ function import_zip(zip_path::String, target_dir::String="")
 
     # Extract ZIP file
     run(`$(p7zip_jll.p7zip()) x -tzip -y -o$(target_dir) $(zip_path)`)
-    book_file = joinpath(target_dir, basename(splitext(zip_path)[1]) * ".md")
+    book_file = joinpath(target_dir, notebook)
     @info "Imported book from ZIP to: $book_file"
-    return book_file, target_dir
+    return book_file, isempty(folder) ? target_dir : joinpath(target_dir, folder)
 end
 
 # ============================================================================
@@ -665,21 +704,18 @@ with inlined outputs, then converts to Typst via CommonMark's `typst()` writer.
 - `style_path`: Custom style.typ path (default: loaded via `get_file_path`)
 """
 function export_typst(file::AbstractString, book::Book; output_dir::String="", style_path=nothing)
-    # Step 1: Generate markdown with results
-    tmp_md = tempname() * ".md"
-    export_md_with_results(tmp_md, book; output_dir=output_dir)
+    asset_dir = export_output_dir(book, output_dir)
+    source = sprint(io -> export_md_with_results(io, book, dirname(abspath(file)), asset_dir))
+    ast = Bonito.bonito_parser()(source)
+    for (node, entering) in ast
+        if entering && node.t isa CommonMark.Image && !occursin(r"^([a-zA-Z][a-zA-Z0-9+.-]*:|//)", node.t.destination)
+            # Markdown image destinations are URL-escaped. Typst opens literal paths.
+            node.t.destination = Bonito.URIs.unescapeuri(node.t.destination)
+        end
+    end
 
-    # Step 2: Parse with CommonMark
-    source = read(tmp_md, String)
-    rm(tmp_md; force=true)
-
-    parser = Bonito.bonito_parser()
-    ast = parser(source)
-
-    # Step 3: Convert to Typst markup
     typst_content = CommonMark.typst(ast)
 
-    # Step 4: Load style template
     if style_path === nothing
         style_path, _ = get_file_path(book.folder, "style.typ")
     end
@@ -689,7 +725,6 @@ function export_typst(file::AbstractString, book::Book; output_dir::String="", s
         ""
     end
 
-    # Step 5: Write combined Typst file
     open(file, "w") do io
         if !isempty(style_content)
             println(io, style_content)
@@ -715,17 +750,12 @@ then compiles it with `typst compile`.
 - `style_path`: Custom style.typ path (default: loaded via `get_file_path`)
 """
 function export_pdf(file::AbstractString, book::Book; output_dir::String="", style_path=nothing)
-    # Generate .typ intermediate
-    typ_file = tempname() * ".typ"
-    export_typst(typ_file, book; output_dir=output_dir, style_path=style_path)
-
-    # Compile with Typst
-    try
-        run(`$(Typst_jll.typst()) compile $(typ_file) $(file)`)
-        @info "Exported book to PDF: $file"
-    finally
-        rm(typ_file; force=true)
+    asset_dir = mkpath(export_output_dir(book, output_dir))
+    mktemp(asset_dir) do typ_file, io
+        close(io)
+        export_typst(typ_file, book; output_dir=asset_dir, style_path)
+        run(`$(Typst_jll.typst()) compile $typ_file $file`)
     end
-
+    @info "Exported book to PDF: $file"
     return file
 end

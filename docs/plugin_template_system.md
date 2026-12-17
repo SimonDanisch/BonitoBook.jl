@@ -1,373 +1,50 @@
-# Plugin Template System
+# Plugin templates
 
-The Plugin Template System provides a formalized way to create, distribute, and use BonitoBook plugins with templates.
+A BonitoBook plugin can ship a `bbook/` template with style files and assets. Copying that template gives a notebook its own editable files.
 
-## Overview
+## Start with a packaged plugin
 
-Plugins can provide:
-- **Template folders** (`bbook/`) with default configurations and styles
-- **Data folders** with example data or assets
-- **Template variables** for customization during instantiation
+```julia
+using BonitoBook
 
-## Plugin Structure
+list_plugins()
+info = get_plugin_info("Slideshow")
+info.template_path
 
-A plugin should have this structure:
-
+folder = create_book_from_plugin("slides.md", "Slideshow")
+BonitoBook.book("slides.md")
 ```
+
+`create_book_from_plugin` prepares the notebook's configuration folder, writes its plugin wrapper if needed, and copies template files. Edit the new notebook after opening it.
+
+If a notebook already has a `book.jl` wrapper for a packaged plugin, use `initialize_plugin_template("slides.md")` to populate its template files. Keep a copy of local style edits before updating a template.
+
+## Package a template
+
+Place the plugin module in `book.jl`. Use the name of the plugin's directory with `get_plugin_info` and `create_book_from_plugin`.
+
+```text
 plugins/
-  MyPlugin/
-    book.jl              # Main plugin module
-    README.md            # Plugin documentation
-    bbook/               # Template folder (optional)
-      style.jl           # Style template
-      README.md          # Template usage guide
-    data/                # Example data (optional)
-      examples/
-        sample.json
-    ...other plugin files...
+└── MyLayout/
+    ├── book.jl
+    ├── README.md
+    ├── bbook/
+    │   └── style.jl
+    └── data/
+        └── sample.csv
 ```
 
-Plugin metadata is derived from source files (`book.jl`, `README.md`) and the module location (`pathof(module)`), not from a separate metadata file.
+Make the module available under `BonitoBook` when you add a built-in plugin. See the [plugin guide](howto/bonitobook-plugin.md) for the module and rendering API, or the [Slideshow implementation](../plugins/Slideshow) for a working example.
 
-## Discovering Plugins
+### Copy data or substitute variables
 
-### List all available plugins
+Template copying defaults to `copy_template = true`. Set `copy_data = true` to copy a plugin's `data/` folder. Use `template_vars` to replace placeholders in copied text files. For example, a template containing `{{BOOK_TITLE}}` can use
 
 ```julia
-using BonitoBook
-
-# List all plugins with descriptions
-list_plugins()
-```
-
-Output:
-```
-Available Plugins:
-══════════════════════════════════════════════════════════════════════
-
-📦 Slideshow
-   Module: SlideshowBooks
-   Presentation-style plugin for BonitoBook with:
-   ✓ Has template folder
-
-══════════════════════════════════════════════════════════════════════
-```
-
-### Get plugin information
-
-```julia
-# Get info about a specific plugin
-plugin = get_plugin_info("Slideshow")
-
-# Access plugin metadata
-println(plugin.name)           # "Slideshow"
-println(plugin.module_name)    # "SlideshowBooks"
-println(plugin.description)    # Plugin description
-println(plugin.template_path)  # Path to template folder
-```
-
-### Discover all plugins programmatically
-
-```julia
-# Returns Dict{String, PluginInfo}
-plugins = discover_plugins()
-
-for (name, info) in plugins
-    println("Found plugin: $(info.name)")
-end
-```
-
-## Creating Books from Plugin Templates
-
-### Basic usage
-
-```julia
-# Create a book using the Slideshow plugin template
-folder = create_book_from_plugin("mybook.md", "Slideshow")
-```
-
-This will:
-1. Create the `.mybook-bbook/` folder structure
-2. Create a `book.jl` that loads the plugin
-3. Copy all template files from the plugin's `bbook/` folder
-4. Set up the basic directory structure (`data/`, etc.)
-
-### Advanced options
-
-```julia
-# Create book with all options
-folder = create_book_from_plugin(
-    "mybook.md",
-    "Slideshow",
-    copy_template = true,      # Copy template files (default: true)
-    copy_data = true,          # Copy data folder (default: false)
-    template_vars = Dict(      # Template variable substitution
-        "BOOK_TITLE" => "My Talk",
-        "AUTHOR" => "John Doe"
-    )
+create_book_from_plugin("talk.md", "MyLayout";
+    copy_data=true,
+    template_vars=Dict("BOOK_TITLE" => "Lab meeting"),
 )
 ```
 
-### Template variable substitution
-
-If your plugin templates include placeholders like `{{BOOK_TITLE}}`, they will be replaced:
-
-**Template file (`bbook/config.toml`):**
-```toml
-title = "{{BOOK_TITLE}}"
-author = "{{AUTHOR}}"
-```
-
-**After instantiation:**
-```toml
-title = "My Talk"
-author = "John Doe"
-```
-
-## Initializing Templates for Existing Books
-
-If you have an existing book with a `book.jl` that loads a plugin:
-
-```julia
-# Auto-detect plugin and copy its template
-initialize_plugin_template("mybook.md")
-```
-
-This reads your `book.jl`, detects which plugin you're using, and copies the template files.
-
-## Creating Your Own Plugin
-
-### 1. Create the plugin structure
-
-```bash
-mkdir -p plugins/MyPlugin/bbook
-```
-
-### 2. Create the main module (`plugins/MyPlugin/book.jl`)
-
-```julia
-module MyPluginBooks
-
-using Bonito
-using BonitoBook
-
-# Define your plugin types
-struct MyPluginBook <: BonitoBook.AbstractBook
-    book::BonitoBook.Book
-    # ... your custom fields ...
-end
-
-# Create function
-function create_book(book::BonitoBook.Book)
-    # Initialize your plugin
-    return MyPluginBook(book)
-end
-
-# Rendering
-function Bonito.jsrender(session::Session, plugin_book::MyPluginBook)
-    # Your custom UI
-end
-
-export MyPluginBook, create_book
-
-end # module MyPluginBooks
-```
-
-### 3. Create template files (`plugins/MyPlugin/bbook/`)
-
-Create template files that users can customize:
-
-- `style.jl` - Custom styling
-- `README.md` - Usage instructions
-- `config.toml` - Configuration template
-- Any other files users might want to customize
-
-### 4. Add the plugin to BonitoBook
-
-Edit `src/BonitoBook.jl`:
-
-```julia
-# Include your plugin
-include("../plugins/MyPlugin/book.jl")
-
-# Export the plugin module
-export MyPluginBooks
-```
-
-### 5. Test your plugin
-
-```julia
-using BonitoBook
-
-# Check if plugin is discovered
-list_plugins()
-
-# Create a book from your plugin
-create_book_from_plugin("test.md", "MyPlugin")
-```
-
-## Template Best Practices
-
-### 1. Lazy loading
-
-Don't copy everything by default. Let users copy template files only when they need to customize:
-
-- ✅ Small template folder with only essential files
-- ✅ Copy on demand using `initialize_file_for_editing()`
-- ❌ Large template with many files users won't customize
-
-### 2. Good defaults
-
-Template files should work out of the box with sensible defaults:
-
-```julia
-# Good: Works without customization
-style = MyPlugin.generate_style(current_book(),
-    theme = nothing,  # Auto-detect
-    # ... sensible defaults ...
-)
-```
-
-### 3. Documentation
-
-Always include a README.md in your template explaining:
-- What the plugin does
-- How to customize the template files
-- Example customizations
-- Links to detailed documentation
-
-### 4. Template variables
-
-Use template variables for common customizations:
-
-```julia
-# Instead of hardcoding
-title = "My Book"
-
-# Use template variable
-title = "{{BOOK_TITLE}}"
-```
-
-Users can then instantiate with custom values:
-
-```julia
-create_book_from_plugin(
-    "book.md",
-    "MyPlugin",
-    template_vars = Dict("BOOK_TITLE" => "Custom Title")
-)
-```
-
-## API Reference
-
-### `discover_plugins() -> Dict{String, PluginInfo}`
-
-Scan the plugins directory and return all available plugins.
-
-### `get_plugin_info(plugin_name::String) -> Union{PluginInfo, Nothing}`
-
-Get information about a specific plugin by name.
-
-### `list_plugins()`
-
-Print a formatted list of all available plugins.
-
-### `create_book_from_plugin(bookfile, plugin_name; kwargs...)`
-
-Create a book structure from a plugin template.
-
-**Arguments:**
-- `bookfile::String` - Path to book file
-- `plugin_name::String` - Name of plugin to use
-- `copy_template::Bool` - Copy template files (default: true)
-- `copy_data::Bool` - Copy data folder (default: false)
-- `template_vars::Dict{String,String}` - Template variables
-
-**Returns:** Path to created bbook folder
-
-### `initialize_plugin_template(bookfile::String)`
-
-Initialize plugin template for an existing book by auto-detecting the plugin from `book.jl`.
-
-**Returns:** Path to bbook folder, or nothing if no plugin detected
-
-### `copy_template_folder(src, dest; exclude_patterns=String[])`
-
-Recursively copy a template folder with exclusions.
-
-**Arguments:**
-- `src::String` - Source template folder
-- `dest::String` - Destination folder
-- `exclude_patterns::Vector{String}` - Patterns to exclude
-
-**Returns:** Vector of copied file paths (relative to dest)
-
-### `apply_template_vars!(folder, files, vars)`
-
-Apply template variable substitution to files.
-
-**Arguments:**
-- `folder::String` - Base folder containing files
-- `files::Vector{String}` - List of files to process (relative paths)
-- `vars::Dict{String,String}` - Variable name => value mapping
-
-## Examples
-
-### Example 1: Create a slideshow
-
-```julia
-using BonitoBook
-
-# Create with defaults
-folder = create_book_from_plugin("talk.md", "Slideshow")
-
-# Open in browser
-book = Book("talk.md")
-display(book)
-```
-
-### Example 2: Create with customization
-
-```julia
-folder = create_book_from_plugin(
-    "research_talk.md",
-    "Slideshow",
-    copy_template = true,
-    copy_data = false,
-    template_vars = Dict(
-        "BOOK_TITLE" => "Research Talk",
-        "AUTHOR" => "Dr. Smith"
-    )
-)
-```
-
-### Example 3: Initialize template for existing book
-
-```julia
-# You have an existing .mybook-bbook/book.jl that loads a plugin
-initialize_plugin_template("mybook.md")
-
-# Template files are now copied and ready to customize
-```
-
-### Example 4: List and explore plugins
-
-```julia
-# See all available plugins
-list_plugins()
-
-# Get detailed info
-plugin = get_plugin_info("Slideshow")
-println("Template path: $(plugin.template_path)")
-println("Description: $(plugin.description)")
-
-# Check what's in the template
-if !isnothing(plugin.template_path)
-    run(`ls -la $(plugin.template_path)`)
-end
-```
-
-## See Also
-
-- [How to Create Custom Styling](howto/customize-styling.md)
-- [Slideshow Plugin Documentation](../plugins/Slideshow/README.md)
+`discover_plugins()` returns the discovered plugin metadata keyed by plugin name. `get_plugin_info(name)` returns one entry or `nothing` if the name is unknown.

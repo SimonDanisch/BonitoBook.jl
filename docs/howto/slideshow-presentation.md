@@ -1,58 +1,23 @@
-# How to Create Presentations with BonitoBook Slideshow
+# Create a slideshow
 
-Transform your BonitoBook notebooks into engaging presentations with the slideshow plugin - perfect for talks, lectures, and demonstrations.
+BonitoBook's Slideshow plugin presents a Markdown notebook as a sequence of slides. Put a horizontal rule (`---`) on its own line between slides.
 
-## Quick Start
-
-The slideshow plugin automatically turns your markdown notebook into a presentation:
-
-1. **Create your content** in a regular markdown file
-2. **Use `---` (horizontal rules)** to separate slides
-3. **Place the file** next to a `.slideshow_example-bbook` directory
-4. **Open in BonitoBook** - it will automatically use slideshow mode
-
-## Navigation
-
-### Keyboard Controls
-
-  * **→ / Space**: Next slide
-  * **← / Backspace**: Previous slide
-  * **Escape**: Exit fullscreen (if used)
-
-### Mouse Controls
-
-  * **Click progress bar**: Jump to specific slide position
-  * **Scroll**: Manual navigation (syncs with slide position)
-
-## Styling Customization
-
-The slideshow plugin supports custom themes. You can modify:
-
-### Colors and Fonts
+## Open a presentation
 
 ```julia
-# In presentation-style.jl
-MAKIE_PURPLE = "#6366F1"
-MAKIE_BLUE = "#0EA5E9"
+using BonitoBook
+
+BonitoBook.book("slides.md"; plugin=BonitoBook.SlideshowBooks)
 ```
 
-### Layout and Spacing
+The plugin writes a `book.jl` wrapper into the notebook's configuration folder when needed. Open the saved file again with `BonitoBook.book("slides.md")` to reuse it.
 
-  * Large, readable fonts for presentations
-  * Generous margins and padding
-  * Optimized for viewing from distance
+Use the left and right arrow keys outside the cell editor to move between slides. Click the progress bar to jump to a slide or scroll through the presentation.
 
-## Deployment Tips
+## Customize and share
 
-### For Live Presentations
+Use the [plugin template](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/plugin_template_system.md) to start with a local copy of the Slideshow styles. The wrapper also accepts `branding_text`, `branding_logo`, and `footer_text`.
 
-  * Use `BonitoBook.book()` for local presentations
-  * Ensure stable internet for package loading
-  * Test all code cells before presenting
+Run your cells before presenting or exporting. A static export contains their evaluated output. Keep the notebook open in a Julia session when you need to re-run code or use Julia callbacks during the talk.
 
-### For Sharing
-
-  * Export to static HTML for distribution
-  * Include instructions for interactive features
-  * Provide fallback static versions of plots
-
+[View the Makie slideshow example](https://bonitobook.org/website/examples/slideshow_example/)

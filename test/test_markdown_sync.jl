@@ -1,0 +1,43 @@
+using BonitoBook, Test
+
+@testset "External Markdown edits" begin
+    mktempdir() do directory
+        file = joinpath(directory, "sync.md")
+        code(id, source; language="julia", logging=false) =
+            "```$language (editor=true, logging=$logging, output=true, id=$id)\n$source\n```\n"
+        write(file, code(1, "1") * code(2, "2") * code(3, "3"))
+        book = BonitoBook.Book(file)
+        session = BonitoBook.Bonito.Session()
+        try
+            first_cell, kept, removed = book.cells
+            BonitoBook.setup_editor_callbacks!(session, book, kept)
+            kept.editor.output[] = :previous_output
+            replacement = code(30, "# Added text"; language="markdown") *
+                code(2, "error(\"external saves do not execute Julia\")"; logging=true) *
+                code(1, "1")
+            write(file, replacement)
+            BonitoBook.apply_file_changes!(book)
+
+            @test [cell.uuid for cell in book.cells] == [30, 2, 1]
+            @test book.cells[2] === kept
+            @test book.cells[3] === first_cell
+            @test !(removed in book.cells)
+            @test kept.editor.output[] === :previous_output
+            @test kept.editor.show_logging[]
+            @test book.cells[1].editor.runner.folder == book.folder
+            @test book.cell_id_counter[] == 31
+            @test read(file, String) == replacement
+            @test isempty(readdir(joinpath(book.folder, ".versions")))
+
+            # A change in the language replaces the editor and its evaluator.
+            write(file, code(2, "# Converted"; language="markdown"))
+            BonitoBook.apply_file_changes!(book)
+            @test only(book.cells).language == "markdown"
+            @test only(book.cells) !== kept
+        finally
+            close(session)
+            close(book.runner)
+            book.style_eval.close[] = true
+        end
+    end
+end

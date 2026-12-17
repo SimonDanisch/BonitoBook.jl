@@ -31,6 +31,23 @@ if (!self.MonacoEnvironment) {
 // a registry that does not even know the language).
 const monaco = Promise.resolve(monacoApi);
 
+// Monaco's syntax theme is shared by the editors in this window. Follow
+// system changes while the book uses automatic colors.
+const dark_scheme = window.matchMedia("(prefers-color-scheme: dark)");
+function apply_system_theme() {
+    monaco.then((m) => m.editor.setTheme(dark_scheme.matches ? "vs-dark" : "vs"));
+}
+
+function apply_monaco_theme(theme) {
+    if (theme === "default") {
+        dark_scheme.addEventListener("change", apply_system_theme);
+        apply_system_theme();
+    } else {
+        dark_scheme.removeEventListener("change", apply_system_theme);
+        monaco.then((m) => m.editor.setTheme(theme));
+    }
+}
+
 // Monaco's highlighting without an editor: HTML, one `<span>` per line, each
 // followed by a `<br/>`, coloured by the current theme's `mtk*` classes. Spaces
 // come back as U+00A0 and tabs expanded, so text copied from it is not the
@@ -72,7 +89,11 @@ function get_html_to_image() {
             script.async = true;
             script.dataset.bonitobookHtmlToImage = "1";
             script.onload = () => resolve(htmlToImage);
-            script.onerror = reject;
+            script.onerror = (error) => {
+                script.remove();
+                htmlToImagePromise = null;
+                reject(error);
+            };
             document.head.appendChild(script);
         });
     }
@@ -200,13 +221,7 @@ export class MonacoEditor {
     }
     set_theme(theme) {
         this.theme = theme;
-        monaco.then((m) => {
-            let effectiveTheme = theme;
-            if (theme === "default") {
-                effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
-            }
-            m.editor.setTheme(effectiveTheme);
-        });
+        apply_monaco_theme(theme);
     }
     update_options(options) {
         this.editor.then((x) => x.updateOptions(options));
@@ -374,6 +389,11 @@ export class EvalEditor {
                 editor.setValue(message.data);
             });
         } else if (message.type === "run-from-newest") {
+            if (!this.editor.initializing) {
+                this.run();
+                this.send();
+                return;
+            }
             this.editor.editor.then((editor) => {
                 const newest_source = editor.getValue();
                 if (this.source_obs.value != newest_source) {
@@ -436,18 +456,28 @@ export class EvalEditor {
             if (hidden_h) node.classList.remove("hide-horizontal");
             if (hidden_v) node.classList.remove("hide-vertical");
 
-            // Let layout settle after potential class changes.
-            await new Promise((r) => requestAnimationFrame(() => r()));
             const filter = (domNode) => domNode.tagName !== "SCRIPT";
             let data_url;
-            if (format === "svg") {
-                data_url = await lib.toSvg(node, { filter, cacheBust: true });
-            } else {
-                data_url = await lib.toPng(node, { filter, cacheBust: true, pixelRatio: 2 });
+            try {
+                // WGLMakie mounts the canvas before its first draw. Its loading
+                // indicator is removed when the figure is ready to copy.
+                const deadline = performance.now() + 3000;
+                while (node.querySelector(".wglmakie-spinner")) {
+                    if (performance.now() > deadline) {
+                        throw new Error("The WGLMakie figure did not finish drawing");
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 25));
+                }
+                await new Promise((r) => requestAnimationFrame(() => r()));
+                if (format === "svg") {
+                    data_url = await lib.toSvg(node, { filter, cacheBust: true });
+                } else {
+                    data_url = await lib.toPng(node, { filter, cacheBust: true, pixelRatio: 2 });
+                }
+            } finally {
+                if (hidden_h) node.classList.add("hide-horizontal");
+                if (hidden_v) node.classList.add("hide-vertical");
             }
-
-            if (hidden_h) node.classList.add("hide-horizontal");
-            if (hidden_v) node.classList.add("hide-vertical");
 
             this.js_to_julia.notify({
                 type: "captured-output",
@@ -500,6 +530,18 @@ class Book {
         this.cells = uuids;
     }
 
+    reorder_cells(uuids) {
+        const container = document.querySelector(".book-cells");
+        let next = null;
+        for (let i = uuids.length - 1; i >= 0; i--) {
+            const item = this.get_cell_item(uuids[i]);
+            if (!item || item.parentElement !== container) continue;
+            if (item.nextElementSibling !== next) window.Bonito.Sessions.move_dom_node(item, container, next);
+            next = item;
+        }
+        this.update_order(uuids);
+    }
+
     add_editor(editor, uuid) {
         this.editors[uuid] = editor;
     }
@@ -545,9 +587,7 @@ class Book {
         if (index !== -1) {
             this.cells.splice(index, 1);
         }
-        // Remove the editor element from the DOM
-        // Needs to be parent since the cell div is wrapped in another with the add menu
-        document.getElementById(uuid).parentElement.remove();
+        this.get_cell_item(uuid)?.remove();
     }
 
     setup_drag_drop(move_cell_obs) {
@@ -596,6 +636,12 @@ class Book {
     get_cell_wrapper(uuid) {
         const el = document.getElementById(uuid);
         return el ? el.parentElement : null;
+    }
+
+    get_cell_item(uuid) {
+        const wrapper = this.get_cell_wrapper(uuid);
+        // A cell added after mounting has its own Bonito session fragment.
+        return wrapper?.closest("[data-book-cell]") ?? wrapper;
     }
 
     start_drag(uuid, event) {
@@ -739,14 +785,11 @@ class Book {
         this.cells.splice(adjusted, 0, from_uuid);
 
         // Reorder in DOM
-        const wrapper = this.drag_state.wrapper;
-        const target_wrapper = this.get_cell_wrapper(target_uuid);
-        if (target_wrapper) {
-            if (before) {
-                target_wrapper.insertAdjacentElement("beforebegin", wrapper);
-            } else {
-                target_wrapper.insertAdjacentElement("afterend", wrapper);
-            }
+        const wrapper = this.get_cell_item(from_uuid);
+        const target_wrapper = this.get_cell_item(target_uuid);
+        if (wrapper && target_wrapper) {
+            const ref = before ? target_wrapper : target_wrapper.nextSibling;
+            window.Bonito.Sessions.move_dom_node(wrapper, target_wrapper.parentElement, ref);
         }
 
         // Notify Julia
@@ -782,46 +825,16 @@ export const BOOK = new Book();
  * @param {number} index - The 1-based index where to insert (1 = beginning)
  */
 export function insert_editor_at_index(elem, uuid, index) {
-    // Handle empty book (index 1)
-    if (BOOK.cells.length === 0) {
-        const container = document.querySelector(".book-cells");
-        if (container) {
-            container.appendChild(elem);
-        }
-        BOOK.cells.push(uuid);
-        return;
-    }
-
-    // Convert to 0-based for array operations
-    const arrayIndex = index - 1;
-
-    // Insert at beginning
-    if (arrayIndex === 0) {
-        const first_uuid = BOOK.cells[0];
-        const first_editor_div = document.getElementById(first_uuid);
-        if (first_editor_div) {
-            first_editor_div.parentElement.insertAdjacentElement("beforebegin", elem);
-        }
-        BOOK.cells.unshift(uuid);
-        return;
-    }
-
-    // Insert at end
-    if (arrayIndex >= BOOK.cells.length) {
-        const last_uuid = BOOK.cells[BOOK.cells.length - 1];
-        const last_editor_div = document.getElementById(last_uuid);
-        if (last_editor_div) {
-            last_editor_div.parentElement.insertAdjacentElement("afterend", elem);
-        }
-        BOOK.cells.push(uuid);
-        return;
-    }
-
-    // Insert in middle - after element at arrayIndex - 1
-    const after_uuid = BOOK.cells[arrayIndex - 1];
-    const after_editor_div = document.getElementById(after_uuid);
-    if (after_editor_div) {
-        after_editor_div.parentElement.insertAdjacentElement("afterend", elem);
+    elem.dataset.bookCell = String(uuid);
+    const arrayIndex = Math.min(index - 1, BOOK.cells.length);
+    const next = BOOK.get_cell_item(BOOK.cells[arrayIndex]);
+    const last = BOOK.get_cell_item(BOOK.cells.at(-1));
+    if (next) {
+        next.before(elem);
+    } else if (last) {
+        last.after(elem);
+    } else {
+        document.querySelector(".book-cells")?.append(elem);
     }
     BOOK.cells.splice(arrayIndex, 0, uuid);
 }
@@ -1478,12 +1491,6 @@ export class MonacoDiffEditor {
 
     set_theme(theme) {
         this.theme = theme;
-        monaco.then((m) => {
-            let effectiveTheme = theme;
-            if (theme === "default") {
-                effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
-            }
-            m.editor.setTheme(effectiveTheme);
-        });
+        apply_monaco_theme(theme);
     }
 }

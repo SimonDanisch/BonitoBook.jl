@@ -163,17 +163,6 @@ function Bonito.jsrender(session::Session, interactive_error::InteractiveError)
         style = "margin: 8px 0; text-align: right; display: flex; align-items: center; justify-content: flex-end;"
     )
 
-    # Count lines for display
-    stacktrace_line_count = map(show_filtered) do filtered
-        stacktrace_string = process_stacktrace(interactive_error.stacktrace, filtered)
-        length(split(stacktrace_string, '\n'; keepempty=false))
-    end
-
-    # Create collapsible title that shows frame count
-    collapsible_title = map(stacktrace_line_count) do count
-        "Stacktrace ($(count) lines)"
-    end
-
     # Create the collapsible stacktrace content
     stacktrace_collapsible_content = DOM.div(
         toggle_button,
@@ -185,7 +174,7 @@ function Bonito.jsrender(session::Session, interactive_error::InteractiveError)
 
     # Create the collapsible stacktrace using BonitoBook's Collapsible component
     stacktrace_collapsible = Collapsible(
-        "Stacktrace", # We'll use a simple title since the dynamic one is complex
+        "Stacktrace",
         stacktrace_collapsible_content,
         expanded = false
     )

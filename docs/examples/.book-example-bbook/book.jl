@@ -1,31 +1,18 @@
 module RealBooks
 
-using BonitoBook, Bonito, Dates, Markdown
+using BonitoBook, Bonito, Markdown
 
 """
     RealBook
 
-A specialized Book wrapper that provides enhanced academic book features including:
-- Chapter and section numbering
-- Academic layout and typography
-- Enhanced figure and table management
-- Bibliography integration
-- Print-optimized styling
-- Embedding-friendly layout (no fixed positioning)
-
-This struct wraps the standard BonitoBook.Book and adds academic publishing features
-optimized for web embedding with relative positioning and flexible layout.
+Wrap a notebook in a reading layout with a table of contents and an optional
+author credit. The table of contents links to headings in Markdown cells.
 """
 struct RealBook <: BonitoBook.AbstractBook
     book::BonitoBook.Book
     title::String
     author::String
-    institution::String
-    date::String
-    abstract::String
     toc_enabled::Bool
-    chapter_numbering::Bool
-    print_optimized::Bool
 end
 
 
@@ -33,12 +20,7 @@ function RealBook(
     book::BonitoBook.Book;
     title::String = "",
     author::String = "",
-    institution::String = "",
-    date::String = Dates.format(Dates.now(), "yyyy-mm-dd"),
-    abstract::String = "",
     toc_enabled::Bool = true,
-    chapter_numbering::Bool = true,
-    print_optimized::Bool = true,
 )
     for cell in book.cells
         BonitoBook.run_sync!(cell.editor)
@@ -47,12 +29,7 @@ function RealBook(
         book,
         title,
         author,
-        institution,
-        date,
-        abstract,
-        toc_enabled,
-        chapter_numbering,
-        print_optimized
+        toc_enabled
     )
 end
 
@@ -67,7 +44,7 @@ function Bonito.jsrender(session::Session, real_book::RealBook)
     elements = BonitoBook.standard_setup!(session, book)
 
     # Create table of contents if enabled
-    toc_sidebar = real_book.toc_enabled ? create_toc_sidebar_widget(real_book) : DOM.div()
+    toc_sidebar = real_book.toc_enabled ? create_toc_sidebar_widget(session, real_book) : nothing
 
     # Wrap the book content with academic structure - optimized for embedding
     academic_book = DOM.div(
@@ -76,10 +53,7 @@ function Bonito.jsrender(session::Session, real_book::RealBook)
         class = "real-book-container",
 
         # Left sidebar TOC (contained within parent container)
-        real_book.toc_enabled ? DOM.div(
-            toc_sidebar,
-            class = "book-toc-sidebar",
-        ) : DOM.div(),
+        toc_sidebar,
 
         # Main content area with proper centering
         DOM.div(
@@ -122,8 +96,10 @@ Recursively extract headings from a Markdown AST.
 function extract_headings_from_ast!(headings, ast)
     if ast isa Markdown.Header
         level = get_level(ast)
-        text = only(ast.text)
-        push!(headings, (level, text, text))
+        if length(ast.text) == 1 && first(ast.text) isa String
+            text = only(ast.text)
+            push!(headings, (level, text, text))
+        end
     elseif hasproperty(ast, :content) && ast.content isa Vector
         # Recursively process nested content
         for item in ast.content
@@ -154,12 +130,11 @@ end
 """
 Create table of contents sidebar widget.
 """
-function create_toc_sidebar_widget(real_book::RealBook)
-    # Read the markdown file to extract headings
-    headings = []
-
-    content = read(real_book.book.file, String)
-    headings = extract_headings_from_markdown(content)
+function create_toc_sidebar_widget(session::Session, real_book::RealBook)
+    headings = [
+        heading for cell in real_book.book.cells if cell.language == "markdown"
+        for heading in extract_headings_from_markdown(cell.editor.source[])
+    ]
 
     # Build TOC structure
     toc_items = []
@@ -170,11 +145,11 @@ function create_toc_sidebar_widget(real_book::RealBook)
             continue
         end
         # Create appropriate indentation based on heading level
-        indent = (level - 1) * 20  # pixels
+        indent = min(level - 1, 3) * 12
         item = DOM.div(
             DOM.a(
                 text,
-                href = "#" * replace(id, " " => "%20"),
+                href = "#" * Bonito.URIs.escapeuri(id),
                 class = "toc-link level-$(level)"
             ),
             class = "toc-item",
@@ -194,32 +169,27 @@ function create_toc_sidebar_widget(real_book::RealBook)
         toc_content = DOM.div(toc_items...)
     end
 
-    return DOM.div(
-        class = "book-toc toc-sidebar",
-        DOM.h3(
-            "Table of Contents",
-            class = "toc-header"
-        ),
-
-        toc_content
+    contents = DOM.details(
+        DOM.summary("Contents"; class="toc-header"),
+        toc_content;
+        class="book-toc"
     )
+    Bonito.onload(session, contents, js"""details => {
+        const narrow = matchMedia("(max-width: 840px)");
+        if (!narrow.matches) details.open = true;
+        details.addEventListener("click", event => {
+            if (narrow.matches && event.target.closest(".toc-link")) details.open = false;
+        });
+    }""")
+    return DOM.nav(contents; class="book-toc-sidebar", ariaLabel="Table of contents")
 end
 
 """
-Create academic footer with metadata.
+Render an author credit when the example provides one.
 """
 function create_footer(real_book::RealBook)
-    return DOM.div(
-        class = "book-footer",
-
-        DOM.p(
-            "© $(Dates.year(Dates.now())) $(real_book.author). All rights reserved.",
-        ),
-
-        DOM.p(
-            "Generated with BonitoBook - An Interactive Academic Publishing Platform",
-        )
-    )
+    isempty(real_book.author) && return nothing
+    return DOM.p(real_book.author; class = "book-footer")
 end
 
 end

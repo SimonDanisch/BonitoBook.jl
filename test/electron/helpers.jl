@@ -17,6 +17,49 @@ module TestHelpers
 
 using Bonito, BonitoBook, JSON, Base64, Dates
 using ElectronCall  # registers the electron backend Bonito picks up
+const Input = ElectronCall.Testing
+
+input_context(ctx) = Input.TestContext(ctx.disp.window.app, ctx.disp.window.window, false)
+
+function move_mouse(ctx, target)
+    input = input_context(ctx)
+    x, y = round.(Int, Input.resolve_point(input, target))
+    Input.send_input(input, "{type:'mouseMove', x:$x, y:$y}")
+    return x, y
+end
+
+function click_mouse(ctx, target)
+    x, y = move_mouse(ctx, target)
+    input = input_context(ctx)
+    Input.send_input(input, "{type:'mouseDown', x:$x, y:$y, button:'left', clickCount:1}")
+    Input.send_input(input, "{type:'mouseUp', x:$x, y:$y, button:'left', clickCount:1}")
+    return true
+end
+
+function keyboard(ctx, key; modifiers = String[])
+    input = input_context(ctx)
+    for type in ("keyDown", "keyUp")
+        event = JSON.json((; type, keyCode=key, modifiers))
+        Input.send_input(input, event)
+    end
+    return nothing
+end
+
+function select_all(ctx)
+    main_process(ctx, """
+        const alreadyAttached = wc.debugger.isAttached();
+        if (!alreadyAttached) wc.debugger.attach('1.3');
+        try {
+            const event = {key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers: 2};
+            await wc.debugger.sendCommand('Input.dispatchKeyEvent', {type: 'rawKeyDown', ...event});
+            await wc.debugger.sendCommand('Input.dispatchKeyEvent', {type: 'keyUp', ...event});
+        } finally {
+            if (!alreadyAttached) wc.debugger.detach();
+        }
+        return true;
+        """)
+    return nothing
+end
 
 # ── Markdown fixtures ────────────────────────────────────────────────────────
 
@@ -357,23 +400,6 @@ end
 "Insert `text` where the keyboard focus is, as a paste or an on-screen keyboard does."
 insert_text(ctx, text::AbstractString) = main_process(ctx, "await wc.insertText($(JSON.json(text))); return true;")
 
-"""
-    mouse_over(ctx, selector)
-    mouse_out(ctx, selector)
-
-Tell the first match of `selector` that the mouse came over it, or left it. The
-window of the tests is hidden and gets no mouse moves from Electron, so the events
-are made in the page.
-"""
-mouse_over(ctx, selector::AbstractString) = mouse_event(ctx, selector, "mouseover")
-mouse_out(ctx, selector::AbstractString) = mouse_event(ctx, selector, "mouseout")
-
-function mouse_event(ctx, selector::AbstractString, type::AbstractString)
-    eval_js(ctx, "document.querySelector($(JSON.json(selector))).dispatchEvent(new MouseEvent($(JSON.json(type)), {bubbles: true})), 1")
-    sleep(0.2)
-    return nothing
-end
-
 # ── JS evaluation / DOM probes ───────────────────────────────────────────────
 
 "Run a JS expression in the renderer; return the JSON-decoded value."
@@ -408,12 +434,6 @@ dom_text(ctx, selector::AbstractString) = eval_js(ctx, """
     })()
 """)
 
-"Click the first match. Returns true iff it existed."
-dom_click(ctx, selector::AbstractString) = eval_js(ctx, """
-    (() => { const el = document.querySelector($(JSON.json(selector)));
-              if (el) el.click(); return el !== null; })()
-""") === true
-
 """
     wait_for(ctx, predicate_js; timeout=5.0, interval=0.05)
 
@@ -421,7 +441,7 @@ Poll a JS expression that returns boolean. Returns true the moment the
 expression yields `true`, false on timeout.
 """
 function wait_for(ctx, predicate_js::AbstractString;
-                  timeout::Float64 = 5.0, interval::Float64 = 0.05)
+                  timeout::Real = 5.0, interval::Real = 0.05)
     deadline = time() + timeout
     while time() < deadline
         try
@@ -436,7 +456,7 @@ end
 
 "Variant of `wait_for` that takes a raw EWindow (used inside `open_book`)."
 function wait_for_native(win, predicate_js::AbstractString;
-                         timeout::Float64 = 5.0, interval::Float64 = 0.05)
+                         timeout::Real = 5.0, interval::Real = 0.05)
     deadline = time() + timeout
     while time() < deadline
         try
@@ -476,7 +496,13 @@ function screenshot(ctx; path::AbstractString = tempname() * ".png")
 end
 
 function emit_screenshot(ctx; label::AbstractString = "")
-    path = screenshot(ctx)
+    directory = get(ENV, "BONITOBOOK_SCREENSHOTS", "")
+    path = if isempty(directory) || isempty(label)
+        screenshot(ctx)
+    else
+        filename = strip(replace(lowercase(label), r"[^a-z0-9]+" => "-"), '-')
+        screenshot(ctx; path=joinpath(mkpath(directory), filename * ".png"))
+    end
     println("--- ", isempty(label) ? "screenshot" : label, " saved → ", path, " ---")
     return path
 end

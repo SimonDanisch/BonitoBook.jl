@@ -57,7 +57,7 @@ function eval_code(::JuliaEval, mod::Module, file::String, line::Int, source::St
         return nothing
     else
         res = Base.include_string(mod, source)
-        if endswith(source, ";")
+        if REPL.ends_with_semicolon(source)
             return nothing
         else
             return res
@@ -88,7 +88,7 @@ Parse markdown source into rendered HTML with syntax highlighting and math suppo
 # Returns
 Rendered markdown with embedded Monaco editors for code blocks and MathJax for LaTeX.
 """
-function parse_source(runner::MarkdownRunner, source)
+function parse_source(runner::MarkdownRunner, source; code_editor::Bool = true)
     return try
         replacements = Dict{Any, Function}(
             # CommonMark replacement keys (used by CommonMark parser path)
@@ -96,7 +96,7 @@ function parse_source(runner::MarkdownRunner, source)
                 info = node.t.info
                 if info == "latex"
                     return Bonito.KaTeX(node.literal)
-                elseif isempty(info)
+                elseif isempty(info) || !code_editor
                     return nothing  # Use default rendering
                 else
                     editor = MonacoEditor(node.literal; language=info, readOnly=true, lineNumbers="off", editor_classes=["markdown-inline-code"])
@@ -133,7 +133,7 @@ function parse_source(runner::MarkdownRunner, source)
             Markdown.Code => (node) -> begin
                 if node.language == "latex"
                     return [Bonito.KaTeX(node.code)]
-                elseif node.language == ""
+                elseif isempty(node.language) || !code_editor
                     return node
                 else
                     editor = MonacoEditor(node.code; language=node.language, readOnly=true, lineNumbers="off", editor_classes=["markdown-inline-code"])
@@ -195,7 +195,6 @@ end
 # Back-compat constructor: callers that don't supply a cell_id get 0.
 RunnerTask(source, result, logging, language) =
     RunnerTask(source, result, logging, language, 0)
-
 """
     AsyncRunner
 
@@ -215,6 +214,7 @@ struct AsyncRunner
     language_evaluators::Dict{String,LanguageEval}
     task_queue::Channel{RunnerTask}
     thread::Task
+    active_cell::Base.RefValue{Union{Nothing,Task}}
     callback::Base.RefValue{Function}
     # Observable mirroring `book.logging_mode`. Lives on the runner so
     # any code path can route off it without a back-reference to Book.
@@ -242,6 +242,7 @@ end
 
 function Base.close(runner::AsyncRunner)
     close(runner.task_queue)
+    return nothing
 end
 
 function set_task_tid!(task::Task, tid::Integer)
@@ -255,9 +256,6 @@ function spawnat(f, tid)
     schedule(task)
     return task
 end
-
-global LOGGING_OBS = []
-
 
 """
     get_language_evaluators()
@@ -280,7 +278,7 @@ function get_language_evaluators()
                 ext = Base.get_extension(BonitoBook, lang.extension_module)
                 if ext !== nothing
                     try
-                        evaluator = ext.get_language_evaluator()
+                        evaluator = Base.invokelatest(ext.get_language_evaluator)
                         evaluators[lang_name] = evaluator
                     catch e
                         @warn "Failed to get language evaluator for $(lang_name) from extension $(lang.extension_module): $e"
@@ -341,6 +339,7 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
         end
     end
 
+    active_cell = Ref{Union{Nothing,Task}}(nothing)
     taskref = spawnat(1) do
         for task in task_queue
             # Update attribution before eval — bytes the cell prints
@@ -352,22 +351,36 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
             # to the task that produced them.
             current_cell_id[] = task.cell_id
             current_logging[] = task.logging
-            try
+            cell_task = spawnat(1) do
                 Base.invokelatest(run!, mod, language_evaluators, task)
                 println()
+            end
+            active_cell[] = cell_task
+            try
+                wait(cell_task)
             catch e
                 @error "Error running code: $(task.source)" exception = (e, catch_backtrace())
+            finally
+                active_cell[] = nothing
             end
         end
     end
-    return AsyncRunner(mod, project, language_evaluators, task_queue, taskref,
+    return AsyncRunner(mod, project, language_evaluators, task_queue, taskref, active_cell,
                        Base.RefValue{Function}(callback), logging_mode,
                        console_log, worker_sink, current_cell_id,
                        current_logging, global_logger)
 end
 
+function interrupt_task!(cell)
+    if cell === nothing || !istaskstarted(cell) || istaskdone(cell)
+        return false
+    end
+    schedule(cell, InterruptException(); error=true)
+    return true
+end
+
 function interrupt!(runner::AsyncRunner)
-    return Threads.@spawn Base.throwto(runner.thread, InterruptException())
+    return spawnat(() -> interrupt_task!(runner.active_cell[]), 1)
 end
 
 # Hyperscript.jl flattens and splats any vector/iterable recursively
@@ -391,6 +404,9 @@ function Bonito.jsrender(session::Session, value::NoSplat)
 end
 
 function book_display(value)
+    if showable(MIME"text/markdown"(), value) && Bonito.richest_mime(value) isa MIME"text/markdown"
+        return NoSplat(Markdown.parse(repr(MIME"text/markdown"(), value)))
+    end
     return NoSplat(value)
 end
 
@@ -446,15 +462,24 @@ function run!(runner::AsyncRunner, editor::EvalEditor)
     # Visibility is now driven solely by the cell's own
     # `show_logging` attribute; the runner doesn't touch it.
     empty!(editor.terminal_output)
-    put!(runner.task_queue, RunnerTask(editor.source[], editor.output,
-                                       editor.logging, editor.language,
-                                       editor.cell_id[]))
     deregister = nothing
     deregister = on(editor.output) do _
         editor.loading[] = false
         off(deregister)
     end
+    put!(runner.task_queue, RunnerTask(editor.source[], editor.output, editor.logging,
+                                       editor.language, editor.cell_id[]))
     return
+end
+
+function language_evaluator(evaluators, language)
+    evaluator = get(evaluators, language, nothing)
+    if evaluator === nothing
+        help = get(ALL_LANGUAGES, language,
+            (; activation_help="Language $language is not currently implemented."))
+        error("No evaluator for language '$language' found. $(help.activation_help)")
+    end
+    return evaluator
 end
 
 function run!(mod::Module, language_evaluators::Dict{String,LanguageEval}, task::RunnerTask)
@@ -463,11 +488,7 @@ function run!(mod::Module, language_evaluators::Dict{String,LanguageEval}, task:
     language = task.language
     try
         # Use language-specific evaluator
-        evaluator = get(language_evaluators, language, nothing)
-        if evaluator === nothing
-            help = get(ALL_LANGUAGES, language, (; activation_help="Language $(language) is not currently implemented. Check out docs to see how to add support for a new language."))
-            throw(ErrorException("No evaluator for language '$language' found. $(help.activation_help)"))
-        end
+        evaluator = language_evaluator(language_evaluators, language)
         eval_result = eval_code(evaluator, mod, "", 1, source)
         result[] = Base.invokelatest(book_display, eval_result)
     catch e

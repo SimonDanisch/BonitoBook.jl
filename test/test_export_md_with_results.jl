@@ -169,7 +169,7 @@ end
             cell = julia_cell(book, "plot()")
             cell.editor.output[] = FakePNG(TINY_PNG_BYTES)
 
-            out_dir = joinpath(tmp, "outputs")
+            out_dir = joinpath(tmp, "Rendered plots (test) # 1")
             out = joinpath(tmp, "result.md")
             BonitoBook.export_md_with_results(out, book; output_dir = out_dir)
             text = read(out, String)
@@ -180,6 +180,8 @@ end
             # Reference uses a relative path.
             @test occursin("![Output](", text)
             @test occursin("cell_$(cell.uuid).png", text)
+            html = BonitoBook.CommonMark.html(BonitoBook.Bonito.bonito_parser()(text))
+            @test occursin("Rendered%20plots%20%28test%29%20%23%201/cell_$(cell.uuid).png", html)
 
             close(book.runner)
         end

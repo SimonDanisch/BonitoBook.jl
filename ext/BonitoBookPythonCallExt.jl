@@ -67,17 +67,17 @@ end
 """
     transfer_python_vars(python_dict::Py, julia_module, var_type::String)
 
-Transfer variables from Python namespace to Julia module.
+Expose public Python names in the Julia notebook without overwriting existing
+Julia bindings. Convert individual values using PythonCall's default conversion.
 """
 function transfer_python_vars(python_dict::Py, julia_module, var_type::String)
-    jl_dict = pyconvert(Dict, python_dict)
-    for key in keys(jl_dict)
-        key_str = string(key)
+    for key in python_dict
+        key_str = pyconvert(String, key)
         if !startswith(key_str, "_")  # Skip private variables
             julia_symbol = Symbol(key_str)
             if !hasproperty(julia_module, julia_symbol)
                 try
-                    value = jl_dict[key]
+                    value = pyconvert(Any, python_dict[key])
                     @eval julia_module $julia_symbol = $value
                 catch e
                     @warn "Could not transfer Python $var_type variable $key_str to Julia: " e

@@ -8,7 +8,6 @@ using Typst_jll
 using UUIDs
 using Pkg
 using Logging
-using Markdown
 using Bonito.HTTP
 using JSON3
 using Observables
@@ -31,19 +30,11 @@ function assets(paths...)
 end
 
 """
-    icon(name::String; size="16px", class="", style="", kw...)
+    icon(name::String; size="1.2em", class="", style=Styles(), kw...)
 
-Create an inline SVG icon from the assets/icons directory.
-
-# Arguments
-- `name`: Icon name (without .svg extension)
-- `size`: Icon size (default: "16px")
-- `class`: Additional CSS classes
-- `style`: Additional inline styles
-- `kw...`: Additional attributes for the icon element
-
-# Returns
-DOM element with the SVG icon rendered inline.
+Create a decorative image from `assets/icons`. Use a filename or an icon name
+without its extension. `size` sets both dimensions. Pass other image
+attributes as keyword arguments.
 
 # Examples
 ```julia
@@ -64,13 +55,11 @@ function icon(name::String; size = "1.2em", class = "", style = Styles(), kw...)
     end
     file = only(candidates)
     asset = Asset(file)
-    # Return the asset with both width and height set to ensure proper sizing
-    # Using max-width/max-height prevents icons from becoming unexpectedly large
     return DOM.img(
         src = asset;
         class = "codicon $(class)",
         style = Styles(style, "width" => size, "height" => size, "max-width" => size, "max-height" => size),
-        kw...
+        alt = "", kw...
     )
 end
 
@@ -108,7 +97,7 @@ export Book, Collapsible, Components, LoggingWidget, export_zip, import_zip, Int
 export InlineBook, current_book
 export LanguageEval, JuliaEval, eval_code, get_language_evaluators
 export ALL_LANGUAGES
-export SlideshowBooks, SimpleCounterBooks
+export SlideshowBooks
 export PluginInfo, discover_plugins, get_plugin_info, list_plugins
 export create_book_from_plugin, initialize_plugin_template
 

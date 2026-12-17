@@ -25,29 +25,21 @@ BonitoBook supports interactive widgets:
 ```julia
 using BonitoBook.Bonito
 
-slider = DOM.input(type="range", min=1, max=100, value=50)
-output = DOM.div("Value: 50")
-
-on(slider) do event
-    output.content[] = "Value: $(event.target.value)"
-end
-
-DOM.div(slider, output)
+slider = Slider(1:100; value=50)
+DOM.div(slider, DOM.p("Value: ", slider.value))
 ```
 
 ## Plotting
 
-You can create beautiful plots with Makie:
+Install WGLMakie in your Julia project to display Makie plots in the notebook.
 
 ```julia
 using WGLMakie
 
-x = range(0, 2π, 100)
+x = range(0, 2π; length=100)
 y = sin.(x)
 
 lines(x, y, axis=(title="Sine Wave",))
 ```
 
-## AI Assistance
-
-Press `Ctrl+L` to open the AI assistant and get help with your code!
+See the [examples](https://bonitobook.org/website/examples/) for more notebook layouts and plots.

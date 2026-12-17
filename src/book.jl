@@ -41,6 +41,8 @@ mutable struct Book <: AbstractBook
     cell_id_counter::Ref{Int}  # Counter for assigning unique cell IDs
     last_save_hash::Ref{UInt64}  # Hash of file after last save (prevents self-triggering)
     file_watcher::Union{Nothing, EvalFileOnChange}  # Watches markdown file for external changes
+    all_blocks_as_cell::Bool
+    syncing_file::Bool
     logging_mode::Observable{Symbol}  # One of LOGGING_MODES; persisted in meta.toml
     # Attributed history of every stdout/stderr chunk a cell run produced
     # since the book was opened. Capped at `CONSOLE_LOG_BYTE_CAP` bytes
@@ -185,15 +187,16 @@ function import_bookfile(book_file, folder, replace_style, plugin_template=nothi
 end
 
 """
-    Book(file; replace_style=false, all_blocks_as_cell=false)
+    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false)
 
-Create Book from .md or .ipynb file.
+Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 
-- `file::String`: Path to .md or .ipynb file
+- `folder`: Notebook configuration and data folder. Defaults to a folder beside the Markdown file.
 - `replace_style::Bool`: Replace style.jl with template
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
 """
-function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false, plugin_template=nothing, plugin_module_name=nothing)
+function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+              plugin_template=nothing, plugin_module_name=nothing)
     # Ensure we have a file path
     markdown_file, folder = import_bookfile(user_file, folder, replace_style, plugin_template, plugin_module_name)
     # Load the book content
@@ -253,7 +256,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
     book = Book(
         markdown_file, folder, editors, runner, progress, nothing, Dict{String,Any}(),
         global_logging_widget, style_eval, spinner, current_cell, theme_preference, monaco_theme,
-        cell_id_counter, Ref(UInt64(0)), nothing, logging_mode, console_log,
+        cell_id_counter, Ref(UInt64(0)), nothing, all_blocks_as_cell, false, logging_mode, console_log,
     )
     for cell in book.cells
         cell.book = book  # Set back-reference to the parent book
@@ -265,17 +268,19 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
     end))
     notify(style_eval.file_watcher)
     export_md(markdown_file, book)
+    book.last_save_hash[] = hash(read(markdown_file))
     return book
 end
 
 """
-    create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false, plugin=nothing, plugin_kw_args...)
+    create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+                plugin=nothing, plugin_kw_args...)
 
-Create a Book instance from .md or .ipynb file. This is the entry point for the plugin system.
-If a plugin exists, returns the plugin-specific book type. Otherwise returns a standard Book.
+Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP. If a
+plugin applies, return its book type. Otherwise return a standard `Book`.
 
 **Book Constructor Arguments:**
-- `file::String`: Path to .md or .ipynb file
+- `file::String`: Path to a Markdown notebook, Jupyter notebook, or BonitoBook ZIP
 - `folder::Union{Nothing, String}`: Folder for .book-name-bbook structure (default: auto-create next to .md file)
 - `replace_style::Bool`: Replace style.jl with template (default: false)
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (default: false)
@@ -284,7 +289,8 @@ If a plugin exists, returns the plugin-specific book type. Otherwise returns a s
 **Plugin Arguments:**
 - `plugin_kw_args...`: Additional keyword arguments passed to the plugin's create_book function
 """
-function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false, plugin=nothing, plugin_kw_args...)
+function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+                     plugin=nothing, plugin_kw_args...)
     plugin_template = nothing
     plugin_module_name = nothing
     if plugin !== nothing
@@ -361,14 +367,37 @@ struct Cell
 end
 
 
+download_url(session, assets, file) = Bonito.url(session, Asset(file))
+portable_export_project(assets) = false
+
+@static if isdefined(Bonito, :WasmAssetServer)
+    portable_export_project(::Bonito.WasmAssetServer) = true
+
+    function download_url(session, assets::Bonito.WasmAssetServer, file)
+        # A download can replace an earlier file at the same path. Publish fresh
+        # bytes and let the browser release the temporary URL after the click.
+        return Bonito.publish_asset(assets.host, read(file), Bonito.file_mimetype(file))
+    end
+end
+
 function download_file_js(session, file)
+    url = download_url(session, session.asset_server, file)
     return js"""
-    const a = document.createElement('a');
-    a.href = $(Bonito.url(session, Asset(file)));
-    a.download = $(basename(file));
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    (async () => {
+        let url = $(url);
+        if (!url.startsWith('blob:')) {
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) throw new Error('Download failed: ' + response.status);
+            url = URL.createObjectURL(await response.blob());
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = $(basename(file));
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    })();
     """
 end
 
@@ -384,7 +413,7 @@ end
 A button of the book's toolbar, and the observable it notifies when it is clicked.
 """
 function toolbar_button(icon_name::String, tooltip::String; class::String = "")
-    button, click = SmallButton(icon_name; class = class)
+    button, click = SmallButton(icon_name; class, ariaLabel=tooltip)
     return Tooltip(button, tooltip; position = "bottom"), click
 end
 
@@ -397,7 +426,8 @@ function menu_item(label::String, icon_name::String; class::String = "")
     click = Observable(false)
     item = DOM.button(
         icon(icon_name), DOM.span(label);
-        class = "bw-menu-item book-menu-item $class", onclick = js"() => $(click).notify(true)"
+        type = "button", class = "bw-menu-item book-menu-item $class",
+        onclick = js"() => $(click).notify(true)"
     )
     return item, click
 end
@@ -410,21 +440,25 @@ it, with the toolbar's progress bar running meanwhile.
 """
 function export_menu_items(session::Session, book::Book)
     name = splitext(basename(book.file))[1]
+    portable_project = portable_export_project(session.asset_server)
     formats = [
         ("HTML", "html-file", "export-html", () -> export_html(joinpath(book.folder, "book.html"), book)),
         ("Markdown", "markdown", "export-markdown", () -> export_md(book.file, book)),
         ("Quarto", "quarto.png", "export-quarto", () -> export_quarto(joinpath(book.folder, "book.qmd"), book)),
         ("Jupyter notebook", "notebook", "export-ipynb", () -> export_ipynb(joinpath(book.folder, "book.ipynb"), book)),
-        ("ZIP archive, with the project", "archive", "export-zip", () -> export_zip(book, joinpath(book.folder, "$(name).zip"))),
+        ("ZIP archive, with the project", "archive", "export-zip", () -> export_zip(book, joinpath(book.folder, "$(name).zip"); portable_project)),
     ]
     items = Any[DOM.div("Export"; class = "bw-menu-title")]
     for (label, icon_name, class, write_file) in formats
         item, click = menu_item(label, icon_name; class = class)
         on(session, click) do _
-            download() = trigger_js_download(session, write_file())
+            function download()
+                sync_editor_sources!(session, book)
+                return trigger_js_download(session, write_file())
+            end
             # the HTML export renders the book, which belongs on the first thread
             task = class == "export-html" ? spawnat(download, 1) : Threads.@async download()
-            show_spinner!(book.spinner, task; message = "Exporting to $label...")
+            show_spinner!(book.spinner, task)
             Base.errormonitor(task)
         end
         push!(items, item)
@@ -438,35 +472,56 @@ function export_menu_items(session::Session, book::Book)
 end
 
 "The toolbar's buttons that run all cells and stop them."
-function play_menu(book)
+function play_menu(session, book)
     run_all, run_all_click = toolbar_button("play", "Run all cells"; class = "run-all")
     stop_all, stop_all_click = toolbar_button("debug-stop", "Stop the running cells"; class = "stop-all")
-    on(stop_all_click) do click
-        println("Stopping all cells")
-        if isa(book.runner, AsyncRunner)
-            Base.errormonitor(interrupt!(book.runner))
-        end
+    on(session, stop_all_click) do _
+        Base.errormonitor(interrupt!(book.runner))
     end
-    on(run_all_click) do click
+    on(session, run_all_click) do _
         task = @async begin
-            for cell in book.cells
-                # fetches source only if unsaved source is there
-                # After that, runs cell
-                run_from_newest!(cell.editor)
+            run_book_from_newest!(session, book)
+            Bonito.wait_for(timeout=Inf) do
+                Bonito.isclosed(session) || (isempty(book.runner.task_queue) && book.runner.active_cell[] === nothing)
             end
-            sleep(0.5)
-            x = Bonito.wait_for(() -> isempty(book.runner.task_queue))
         end
-        show_spinner!(book.spinner, task; message="Running all cells...")
+        show_spinner!(book.spinner, task)
     end
     return DOM.div(run_all, stop_all; class = "book-toolbar-group")
+end
+
+function sync_editor_sources!(session, book)
+    ids = [cell.uuid for cell in book.cells]
+    sources = evaljs_value(session, js"""
+        $(Monaco).then(async Monaco => Object.fromEntries(await Promise.all(
+            $(ids).map(async id => {
+                const editor = Monaco.BOOK.editors[id]?.editor;
+                return [id, editor?.initializing ? (await editor.editor).getValue() : null];
+            })
+        )))
+    """)
+    for cell in book.cells
+        source = get(sources, string(cell.uuid), nothing)
+        if source !== nothing && cell.editor.source[] != source
+            cell.editor.source[] = source
+        end
+    end
+    return nothing
+end
+
+function run_book_from_newest!(session, book)
+    sync_editor_sources!(session, book)
+    for cell in book.cells
+        run!(cell.editor)
+    end
+    return nothing
 end
 
 using Dates
 
 function setup_editor_callbacks!(session::Session, book, editor)
     on(session, editor.editor.source) do new_source
-        save(book)
+        book.syncing_file || save(book)
     end
 
     # Use the editor's focused observable to track current cell
@@ -505,20 +560,17 @@ function Base.delete!(book::Book, editor::CellEditor)
     # Remove from book cells list
     filter!(x -> x.uuid != editor.uuid, book.cells)
 
-    # Remove from DOM
-    evaljs(
-        book.session, js"""
-            $(Monaco).then(Monaco => {
-                Monaco.BOOK.remove_editor($(editor.uuid));
-            })
-        """
-    )
+    remove_editor_dom!(book.session, editor.uuid)
 
     # Save the notebook after cell deletion
     save(book)
 
     return nothing
 end
+
+remove_editor_dom!(session::Session, id) = evaljs(session, js"""
+    $(Monaco).then(Monaco => Monaco.BOOK.remove_editor($id))
+""")
 
 "Save book with versioned backup."
 function save(book::Book)
@@ -547,70 +599,62 @@ function apply_file_changes!(book::Book)
     file_hash = hash(read(book.file))
     file_hash == book.last_save_hash[] && return
 
-    new_cells = load_book(book.file)
+    new_cells = load_book(book.file; all_blocks_as_cell=book.all_blocks_as_cell)
 
     # Build ID -> editor lookup for current cells
     old_by_id = Dict(c.uuid => c for c in book.cells)
 
     # Match new cells to old ones by ID
     new_editors = CellEditor[]
-    matched_ids = Set{Int}()
-
-    for cell in new_cells
-        if haskey(old_by_id, cell.id)
-            # Existing cell - update source if changed
-            editor = old_by_id[cell.id]
-            push!(matched_ids, cell.id)
-            if editor.editor.source[] != cell.source
-                # Source changed externally - update Julia-side observable
-                editor.editor.source[] = cell.source
-                # Also push to JS if session is active
-                if !isnothing(book.session)
-                    set_source!(editor.editor, cell.source)
+    added = CellEditor[]
+    session = book.session
+    if session !== nothing && Bonito.isclosed(session)
+        session = nothing
+    end
+    book.syncing_file = true
+    try
+        for cell in new_cells
+            previous = get(old_by_id, cell.id, nothing)
+            if previous !== nothing && previous.language == cell.language
+                delete!(old_by_id, cell.id)
+                editor = previous.editor
+                if editor.source[] != cell.source
+                    editor.source[] = cell.source
+                    isnothing(session) || set_source!(editor, cell.source)
+                    cell.language == "markdown" && run_sync!(editor)
                 end
-                # Re-run markdown cells immediately
-                if cell.language == "markdown"
-                    run_sync!(editor.editor)
+                previous.metadata = cell.metadata
+                if (editor.show_editor[], editor.show_logging[], editor.show_output[]) != (cell.show_editor, cell.show_logging, cell.show_output)
+                    toggle!(editor; editor=cell.show_editor, logging=cell.show_logging, output=cell.show_output)
                 end
+                push!(new_editors, previous)
+            else
+                editor = cell2editor(cell, book.runner, book.monaco_theme, book.folder)
+                editor.book = book
+                push!(new_editors, editor)
+                push!(added, editor)
             end
-            push!(new_editors, editor)
-        else
-            # New cell - create editor
-            new_editor = CellEditor(
-                cell.source, string(cell.language), book.runner;
-                show_editor=cell.show_editor,
-                show_logging=cell.show_logging,
-                show_output=cell.show_output,
-                theme=book.monaco_theme,
-                metadata=cell.metadata,
-                id=cell.id
-            )
-            new_editor.book = book
-            push!(new_editors, new_editor)
         end
-    end
-
-    # Find deleted cells (old cells not in matched_ids)
-    for editor in book.cells
-        if !(editor.uuid in matched_ids)
+        removed = values(old_by_id)
+        for editor in removed
+            book.current_cell[] === editor && (book.current_cell[] = nothing)
             close(editor)
+            isnothing(session) || remove_editor_dom!(session, editor.uuid)
         end
+        changed_order = !isempty(added) || !isempty(removed) || map(e -> e.uuid, book.cells) != map(e -> e.uuid, new_editors)
+        book.cells = new_editors
+        book.cell_id_counter[] = max(book.cell_id_counter[], maximum(e -> e.uuid, new_editors; init=0) + 1)
+        if changed_order && !isnothing(session)
+            for editor in added
+                mount_editor!(session, editor, length(new_editors))
+            end
+            ids = [e.uuid for e in new_editors]
+            evaljs(session, js"""$(Monaco).then(Monaco => Monaco.BOOK.reorder_cells($ids))""")
+        end
+        book.last_save_hash[] = file_hash
+    finally
+        book.syncing_file = false
     end
-
-    # Update the book cells array
-    book.cells = new_editors
-
-    # Sync JS state if session is available
-    if !isnothing(book.session)
-        evaljs(book.session, js"""
-            $(Monaco).then(Monaco => {
-                Monaco.BOOK.update_order($(map(c -> c.uuid, book.cells)));
-            })
-        """)
-    end
-
-    # Record current state as our last known hash
-    book.last_save_hash[] = file_hash
     return
 end
 
@@ -691,11 +735,12 @@ function insert_editor!(book, editor, index::Int)
     end
     # Save
     save(book)
-    # Insert into DOM using dom_in_js which properly handles sub-session creation
-    # This avoids the "double freeing session" bug that occurs when manually creating
-    # a sub-session with Session(book.session) and using jsrender without proper initialization
+    return mount_editor!(book.session, editor, index)
+end
+
+function mount_editor!(session::Session, editor::CellEditor, index::Int)
     return Bonito.dom_in_js(
-        book.session, editor, js"""(elem) => {
+        session, editor, js"""(elem) => {
             $(Monaco).then(Monaco => {
                 Monaco.insert_editor_at_index(elem, $(editor.uuid), $(index));
             })
@@ -712,7 +757,7 @@ Updates both the Julia cells array and saves the markdown.
 function move_cell!(book::Book, from_uuid::Int, to_index::Int)
     from_idx = findfirst(x -> x.uuid == from_uuid, book.cells)
     isnothing(from_idx) && return
-    to_index = clamp(to_index, 1, length(book.cells))
+    to_index = clamp(to_index, 1, length(book.cells) + 1)
     from_idx == to_index && return
 
     editor = book.cells[from_idx]
@@ -738,6 +783,11 @@ function insert_editor_below!(book, editor, editor_above_uuid)
 end
 
 
+"""
+    insert_cell_at!(book, editor, pos)
+
+Insert and mount a cell editor at `:begin`, `:end`, or a one-based index.
+"""
 function insert_cell_at!(book::Book, editor::CellEditor, pos)
     if pos == :begin
         if isempty(book.cells)
@@ -745,13 +795,7 @@ function insert_cell_at!(book::Book, editor::CellEditor, pos)
             editor.book = book
             ensure_cell_id!(book, editor)
             push!(book.cells, editor)
-            return Bonito.dom_in_js(
-                book.session, editor, js"""(elem) => {
-                    $(Monaco).then(Monaco => {
-                        Monaco.add_editor_at_beginning(elem, $(editor.uuid));
-                    })
-                }"""
-            )
+            return mount_editor!(book.session, editor, 1)
         else
             # Insert at beginning by using insert_editor_below! with a special "beginning" UUID
             return insert_editor_below!(book, editor, "beginning")
@@ -785,29 +829,6 @@ function insert_cell_at!(book::Book, editor::CellEditor, pos)
     end
 end
 
-"""
-    insert_cell_at!(book, source, lang, pos)
-
-Insert cell at position (:begin, :end, or index).
-
-- `book::Book`: Book to modify
-- `source::String`: Cell content
-- `lang::String`: Language (julia, markdown, python)
-- `pos`: Position (:begin, :end, or integer index)
-"""
-function insert_cell_at!(book::Book, source::String, lang::String, pos)
-    # Create cell editor with appropriate settings
-    editor = if lang == "markdown"
-        CellEditor(source, lang, book.runner; show_editor=false, show_output=true, theme=book.monaco_theme)
-    else
-        CellEditor(source, lang, book.runner; theme=book.monaco_theme)
-    end
-    editor.book = book  # Set back-reference to the parent book
-
-    # Handle different position types by finding the editor above
-
-end
-
 function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="julia")
     buttons = []
 
@@ -816,13 +837,15 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
         is_available = lang.always_available || (isa(runner, AsyncRunner) && haskey(runner.language_evaluators, lang_name))
 
         # Create button
-        button, click = SmallButton(lang.icon; inactive=!is_available)
+        label = "Add a $(uppercasefirst(lang_name)) cell"
+        button, click = SmallButton(lang.icon; inactive=!is_available,
+            ariaLabel=label, ariaDisabled=string(!is_available))
 
         # Add tooltip for inactive buttons with activation instructions
         if !is_available && !isempty(lang.activation_help)
             button_tooltip = Tooltip(button, lang.activation_help; position="top")
         else
-            button_tooltip = Tooltip(button, "Add new $(lang_name) cell"; position="top")
+            button_tooltip = Tooltip(button, label; position="top")
         end
 
         push!(buttons, button_tooltip)
@@ -838,18 +861,13 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
         end
     end
 
-    # Create the plus icon (just the icon, no button wrapper)
     plus_value = Observable(false)
-    plus_tooltip = Tooltip(
-        DOM.div("+"),
-        "Add new $(above_cell_language) cell (same as above)";
-        position="top"
-    )
-    plus_icon = DOM.div(
-        plus_tooltip;
-        class="new-cell-plus",
+    plus_label = "Add a $(uppercasefirst(above_cell_language)) cell (same as above)"
+    plus_button = DOM.button(
+        "+"; type="button", class="new-cell-plus", ariaLabel=plus_label,
         onclick=js"event => $(plus_value).notify(true)"
     )
+    plus_icon = Tooltip(plus_button, plus_label; position="top")
 
     # Add click handler to plus icon
     on(plus_value) do _
@@ -872,36 +890,37 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
 end
 
 """
-    logging_mode_option(book, mode, label, desc) -> DOM element
+    logging_mode_option(session, book, mode, label, desc) -> DOM element
 
 One clickable row in the logging-mode picker. Factored out so the
 inner closures don't capture loop-bound variables from a `map do`
 block (Hyperscript's `kw...` splat tripped over the closure-capture
 mechanism in mysterious ways).
 """
-function logging_mode_option(book::Book, mode::Symbol,
+function logging_mode_option(session::Session, book::Book, mode::Symbol,
                               label::AbstractString, desc::AbstractString)
-    cls = map(book.logging_mode) do current
-        base = "logmode-option"
-        current === mode ? base * " active" : base
+    pressed = map(current -> string(current === mode), session, book.logging_mode)
+    click = Observable(false)
+    on(session, click) do _
+        book.logging_mode[] = mode
     end
-    return DOM.div(
-        DOM.div(label; class = "logmode-option-label"),
-        DOM.div(desc;  class = "logmode-option-desc");
-        class = cls,
-        onclick = js"() => $(book.logging_mode).notify($(string(mode)))",
+    return DOM.button(
+        DOM.span(label; class = "logmode-option-label"),
+        DOM.span(desc; class = "logmode-option-desc");
+        type = "button", class = "logmode-option", ariaPressed = pressed,
+        onclick = js"() => $(click).notify(true)",
     )
 end
 
 """
-    logging_mode_picker(book) -> DOM element
+    logging_mode_picker(session, book) -> DOM element
 
 Build a 4-row radio-style picker for `book.logging_mode`. Each row
 sets `book.logging_mode[]` when clicked; the corresponding
-`meta.toml` write is wired in the Book constructor. The currently
-active mode gets the `active` class so CSS can style it as selected.
+`meta.toml` write is wired in the Book constructor. The selected
+button exposes its state through `aria-pressed`.
 """
-function logging_mode_picker(book::Book)
+function logging_mode_picker(session::Session, book::Book)
     options = [
         (:respect_cell, "Per-cell setting",
          "Follow each cell's own log toggle (default)."),
@@ -912,7 +931,7 @@ function logging_mode_picker(book::Book)
         (:console,      "Send to console",
          "Hide inline; show attributed log in the bottom panel."),
     ]
-    rows = [logging_mode_option(book, opt[1], opt[2], opt[3]) for opt in options]
+    rows = [logging_mode_option(session, book, opt...) for opt in options]
     return DOM.div(
         DOM.div("Logging mode"; class = "logmode-picker-title"),
         rows...;
@@ -931,7 +950,7 @@ function book_outline()
     list = DOM.div(; class = "book-outline-list")
     sheet = DOM.div(DOM.div("Outline"; class = "book-outline-title"), list; class = "book-outline-sheet")
     panel = DOM.div(sheet; class = "book-outline")
-    button, _ = SmallButton("list-tree"; class = "book-outline-button")
+    button, _ = SmallButton("list-tree"; class = "book-outline-button", ariaLabel="Outline")
     setup = js"$(Monaco).then(Monaco => Monaco.setup_outline($(button), $(panel), $(list)))"
     return Tooltip(button, "Outline"; position = "bottom"), DOM.div(panel, setup)
 end
@@ -939,9 +958,8 @@ end
 """
     book_toolbar(session, book, file_editor) -> DOM
 
-The bar at the top of the book: the outline and the title on the left; on the right the
-buttons to run and stop the cells, the style editor, the files, and a menu with the
-exports and the settings. On a narrow screen only the run buttons and the menu stay.
+Render the outline, notebook title, execution controls, and menu. On narrow
+screens, the style and file buttons move into the menu.
 """
 function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEditor)
     outline_button, outline_panel = book_outline()
@@ -980,7 +998,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     on(toggle_files, session, files_item_click)
     on(_ -> show_dialog!(file_dialog), session, open_click)
 
-    settings_popup = PopUp(logging_mode_picker(book); show = false)
+    settings_popup = PopUp(logging_mode_picker(session, book); show = false)
     settings_item, settings_click = menu_item("Settings…", "settings"; class = "open-settings")
     on(session, settings_click) do _
         settings_popup.show[] = true
@@ -996,7 +1014,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
         trigger_class = "small-button",
     )
     left = DOM.div(outline_button, title; class = "book-toolbar-left")
-    right = DOM.div(play_menu(book), style_button, files_button, more; class = "book-toolbar-right")
+    right = DOM.div(play_menu(session, book), style_button, files_button, more; class = "book-toolbar-right")
     return DOM.div(left, right, outline_panel, file_dialog, settings_popup; class = "book-main-menu")
 end
 
@@ -1182,11 +1200,13 @@ end
 
 
 """
-    book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1", port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing)
+    book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1",
+         port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing,
+         plugin_args...)
 
-Launch a BonitoBook server for interactive notebook editing.
+Serve an interactive notebook and return the Bonito server.
 
-- `path::AbstractString`: Path to .md or .ipynb file
+- `path::AbstractString`: Path to a Markdown notebook, a Jupyter notebook, or a BonitoBook ZIP archive.
 - `folder::Union{Nothing, AbstractString}`: Folder for .book-name-bbook structure (default: auto-create next to .md file)
 - `plugin::Union{Nothing, Module}`: Plugin module to apply
 - `replace_style::Bool`: Replace style.jl with template
@@ -1195,6 +1215,7 @@ Launch a BonitoBook server for interactive notebook editing.
 - `port::Int`: Server port
 - `proxy_url::String`: Proxy URL
 - `openbrowser::Bool`: Open browser automatically
+- `plugin_args...`: Pass through to the plugin's `create_book` method.
 """
 function book(path::AbstractString;
     replace_style=false,
@@ -1209,7 +1230,7 @@ function book(path::AbstractString;
 )
     name = splitext(basename(path))[1]
     app = App(title=name) do
-        return create_book(path; replace_style=replace_style, all_blocks_as_cell=all_blocks_as_cell, folder=folder, plugin=plugin, plugin_args...)
+        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, plugin_args...)
     end
     server = get_server(url, port, proxy_url)
     route!(server, "/$(name)" => app)
