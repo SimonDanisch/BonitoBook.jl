@@ -1,0 +1,33 @@
+È	Úk”Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇ1Ç.j“Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÔÈ	w“Èk”Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇVÇSj“Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇ%‘Ç!e’¥46637¹\{x_1, x_2, \ldots, x_n\}ÈŒ‚§payloadÈtf“³2516404762349858677Çh¥46637Úconst elem = Bonito.lookup_node("768");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('2516404762349858677').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2È&k”Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇfÇcj“Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇ5‘Ç1e’¥46638Ù(\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
+ÈŽ‚§payloadÈvf“´13009723538586252686Çh¥46638Úconst elem = Bonito.lookup_node("770");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('13009723538586252686').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2È0k”Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇrÇoj“Ù$3a88881b-8307-4a01-ab72-0f4071d321c0£subÇA‘Ç=e’¥46639Ù4s^2 = \frac{1}{n-1}\sum_{i=1}^{n} (x_i - \bar{x})^2
+ÈŒ‚§payloadÈtf“³3538513407865579387Çh¥46639Úconst elem = Bonito.lookup_node("773");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('3538513407865579387').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2
