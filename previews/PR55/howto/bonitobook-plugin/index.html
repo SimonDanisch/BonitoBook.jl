@@ -43,523 +43,12 @@
 .bs-136057b7471a4427 {
   width: 100%;
 }
-</style><style>:root {
-  --header-height: 72px;
-  --content-padding: clamp(1.25rem, 4vw, 2.5rem);
-  --card-gap: 20px;
-  --max-content-width: 1320px;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    --site-bg-primary: #f8f7ff;
-    --site-surface: #ffffff;
-    --site-text-primary: #221b40;
-    --site-text-secondary: #514a69;
-    --site-border-primary: #e0dcef;
-    --site-border-secondary: #ccc;
-    --site-shadow-soft: 0 8px 26px rgba(43, 26, 93, 0.09);
-    --site-shadow-button: 0 2px 4px rgba(0, 0, 0, 0.2);
-    --site-shadow-inset: inset 2px 2px 5px rgba(0, 0, 0, 0.5);
-    --site-hover-bg: #eeebfc;
-    --site-menu-hover-bg: rgba(0, 0, 0, 0.05);
-    --site-accent: #5734b2;
-    --site-accent-text: #fff;
-    --site-animation-glow: 0 8px 24px rgba(87, 52, 178, 0.14);
-    --site-hero-start: #ede7ff;
-    --site-hero-end: #ffeae2;
-    --site-feature-colors: linear-gradient(90deg, #c68222, #c24778, #6744c4, #207bba);
-    --site-icon-color: #666666;
-    --site-icon-hover-color: #333333;
-    --site-icon-filter: none;
-    --site-icon-hover-filter: brightness(0.7);
-    --site-scrollbar-track: #f1f1f1;
-    --site-scrollbar-thumb: #c1c1c1;
-    --site-scrollbar-thumb-hover: #a8a8a8;
-  }
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --site-bg-primary: #151228;
-    --site-surface: #201a36;
-    --site-text-primary: #f6f1ff;
-    --site-text-secondary: #c9bfdc;
-    --site-border-primary: #3c3255;
-    --site-border-secondary: rgba(255, 255, 255, 0.1);
-    --site-shadow-soft: 0 8px 26px rgba(9, 6, 24, 0.32);
-    --site-shadow-button: 0 2px 6px rgba(9, 6, 24, 0.24);
-    --site-shadow-inset: inset 2px 2px 3px rgba(0, 0, 0, 0.5);
-    --site-hover-bg: rgba(255, 255, 255, 0.1);
-    --site-menu-hover-bg: rgba(255, 255, 255, 0.05);
-    --site-accent: #c8acff;
-    --site-accent-text: #21103e;
-    --site-animation-glow: 0 8px 24px rgba(155, 109, 255, 0.20);
-    --site-hero-start: #302151;
-    --site-hero-end: #50283d;
-    --site-feature-colors: linear-gradient(90deg, #ffca76, #f088a7, #b491ff, #65bdec);
-    --site-icon-color: #cccccc;
-    --site-icon-hover-color: #ffffff;
-    --site-icon-filter: invert(1);
-    --site-icon-hover-filter: invert(1) brightness(1.2);
-    --site-scrollbar-track: #2d2d2d;
-    --site-scrollbar-thumb: #555555;
-    --site-scrollbar-thumb-hover: #777777;
-  }
-  code {
-    background-color: var(--site-menu-hover-bg);
-    color: var(--site-text-primary);
-  }
-}
-* {
-  box-sizing: border-box;
-  color: inherit;
-  scrollbar-width: thin;
-  scrollbar-color: var(--site-scrollbar-thumb) var(--site-scrollbar-track);
-}
-html {
-  background-color: var(--site-bg-primary);
-  color: var(--site-text-primary);
-}
-body {
-  margin: 0;
-  padding: 0;
-  font-family: 'Inter', 'Roboto', 'Arial', sans-serif;
-  background-color: var(--site-bg-primary);
-  color: var(--site-text-primary);
-  line-height: 1.6;
-}
-a {
-  text-decoration: none;
-  color: inherit;
-}
-::-webkit-scrollbar {
-  width: 12px;
-}
-::-webkit-scrollbar-track {
-  background: var(--site-scrollbar-track);
-}
-::-webkit-scrollbar-thumb {
-  background-color: var(--site-scrollbar-thumb);
-  border-radius: 6px;
-  border: 2px solid var(--site-scrollbar-track);
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--site-scrollbar-thumb-hover);
-}
-.bonitobook-header {
-  background: var(--site-surface);
-  border-bottom: 1px solid var(--site-border-primary);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-.header-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  min-height: var(--header-height);
-  max-width: var(--max-content-width);
-  padding: 0.6rem var(--content-padding);
-  margin: 0 auto;
-}
-.header-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--site-text-primary);
-}
-.brand-mark {
-  width: 2.3rem;
-  height: 2.3rem;
-  object-fit: contain;
-}
-.bonitobook-navbar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.nav-item {
-  text-decoration: none;
-  color: var(--site-text-primary);
-  font-weight: 500;
-  padding: 10px 16px;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-.nav-item:hover {
-  background-color: var(--site-hover-bg);
-  color: var(--site-accent);
-}
-.bonitobook-page {
-  min-height: 100vh;
-  width: 100%;
-  background-color: var(--site-bg-primary);
-  color: var(--site-text-primary);
-}
-.main-content {
-  margin: 0 auto;
-}
-.example-notebook {
-  max-width: var(--max-content-width);
-  margin: 0 auto;
-  padding: var(--content-padding);
-}
-.example-notebook .markdown-body [id] {
-  scroll-margin-top: calc(var(--header-height) + 1rem);
-}
-.example-notebook .draggable-canvas {
-  width: 100%;
-  overflow: auto;
-}
-.hero-section {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
-  gap: clamp(1.5rem, 5vw, 4rem);
-  align-items: center;
-  width: calc(100% - 2 * var(--content-padding));
-  max-width: var(--max-content-width);
-  margin: clamp(1rem, 3vw, 2rem) auto 0;
-  padding: clamp(1.5rem, 4vw, 3rem);
-  background: linear-gradient(122deg, var(--site-hero-start), var(--site-hero-end));
-  border: 1px solid var(--site-border-primary);
-  border-radius: 18px;
-}
-.hero-title {
-  font-size: clamp(2.4rem, 4.7vw, 4.4rem);
-  font-weight: 750;
-  line-height: 1.06;
-  letter-spacing: -0.045em;
-  margin: 0 0 1.15rem;
-  color: var(--site-text-primary);
-}
-.hero-subtitle {
-  font-size: clamp(1rem, 1.6vw, 1.2rem);
-  color: var(--site-text-secondary);
-  max-width: 36rem;
-  margin: 0 0 1.65rem;
-  line-height: 1.6;
-}
-.hero-buttons {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-.hero-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--site-accent);
-  color: var(--site-accent-text);
-  padding: 12px 24px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  border: none;
-  cursor: pointer;
-  box-shadow: var(--site-shadow-button);
-  font-size: 16px;
-  font-family: inherit;
-  min-width: 120px;
-}
-.hero-button:hover {
-  background-color: var(--site-hover-bg);
-  color: var(--site-accent);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
-}
-.hero-button:active {
-  transform: translateY(0px);
-  box-shadow: var(--site-shadow-inset);
-}
-.hero-button-secondary {
-  background-color: var(--site-surface);
-  color: var(--site-text-primary);
-  border: 1px solid var(--site-border-secondary);
-  box-shadow: var(--site-shadow-button);
-}
-.hero-button-secondary:hover {
-  background-color: var(--site-hover-bg);
-  border-color: var(--site-accent);
-  color: var(--site-accent);
-  transform: translateY(-1px);
-}
-.hero-demo {
-  display: block;
-  width: min(100%, 470px);
-  justify-self: center;
-  aspect-ratio: 1850 / 1450;
-  object-fit: contain;
-  background-color: #1c182a;
-  border: 1px solid var(--site-border-primary);
-  border-radius: 12px;
-  box-shadow: var(--site-shadow-soft);
-}
-.feature-overview {
-  max-width: var(--max-content-width);
-  margin: 0 auto;
-  padding: 1.5rem var(--content-padding) 2rem;
-}
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0.85rem;
-  padding-top: 0.35rem;
-}
-.feature-card {
-  background: var(--site-surface);
-  border: 1px solid var(--site-border-primary);
-  border-radius: 10px;
-  padding: 1rem;
-  box-shadow: var(--site-shadow-soft);
-}
-.feature-card::before {
-  content: '';
-  display: block;
-  width: 2.5rem;
-  height: 0.22rem;
-  margin-bottom: 0.8rem;
-  border-radius: 1rem;
-  background: var(--site-feature-colors);
-}
-.feature-card h3 {
-  font-size: 1.05rem;
-  line-height: 1.35;
-  margin: 0 0 0.35rem;
-}
-.feature-card p {
-  color: var(--site-text-secondary);
-  line-height: 1.5;
-  margin: 0;
-}
-.examples-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--card-gap);
-  margin-top: 40px;
-}
-.example-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--content-padding);
-}
-.example-card {
-  background-color: var(--site-surface);
-  border: 1px solid var(--site-border-primary);
-  border-radius: 10px;
-  padding: 24px;
-  transition: all 0.2s ease-out;
-  box-shadow: var(--site-shadow-soft);
-  position: relative;
-  overflow: hidden;
-  width: fit-content;
-  max-width: 400px;
-}
-.example-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--site-animation-glow);
-  border-color: var(--site-accent);
-}
-.example-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--site-accent), transparent);
-  transition: left 0.5s ease;
-}
-.example-card:hover::before {
-  left: 100%;
-}
-.example-title {
-  margin: 0 0 12px 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--site-text-primary);
-}
-.example-description {
-  margin: 0 0 20px 0;
-  color: var(--site-text-secondary);
-  line-height: 1.6;
-}
-.example-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--site-surface);
-  color: var(--site-accent);
-  text-decoration: none;
-  font-weight: 500;
-  padding: 8px 16px;
-  border: 1px solid var(--site-accent);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  box-shadow: var(--site-shadow-button);
-  font-size: 14px;
-  min-width: 100px;
-}
-.example-link:hover {
-  background-color: var(--site-accent);
-  color: var(--site-accent-text);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
-}
-.example-link:active {
-  transform: translateY(0px);
-  box-shadow: var(--site-shadow-inset);
-}
-.blog-content {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: var(--content-padding);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.blog-list {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  margin-top: 40px;
-}
-.blog-card {
-  width: 100%;
-  background-color: var(--site-bg-primary);
-  border: 1px solid var(--site-border-primary);
-  border-radius: 10px;
-  padding: 24px;
-  transition: all 0.2s ease;
-  box-shadow: var(--site-shadow-soft);
-}
-.blog-card:hover {
-  box-shadow: var(--site-animation-glow);
-  border-color: var(--site-accent);
-}
-.section {
-  margin: 60px 0;
-}
-.section-title {
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 20px;
-  color: var(--site-text-primary);
-}
-.section-content {
-  color: var(--site-text-secondary);
-  line-height: 1.8;
-  font-size: 1.1rem;
-}
-code {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
-  font-size: 0.9em;
-  background-color: var(--site-menu-hover-bg);
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--site-border-primary);
-}
-pre code {
-  background-color: transparent;
-  padding: 0;
-  border: none;
-}
-.getting-started-inline {
-  background-color: var(--site-bg-primary);
-  border: 1px solid var(--site-border-primary);
-  border-radius: 10px;
-  max-width: 62rem;
-  padding: var(--content-padding);
-  margin: 1.25rem auto 2rem;
-  scroll-margin-top: calc(var(--header-height) + 1rem);
-  box-shadow: var(--site-shadow-soft);
-}
-.getting-started-inline .cell-editor-container {
-  margin-bottom: 20px;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-}
-.getting-started-inline .cell-editor {
-  width: 100% !important;
-  max-width: 100% !important;
-}
-.getting-started-inline .book-cells-area .fit-content {
-  width: 100% !important;
-  max-width: 100% !important;
-}
-.getting-started-inline .cell-output {
-  background-color: var(--site-menu-hover-bg);
-  border-radius: 6px;
-  border: 1px solid var(--site-border-primary);
-}
-.getting-started-inline .markdown-body {
-  padding: clamp(0.75rem, 2vw, 1.5rem);
-}
-.cell-output canvas[data-jp-suppress-context-menu] {
-  max-width: 100%;
-  height: auto;
-}
-.getting-started-inline .hover-buttons {
-  display: none !important;
-}
-.getting-started-inline .new-cell-menu {
-  display: none !important;
-}
-@media (max-width: 768px) {
-  .hero-section {
-    grid-template-columns: 1fr;
-  }
-  .example-notebook .real-book-container {
-    flex-direction: column;
-  }
-  .example-notebook .book-toc-sidebar {
-    width: 100% !important;
-    max-height: 15rem;
-  }
-  .examples-grid {
-    grid-template-columns: 1fr !important;
-  }
-  :root {
-    --content-padding: 20px;
-  }
-  .getting-started-inline {
-    padding: 20px;
-  }
-  .getting-started-inline .markdown-body {
-    max-width: 100% !important;
-    overflow-wrap: break-word !important;
-  }
-  .getting-started-inline .markdown-body * {
-    max-width: 100% !important;
-  }
-}
-@media (max-width: 480px) {
-  .bonitobook-header {
-    position: relative;
-  }
-  .header-content {
-    gap: 0.3rem;
-  }
-  .getting-started-inline {
-    scroll-margin-top: 0;
-  }
-  .nav-item {
-    padding: 0.5rem;
-    font-size: 0.9rem;
-  }
-  .getting-started-inline .cell-editor {
-    padding: 5px !important;
-  }
-  .getting-started-inline .book-cells-area {
-    padding: 10px !important;
-  }
+</style><style>@font-face {
+  font-family: 'Source Sans 3';
+  src: url(../../bonito/woff2/source-sans-35103104714196309437.woff2);
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
 }
 </style><style>@media (prefers-color-scheme: light) {
   :root {
@@ -832,8 +321,8 @@ html .noUi-marker {
 html .noUi-value {
   color: var(--bonito-widget-fg, inherit);
 }
-</style><link rel="icon" href="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><script src="../../bonito/js/Monaco.bundled8162414694735666767.js" type="module"></script></head><body><script type="module">Bonito.init_session("81345d5d-e176-4172-aa49-a7360df33ee8", Bonito.fetch_binary('../../bonito/bin/8c02ab65c46789da451eb0a67529439b697616dd-2145791416188693733.bin'), "root", false);
-</script><div id="81345d5d-e176-4172-aa49-a7360df33ee8" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><a class="header-title" href="../../" data-jscall-id="4"><img alt="" class="brand-mark" data-jscall-id="5" src="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><span data-jscall-id="6">BonitoBook</span></a><nav class="bonitobook-navbar" data-jscall-id="7" aria-_label="Documentation"><a class="nav-item" href="../../" data-jscall-id="8">Home</a><a class="nav-item" href="../../examples" data-jscall-id="9">Examples</a><a class="nav-item" href="../../howto" data-jscall-id="10">Guides</a><a class="nav-item" href="../../blog" data-jscall-id="11">Blog</a></nav></div></header><main class="main-content" data-jscall-id="12"><div class="example-notebook" data-jscall-id="13"><div data-jscall-id="14"><div style="display:contents" data-jscall-id="16"><div class="bonito-fragment" id="57113d65-aca4-4e77-ab16-43b8a72db71f" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="17"><style data-jscall-id="18"></style><style data-jscall-id="19">:root {
+</style><link rel="icon" href="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><link href="../../bonito/css/site18174045179244025765.css" rel="stylesheet" type="text/css" /><script src="../../bonito/js/Monaco.bundled4152004869048797649.js" type="module"></script></head><body><script type="module">Bonito.init_session("96ae2667-0df2-4a49-946a-63298dec6e4b", Bonito.fetch_binary('../../bonito/bin/1ebeb8a39e558aa899864be4c75676d6c7986ae6-2293922549265414118.bin'), "root", false);
+</script><div id="96ae2667-0df2-4a49-946a-63298dec6e4b" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><a class="header-title" href="../../" data-jscall-id="4"><img alt="" height="32" class="brand-mark" data-jscall-id="5" src="../../bonito/svg/bonitobook-logo393187969052760531.svg" width="32" /><span data-jscall-id="6">BonitoBook</span></a><nav class="bonitobook-navbar" data-jscall-id="7" aria-label="Documentation"><a class="nav-item" href="../../" data-jscall-id="8" aria-current="false">Home</a><a class="nav-item" href="../../examples" data-jscall-id="9" aria-current="false">Examples</a><a class="nav-item" href="../../howto" data-jscall-id="10" aria-current="page">Guides</a><a class="nav-item" href="../../blog" data-jscall-id="11" aria-current="false">Blog</a></nav></div></header><main class="main-content" data-jscall-id="12"><div class="example-notebook" data-jscall-id="13"><div data-jscall-id="14"><div style="display:contents" data-jscall-id="16"><div class="bonito-fragment" id="776bad23-8f51-478b-9e21-eef0dd983417" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="17"><style data-jscall-id="18"></style><style data-jscall-id="19">:root {
   --editor-width: 90ch;
   --editor-min-width: 25rem;
   --editor-max-width: 95vw;
@@ -1246,6 +735,10 @@ body:not(.logmode-console) .book-bottom-panel {
 .logmode-option {
   border: 1px solid var(--border-secondary);
   border-radius: var(--border-radius-small);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   padding: var(--spacing-sm) var(--spacing-md);
   cursor: pointer;
   transition: background-color var(--transition-fast);
@@ -1253,15 +746,17 @@ body:not(.logmode-console) .book-bottom-panel {
 .logmode-option:hover {
   background-color: var(--hover-bg);
 }
-.logmode-option.active {
+.logmode-option[aria-pressed=true] {
   border-color: var(--accent-blue);
   background-color: var(--menu-hover-bg);
 }
 .logmode-option-label {
+  display: block;
   font-weight: 500;
   font-size: var(--font-size-sm);
 }
 .logmode-option-desc {
+  display: block;
   color: var(--text-secondary);
   font-size: var(--font-size-xs);
   margin-top: 2px;
@@ -1585,6 +1080,11 @@ body:not(.logmode-console) .book-bottom-panel {
   align-items: center;
   justify-content: center;
 }
+.small-button > img.codicon {
+  width: 1.2em;
+  height: 1.2em;
+  object-fit: contain;
+}
 .toggle-button.active {
   background-color: var(--hover-bg);
   color: var(--text-primary);
@@ -1717,7 +1217,7 @@ body:not(.logmode-console) .book-bottom-panel {
   line-height: 1;
   z-index: var(--z-base);
 }
-.new-cell-menu:hover .new-cell-plus {
+.new-cell-menu:hover .new-cell-plus, .new-cell-menu:focus-within .new-cell-plus {
   opacity: 1;
 }
 .new-cell-buttons {
@@ -1737,7 +1237,7 @@ body:not(.logmode-console) .book-bottom-panel {
   border-radius: var(--border-radius-small);
   box-shadow: 0 1px 4px 0 var(--shadow-color-soft);
 }
-.new-cell-menu:hover .new-cell-buttons {
+.new-cell-menu:hover .new-cell-buttons, .new-cell-menu:focus-within .new-cell-buttons {
   opacity: 1;
   visibility: visible;
 }
@@ -2485,7 +1985,7 @@ body:not(.logmode-console) .book-bottom-panel {
     outline-offset: -2px;
   }
 }
-@media (hover: none) {
+@media (hover: none) and (pointer: coarse) {
   .hover-buttons {
     position: fixed;
     top: auto;
@@ -2513,6 +2013,6 @@ body:not(.logmode-console) .book-bottom-panel {
     display: none;
   }
 }
-</style></div><div style="display:contents" data-jscall-id="20"><script data-jscall-id="21" type="module">Bonito.init_session("57113d65-aca4-4e77-ab16-43b8a72db71f", null, "sub", false);
-</script><span data-jscall-id="15"></span></div></div></div><div data-jscall-id="22"><div class=" bs-136057b7471a4427" style="" data-jscall-id="23"><div class=" bs-ae9fc6c4e4ae87c5" style="" data-jscall-id="24"><div data-jscall-id="25"><div class="book-main-menu" data-jscall-id="26"><div class="saving small-menu-bar" data-jscall-id="27"><a class="small-button" href="../../bonito/bin/ce67ad51f18a009b3e52f702fe5171306c44282d-54039510225641824.bin" data-jscall-id="28" download="bonitobook-plugin.md" aria-_label="Download Markdown notebook"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="29" src="../../bonito/svg/markdown5122053856860942473.svg" /></a><div onclick="" class="small-button" data-jscall-id="30"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="31" src="../../bonito/svg/file-pdf10350221278639379597.svg" /></div></div></div><div data-jscall-id="32"><div class="cell-editor-container editor-collapsed" id="1" data-jscall-id="33"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="34" id="1-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="35"><div class="hover-buttons" id="1-hover" data-jscall-id="36"><div draggable="true" class="drag-handle small-button" data-jscall-id="37" title="Drag to move the cell"><img class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="38" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="39" title="Run cell (Shift+Enter)"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="40" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="41" title="Show or hide the code"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="42" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="43" title="Show or hide what the cell printed"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="44" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="45" title="Show or hide the output"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="46" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="47" title="Delete cell"><img class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="48" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor hide-vertical" id="1-card-content" data-jscall-id="49" style="position: relative;"><div data-jscall-id="50"><div class="monaco-editor-div language-markdown hide-horizontal" data-jscall-id="51"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="53"><div class="terminal-output" style="" data-jscall-id="54"><span data-jscall-id="55"></span></div></div><img class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="56" src="../../bonito/svg/markdown5122053856860942473.svg" /></div><div data-jscall-id="57" tabindex="0"><div class="cell-output cell-output-markdown " data-jscall-id="52"><div style="display:contents" data-jscall-id="87"><div class="bonito-fragment" id="6f77a9a1-50ce-401c-b914-725aa61ee280" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="88"><style data-jscall-id="89"></style></div><div style="display:contents" data-jscall-id="90"><script data-jscall-id="91" type="module">Bonito.init_session("6f77a9a1-50ce-401c-b914-725aa61ee280", Bonito.fetch_binary('../../bonito/bin/18a9ea3c9b90cb70b8411fff00d14b351fc5bf93-1085204221669981662.bin'), "sub", false);
-</script><span data-jscall-id="58"><div class="markdown-body" data-jscall-id="59"><h1 id="Write a notebook plugin" data-jscall-id="60">Write a notebook plugin</h1><p data-jscall-id="61">A plugin wraps a regular notebook and defines how to render it. Cells, data, and code still belong to the underlying <code data-jscall-id="62">BonitoBook.Book</code>.</p><h2 id="Add a layout to a notebook" data-jscall-id="63">Add a layout to a notebook</h2><p data-jscall-id="64">For <code data-jscall-id="65">notes.md</code>, put the following in <code data-jscall-id="66">.notes-bbook/book.jl</code>. The loader also looks for <code data-jscall-id="67">.bbook/book.jl</code> when you share a configuration folder across notebooks.</p><div data-jscall-id="68"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="69"></div></div><p data-jscall-id="70">Open the file with <code data-jscall-id="71">BonitoBook.book&#40;&#34;notes.md&#34;; title&#61;&#34;Experiment 1&#34;&#41;</code>. BonitoBook creates the underlying book, then passes it and the plugin&#39;s keyword arguments to the layout module&#39;s <code data-jscall-id="72">create_book</code> function.</p><p data-jscall-id="73">To select an existing plugin explicitly, pass its module as <code data-jscall-id="74">plugin</code>.</p><div data-jscall-id="75"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="76"></div></div><h2 id="Style or reuse the layout" data-jscall-id="77">Style or reuse the layout</h2><p data-jscall-id="78">Keep the theme in <code data-jscall-id="79">style.jl</code> and scope layout rules to the wrapper class, such as <code data-jscall-id="80">.lab-notes</code>. Start with <a href="https://bonitobook.org/website/howto/customize-styling/" data-jscall-id="81">the styling guide</a>. To copy a packaged plugin&#39;s styles and assets into a notebook, use <a href="https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/plugin_template_system.md" data-jscall-id="82">plugin templates</a>.</p><p data-jscall-id="83"><a href="https://bonitobook.org/website/examples/slideshow_example/" data-jscall-id="84">Slideshow</a> · <a href="https://bonitobook.org/website/examples/draggable_example/" data-jscall-id="85">Draggable cells</a> · <a href="https://bonitobook.org/website/examples/book-example/" data-jscall-id="86">Book layout</a></p></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="92"></div></div></div><div class="new-cell-menu" data-jscall-id="93"><div onclick="" class="new-cell-plus" data-jscall-id="94"><div data-jscall-id="95"><div class="tooltip-container" data-jscall-id="96"><div data-jscall-id="97">&#43;</div><div class="tooltip-text tooltip-top" data-jscall-id="98">Add new markdown cell &#40;same as above&#41;</div></div></div></div><div class="new-cell-buttons" data-jscall-id="99"><div data-jscall-id="100"><div class="tooltip-container" data-jscall-id="101"><button onclick="" class="small-button " data-jscall-id="102"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="103" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="104">Add new julia cell</div></div></div><div data-jscall-id="105"><div class="tooltip-container" data-jscall-id="106"><button onclick="" class="small-button " data-jscall-id="107"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="108" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="109">Add new python cell</div></div></div><div data-jscall-id="110"><div class="tooltip-container" data-jscall-id="111"><button onclick="" class="small-button " data-jscall-id="112"><img class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="113" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="114">Add new markdown cell</div></div></div></div></div></div></div></div></div></div></div></div></main></div></div></body></html>
+</style></div><div style="display:contents" data-jscall-id="20"><script data-jscall-id="21" type="module">Bonito.init_session("776bad23-8f51-478b-9e21-eef0dd983417", null, "sub", false);
+</script><span data-jscall-id="15"></span></div></div></div><div data-jscall-id="22"><div class=" bs-136057b7471a4427" style="" data-jscall-id="23"><div class=" bs-ae9fc6c4e4ae87c5" style="" data-jscall-id="24"><div data-jscall-id="25"><div class="book-main-menu" data-jscall-id="26"><div class="saving small-menu-bar" data-jscall-id="27"><a class="small-button" href="../../bonito/bin/ce67ad51f18a009b3e52f702fe5171306c44282d-54039510225641824.bin" data-jscall-id="28" download="bonitobook-plugin.md" aria-label="Download Markdown notebook"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="29" src="../../bonito/svg/markdown5122053856860942473.svg" /></a><button onclick="" class="small-button" data-jscall-id="30" type="button" aria-label="Print, or save as PDF"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="31" src="../../bonito/svg/file-pdf10350221278639379597.svg" /></button></div></div><div data-jscall-id="32"><div class="cell-editor-container editor-collapsed" id="1" data-jscall-id="33"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="34" id="1-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="35"><div class="hover-buttons" id="1-hover" data-jscall-id="36"><div draggable="true" class="drag-handle small-button" data-jscall-id="37" title="Drag to move the cell"><img alt="" class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="38" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="39" title="Run cell (Shift+Enter)" type="button"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="40" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="41" title="Show or hide the code"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="42" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="43" title="Show or hide what the cell printed"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="44" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="45" title="Show or hide the output"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="46" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="47" title="Delete cell"><img alt="" class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="48" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor hide-vertical" id="1-card-content" data-jscall-id="49" style="position: relative;"><div data-jscall-id="50"><div class="monaco-editor-div language-markdown hide-horizontal" data-jscall-id="51"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="53"><div class="terminal-output" style="" data-jscall-id="54"><span data-jscall-id="55"></span></div></div><img alt="" class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="56" src="../../bonito/svg/markdown5122053856860942473.svg" /></div><div data-jscall-id="57" tabindex="0"><div class="cell-output cell-output-markdown " data-jscall-id="52"><div style="display:contents" data-jscall-id="87"><div class="bonito-fragment" id="204dfcc8-6022-4fe0-bdc3-149e421e6cae" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="88"><style data-jscall-id="89"></style></div><div style="display:contents" data-jscall-id="90"><script data-jscall-id="91" type="module">Bonito.init_session("204dfcc8-6022-4fe0-bdc3-149e421e6cae", Bonito.fetch_binary('../../bonito/bin/bd1001d78a316739bca831384335af4afd110b20-7457622415052558204.bin'), "sub", false);
+</script><span data-jscall-id="58"><div class="markdown-body" data-jscall-id="59"><h1 id="Write a notebook plugin" data-jscall-id="60">Write a notebook plugin</h1><p data-jscall-id="61">A plugin wraps a regular notebook and defines how to render it. Cells, data, and code still belong to the underlying <code data-jscall-id="62">BonitoBook.Book</code>.</p><h2 id="Add a layout to a notebook" data-jscall-id="63">Add a layout to a notebook</h2><p data-jscall-id="64">For <code data-jscall-id="65">notes.md</code>, put the following in <code data-jscall-id="66">.notes-bbook/book.jl</code>. The loader also looks for <code data-jscall-id="67">.bbook/book.jl</code> when you share a configuration folder across notebooks.</p><div data-jscall-id="68"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="69"></div></div><p data-jscall-id="70">Open the file with <code data-jscall-id="71">BonitoBook.book&#40;&#34;notes.md&#34;; title&#61;&#34;Experiment 1&#34;&#41;</code>. BonitoBook creates the underlying book, then passes it and the plugin&#39;s keyword arguments to the layout module&#39;s <code data-jscall-id="72">create_book</code> function.</p><p data-jscall-id="73">To select an existing plugin explicitly, pass its module as <code data-jscall-id="74">plugin</code>.</p><div data-jscall-id="75"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="76"></div></div><h2 id="Style or reuse the layout" data-jscall-id="77">Style or reuse the layout</h2><p data-jscall-id="78">Keep the theme in <code data-jscall-id="79">style.jl</code> and scope layout rules to the wrapper class, such as <code data-jscall-id="80">.lab-notes</code>. Start with <a href="https://bonitobook.org/website/howto/customize-styling/" data-jscall-id="81">the styling guide</a>. To copy a packaged plugin&#39;s styles and assets into a notebook, use <a href="https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/plugin_template_system.md" data-jscall-id="82">plugin templates</a>.</p><p data-jscall-id="83"><a href="https://bonitobook.org/website/examples/slideshow_example/" data-jscall-id="84">Slideshow</a> · <a href="https://bonitobook.org/website/examples/draggable_example/" data-jscall-id="85">Draggable cells</a> · <a href="https://bonitobook.org/website/examples/book-example/" data-jscall-id="86">Book layout</a></p></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="92"></div></div></div><div class="new-cell-menu" data-jscall-id="93"><div data-jscall-id="94"><div class="tooltip-container" data-jscall-id="95"><button onclick="" class="new-cell-plus" data-jscall-id="96" type="button" aria-label="Add a Markdown cell (same as above)">&#43;</button><div class="tooltip-text tooltip-top" data-jscall-id="97">Add a Markdown cell &#40;same as above&#41;</div></div></div><div class="new-cell-buttons" data-jscall-id="98"><div data-jscall-id="99"><div class="tooltip-container" data-jscall-id="100"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="101" type="button" aria-label="Add a Julia cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="102" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="103">Add a Julia cell</div></div></div><div data-jscall-id="104"><div class="tooltip-container" data-jscall-id="105"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="106" type="button" aria-label="Add a Python cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="107" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="108">Add a Python cell</div></div></div><div data-jscall-id="109"><div class="tooltip-container" data-jscall-id="110"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="111" type="button" aria-label="Add a Markdown cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="112" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="113">Add a Markdown cell</div></div></div></div></div></div></div></div></div></div></div></div></main></div></div></body></html>
