@@ -199,7 +199,8 @@ export class MonacoEditor {
         init_callback,
         hiding_direction,
         visible,
-        theme
+        theme,
+        font_size = null
     ) {
         this.editor_div = editor_div;
         this.options = options;
@@ -211,6 +212,11 @@ export class MonacoEditor {
         this.theme_obs = theme;
         this.on_theme = (new_theme) => this.set_theme(new_theme);
         theme.on(this.on_theme);
+        this.font_size = options.fontSize == null ? font_size : null;
+        this.on_font_size = (fontSize) => {
+            if (this.initialized) this.update_options({ fontSize });
+        };
+        this.font_size?.on(this.on_font_size);
         this.editor = new Promise((resolve) => {
             this.resolve_setup = resolve;
         });
@@ -235,7 +241,8 @@ export class MonacoEditor {
             const div = this.editor_div;
             const in_cell = !div.classList.contains("file-editor");
             const options = NARROW_SCREEN.matches ? narrow_options(this.options, in_cell) : this.options;
-            const editor = monaco.editor.create(div, options);
+            const fontSize = this.font_size?.value;
+            const editor = monaco.editor.create(div, fontSize == null ? options : { ...options, fontSize });
             div._editor_instance = this.editor;
             this.set_theme(this.theme);
             this.initialized = true;
@@ -252,6 +259,7 @@ export class MonacoEditor {
         if (this.disposed) return;
         this.disposed = true;
         this.theme_obs.off(this.on_theme);
+        this.font_size?.off(this.on_font_size);
         this.editor_div.dispatchEvent(new CustomEvent("monaco-editor-disposed", { bubbles: true }));
         if (this.initialized) this.editor.then((editor) => editor.dispose());   // and its model
     }

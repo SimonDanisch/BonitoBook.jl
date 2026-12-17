@@ -1,5 +1,12 @@
+"""
+    generate_style(book; editor_font_size=14, ...)
+
+Generate the notebook stylesheet. Set `editor_font_size` to change the font
+size of the code editor in pixels.
+"""
 function generate_style(book;
         light_theme = nothing,
+        editor_font_size::Real = 14,
         # All layout/theme parameters with defaults...
         editor_width = "90ch",
         editor_min_width = "25rem",
@@ -93,7 +100,9 @@ function generate_style(book;
         ui_styles = Styles()
     )
 
-    # Set Makie theme and Monaco editor based on system preference
+    if editor_font_size != book.editor_font_size[]
+        book.editor_font_size[] = editor_font_size
+    end
 
     # Define theme media queries based on light_theme setting
     light_media_query = if light_theme === nothing

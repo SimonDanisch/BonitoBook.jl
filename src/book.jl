@@ -38,6 +38,7 @@ mutable struct Book <: AbstractBook
     current_cell::Observable{Union{CellEditor,Nothing}}
     theme_preference::Observable{String}
     monaco_theme::Observable{String}
+    editor_font_size::Observable{Float64}
     completions::Bool
     cell_id_counter::Ref{Int}  # Counter for assigning unique cell IDs
     last_save_hash::Ref{UInt64}  # Hash of file after last save (prevents self-triggering)
@@ -258,7 +259,8 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
     book = Book(
         markdown_file, folder, editors, runner, progress, nothing, Dict{String,Any}(),
         global_logging_widget, style_eval, spinner, current_cell, theme_preference, monaco_theme,
-        completions, cell_id_counter, Ref(UInt64(0)), nothing, all_blocks_as_cell, false, logging_mode, console_log,
+        Observable(14.0), completions,
+        cell_id_counter, Ref(UInt64(0)), nothing, all_blocks_as_cell, false, logging_mode, console_log,
     )
     for cell in book.cells
         cell.book = book  # Set back-reference to the parent book
@@ -1052,6 +1054,7 @@ end
 
 function standard_setup!(session::Session, book::Book)
     book.session = session
+    session.metadata[:current_book] = book
 
     # Observable for receiving cell move messages from JS drag & drop
     move_cell_obs = Observable(Dict{String,Any}())

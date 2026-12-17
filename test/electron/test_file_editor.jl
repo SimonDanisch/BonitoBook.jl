@@ -87,6 +87,7 @@ try
         style = read(joinpath(book.folder, "style.jl"), String)
         edited_style = replace(style,
             "    # editor_width = \"90ch\"," => "    editor_width = \"44ch\",",
+            r"(?m)^    # editor_font_size = .*$" => "    editor_font_size = 20,",
             r"(?m)^    # text_font = .*$" => "    text_font = \"Georgia, serif\",")
         TH.click_mouse(ctx, TH.Input.Sel("$shown_tab .monaco-editor"; rel=(0.4, 0.3)))
         TH.select_all(ctx)
@@ -99,6 +100,10 @@ try
         record("the saved text font reaches the notebook prose",
             TH.wait_for(ctx, """
                 getComputedStyle(document.querySelector('.cell-output-markdown p')).fontFamily.includes('Georgia')
+                """))
+        record("the saved code font size reaches the mounted cell editors",
+            TH.wait_for(ctx, """
+                getComputedStyle(document.querySelector('.cell-editor .language-julia .view-lines')).fontSize === '20px'
                 """))
         record("and the file on disk the new line",
                @TH.test_true occursin("    editor_width = \"44ch\",", read(joinpath(book.folder, "style.jl"), String)))
