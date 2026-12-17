@@ -98,5 +98,5 @@ Markdown cells also render LaTeX. Put an equation inside a fenced `latex` block.
 - Start a Julia cell with `]add` for package commands or `?` for help. For example, `]add WGLMakie` installs the plotting backend into your active project.
 - For a custom theme, edit `style.jl` in the notebook's configuration folder. The style file returns a Bonito `Styles` value.
 - Open the toolbar menu to export a rendered HTML copy, editable Markdown, a Jupyter notebook, a Quarto document, or a ZIP with the project files and data. Choose **Print, or save as PDF** to open the browser's print dialog.
-- To include evaluated outputs in Markdown, run the cells and call `BonitoBook.export_md_with_results("report.md", book)` with the open `Book`. Keep the browser open for WGLMakie image capture and share the linked assets alongside the report.
+- To include evaluated outputs in Markdown, run the cells you want to share, then run `BonitoBook.export_md_with_results("report.md", current_book())` in a Julia cell in the same notebook. Keep the browser open for WGLMakie image capture and share the linked assets alongside the report.
 ````
