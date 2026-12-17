@@ -1,0 +1,51 @@
+Èºk”Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇ1Ç.j“Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÔÈW•Èk”Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇCÇ@j“Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇ‘Çe’¥47177¦O(h^2)ÈŒ‚§payloadÈtf“³9816073312201180833Çh¥47177Úconst elem = Bonito.lookup_node("598");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('9816073312201180833').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2È k”Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇbÇ_j“Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇ1‘Ç-e’¥47178Ù$-\frac{h^2}{12}f^{\prime\prime}(\xi)ÈŒ‚§payloadÈtf“³4612654924661725804Çh¥47178Úconst elem = Bonito.lookup_node("601");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('4612654924661725804').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇCÇ@j“Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇ‘Çe’¥47179¦O(h^4)ÈŽ‚§payloadÈvf“´14318940297390053206Çh¥47179Úconst elem = Bonito.lookup_node("607");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('14318940297390053206').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇXÇUj“Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇ'‘Ç#e’¥47180»-\frac{h^4}{90}f^{(4)}(\xi)ÈŽ‚§payloadÈvf“´15736606314105085138Çh¥47180Úconst elem = Bonito.lookup_node("610");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('15736606314105085138').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇFÇCj“Ù$c79401c1-a3ae-42cb-91d7-b0f587204b5d£subÇ‘Çe’¥47181©O(h^{2n})ÈŽ‚§payloadÈvf“´17127836658695120178Çh¥47181Úconst elem = Bonito.lookup_node("616");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('17127836658695120178').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2
