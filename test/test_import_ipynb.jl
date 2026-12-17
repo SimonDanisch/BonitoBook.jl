@@ -28,7 +28,7 @@ using BonitoBook
                 Dict("cell_type" => "code", "source" => ["1 + ", "1"],
                      "metadata" => Dict("bonitobook" => Dict("id" => 11))),
             ])
-        text = BonitoBook.JSON3.write(notebook)
+        text = BonitoBook.JSON.json(notebook)
         write(path, text)
         parsed = BonitoBook.read_ipynb(path)
         @test parsed == BonitoBook.read_ipynb(IOBuffer(text))

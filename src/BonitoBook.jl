@@ -9,7 +9,7 @@ using UUIDs
 using Pkg
 using Logging
 using Bonito.HTTP
-using JSON3
+using JSON
 using Observables
 using TOML
 import BonitoWidgets

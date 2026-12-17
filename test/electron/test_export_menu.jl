@@ -177,7 +177,7 @@ try
                         timeout = 10.0)
         record("book.ipynb written by ipynb export", @TH.test_true ok)
         if ok
-            notebook = BonitoBook.JSON3.read(read(ipynb_file, String))
+            notebook = BonitoBook.JSON.parse(read(ipynb_file, String))
             record("Jupyter uses the Julia kernel for Julia imports",
                    @TH.test_true notebook.metadata.kernelspec.language == "julia")
             record("Jupyter cell IDs are unique",
