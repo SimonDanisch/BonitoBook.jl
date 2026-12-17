@@ -32,8 +32,10 @@ This creates the Markdown file if needed, starts a local Julia server, and opens
 ```julia
 using BonitoBook
 
-examples = joinpath(pkgdir(BonitoBook), "docs", "examples")
-BonitoBook.book(joinpath(examples, "intro.md"))
+example = joinpath(pkgdir(BonitoBook), "docs", "examples", "intro.md")
+notebook = "bonitobook-intro.md"
+isfile(notebook) || write(notebook, read(example))
+BonitoBook.book(notebook)
 ```
 
 To run every cell in that notebook, install and load `WGLMakie`, `PythonCall`, and `CondaPkg` in the same project. The [examples directory](docs/examples) also contains a [Makie slideshow](docs/examples/slideshow_example.md), a [draggable layout](docs/examples/draggable_example.md), and a [Sunny.jl notebook](docs/examples/sunny.md).
@@ -41,8 +43,14 @@ To run every cell in that notebook, install and load `WGLMakie`, `PythonCall`, a
 ## Export Markdown with rendered outputs
 
 The Markdown menu item saves editable notebook source. To make a report with
-outputs, call `BonitoBook.export_md_with_results("report.md", book)` after running
-the cells. Here `book` is the open `Book` instance. Keep the browser open to
+outputs, evaluate the cells you want to include, then run this in a Julia cell
+in the same notebook.
+
+```julia
+BonitoBook.export_md_with_results("report.md", current_book())
+```
+
+The report is written to Julia's working directory. Keep the browser open to
 capture WGLMakie figures as PNG images. When sharing the report, include the
 linked files from the book's `data/output` folder.
 
