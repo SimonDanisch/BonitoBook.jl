@@ -35,15 +35,19 @@ const monaco = Promise.resolve(monacoApi);
 // system changes while the book uses automatic colors.
 const dark_scheme = window.matchMedia("(prefers-color-scheme: dark)");
 function apply_system_theme() {
-    monaco.then((m) => m.editor.setTheme(dark_scheme.matches ? "vs-dark" : "vs"));
+    const preference = document.documentElement.dataset.bonitobookTheme;
+    const dark = preference ? preference === "dark" : dark_scheme.matches;
+    monaco.then((m) => m.editor.setTheme(dark ? "vs-dark" : "vs"));
 }
 
 function apply_monaco_theme(theme) {
     if (theme === "default") {
         dark_scheme.addEventListener("change", apply_system_theme);
+        window.addEventListener("bonitobook-theme-change", apply_system_theme);
         apply_system_theme();
     } else {
         dark_scheme.removeEventListener("change", apply_system_theme);
+        window.removeEventListener("bonitobook-theme-change", apply_system_theme);
         monaco.then((m) => m.editor.setTheme(theme));
     }
 }

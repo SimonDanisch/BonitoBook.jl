@@ -11,6 +11,36 @@ const SITE_FONT = Styles(CSS("@font-face",
     "font-weight" => "400 700",
     "font-display" => "swap"))
 
+function ThemeToggle()
+    button = DOM.button("Dark mode"; type="button", class="site-theme-toggle", ariaPressed="false")
+    setup = js"""
+        const button = $button;
+        const root = document.documentElement;
+        const system = window.matchMedia("(prefers-color-scheme: dark)");
+        const key = "bonitobook-theme";
+        const saved = localStorage.getItem(key);
+        if (saved === "dark" || saved === "light") {
+            root.dataset.bonitobookTheme = saved;
+            window.dispatchEvent(new Event("bonitobook-theme-change"));
+        }
+
+        function update_button() {
+            const theme = root.dataset.bonitobookTheme ?? (system.matches ? "dark" : "light");
+            button.setAttribute("aria-pressed", theme === "dark");
+        }
+        update_button();
+        system.addEventListener("change", update_button);
+        button.addEventListener("click", () => {
+            const theme = button.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+            root.dataset.bonitobookTheme = theme;
+            update_button();
+            window.dispatchEvent(new Event("bonitobook-theme-change"));
+            localStorage.setItem(key, theme);
+        });
+    """
+    return DOM.div(button, setup)
+end
+
 # Header component with BonitoBook styling
 function Header(title::String, navbar)
     return DOM.header(
@@ -20,7 +50,7 @@ function Header(title::String, navbar)
                 DOM.span(title);
                 href=Bonito.Link("/"), class="header-title"
             ),
-            navbar,
+            DOM.div(navbar, ThemeToggle(); class="header-actions"),
             class="header-content"
         ),
         class="bonitobook-header"

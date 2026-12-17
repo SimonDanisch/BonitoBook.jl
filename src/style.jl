@@ -252,66 +252,62 @@ function generate_style(book;
         base_styles
     )
 
-    # Theme color variables
+    # Automatic colors can be overridden by the page hosting the notebook.
+    light_colors = (
+        "--bg-primary" => bg_primary_light,
+        "--bg-secondary" => bg_secondary_light,
+        "--text-primary" => text_primary_light,
+        "--text-secondary" => text_secondary_light,
+        "--border-primary" => border_primary_light,
+        "--border-secondary" => border_secondary_light,
+        "--shadow-color-soft" => shadow_color_soft_light,
+        "--shadow-color-button" => shadow_color_button_light,
+        "--shadow-color-inset" => shadow_color_inset_light,
+        "--glow-color" => glow_color_light,
+        "--hover-bg" => hover_bg_light,
+        "--menu-hover-bg" => menu_hover_bg_light,
+        "--accent-blue" => accent_blue_light,
+        "--icon-color" => icon_color_light,
+        "--icon-hover-color" => icon_hover_color_light,
+        "--icon-filter" => icon_filter_light,
+        "--icon-hover-filter" => icon_hover_filter_light,
+        "--scrollbar-track" => scrollbar_track_light,
+        "--scrollbar-thumb" => scrollbar_thumb_light,
+        "--scrollbar-thumb-hover" => scrollbar_thumb_hover_light,
+    )
+    dark_colors = (
+        "--bg-primary" => bg_primary_dark,
+        "--bg-secondary" => bg_secondary_dark,
+        "--text-primary" => text_primary_dark,
+        "--text-secondary" => text_secondary_dark,
+        "--border-primary" => border_primary_dark,
+        "--border-secondary" => border_secondary_dark,
+        "--shadow-color-soft" => shadow_color_soft_dark,
+        "--shadow-color-button" => shadow_color_button_dark,
+        "--shadow-color-inset" => shadow_color_inset_dark,
+        "--glow-color" => glow_color_dark,
+        "--hover-bg" => hover_bg_dark,
+        "--menu-hover-bg" => menu_hover_bg_dark,
+        "--accent-blue" => accent_blue_dark,
+        "--icon-color" => icon_color_dark,
+        "--icon-hover-color" => icon_hover_color_dark,
+        "--icon-filter" => icon_filter_dark,
+        "--icon-hover-filter" => icon_hover_filter_dark,
+        "--scrollbar-track" => scrollbar_track_dark,
+        "--scrollbar-thumb" => scrollbar_thumb_dark,
+        "--scrollbar-thumb-hover" => scrollbar_thumb_hover_dark,
+    )
+    page_theme = light_theme === nothing ? Styles(
+        CSS(":root[data-bonitobook-theme='light']", light_colors...),
+        CSS(":root[data-bonitobook-theme='dark']", dark_colors...),
+    ) : Styles()
     _theme_styles = Styles(
         Styles(
-            # Light theme colors
-            CSS(
-                light_media_query,
-                CSS(
-                    ":root",
-                    "--bg-primary" => bg_primary_light,
-                    "--bg-secondary" => bg_secondary_light,
-                    "--text-primary" => text_primary_light,
-                    "--text-secondary" => text_secondary_light,
-                    "--border-primary" => border_primary_light,
-                    "--border-secondary" => border_secondary_light,
-                    "--shadow-color-soft" => shadow_color_soft_light,
-                    "--shadow-color-button" => shadow_color_button_light,
-                    "--shadow-color-inset" => shadow_color_inset_light,
-                    "--glow-color" => glow_color_light,
-                    "--hover-bg" => hover_bg_light,
-                    "--menu-hover-bg" => menu_hover_bg_light,
-                    "--accent-blue" => accent_blue_light,
-                    "--icon-color" => icon_color_light,
-                    "--icon-hover-color" => icon_hover_color_light,
-                    "--icon-filter" => icon_filter_light,
-                    "--icon-hover-filter" => icon_hover_filter_light,
-                    "--scrollbar-track" => scrollbar_track_light,
-                    "--scrollbar-thumb" => scrollbar_thumb_light,
-                    "--scrollbar-thumb-hover" => scrollbar_thumb_hover_light,
-                )
-            ),
-
-            # Dark theme colors
-            CSS(
-                dark_media_query,
-                CSS(
-                    ":root",
-                    "--bg-primary" => bg_primary_dark,
-                    "--bg-secondary" => bg_secondary_dark,
-                    "--text-primary" => text_primary_dark,
-                    "--text-secondary" => text_secondary_dark,
-                    "--border-primary" => border_primary_dark,
-                    "--border-secondary" => border_secondary_dark,
-                    "--shadow-color-soft" => shadow_color_soft_dark,
-                    "--shadow-color-button" => shadow_color_button_dark,
-                    "--shadow-color-inset" => shadow_color_inset_dark,
-                    "--glow-color" => glow_color_dark,
-                    "--hover-bg" => hover_bg_dark,
-                    "--menu-hover-bg" => menu_hover_bg_dark,
-                    "--accent-blue" => accent_blue_dark,
-                    "--icon-color" => icon_color_dark,
-                    "--icon-hover-color" => icon_hover_color_dark,
-                    "--icon-filter" => icon_filter_dark,
-                    "--icon-hover-filter" => icon_hover_filter_dark,
-                    "--scrollbar-track" => scrollbar_track_dark,
-                    "--scrollbar-thumb" => scrollbar_thumb_dark,
-                    "--scrollbar-thumb-hover" => scrollbar_thumb_hover_dark,
-                )
-            ),
+            CSS(light_media_query, CSS(":root", light_colors...)),
+            CSS(dark_media_query, CSS(":root", dark_colors...)),
         ),
-        theme_styles
+        page_theme,
+        theme_styles,
     )
 
     # Print and export mode styles
