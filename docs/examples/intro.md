@@ -19,6 +19,8 @@ If the file is new, BonitoBook creates it. The Julia process serves the notebook
 
 For a fixed local port, use `BonitoBook.book("my-notebook.md"; port=8774, openbrowser=false)`. The default address is `127.0.0.1` and the default port is `8773`.
 
+Use `BonitoBook.book("my-notebook.md"; completions=false)` to disable suggestions that query Julia, for example when running Julia on one thread with Whisk. If you embed the notebook as an app, pass `completions=false` to `Book`.
+
 Open an existing Markdown file the same way. Passing a Jupyter `.ipynb` imports it as Markdown, and passing a ZIP exported from BonitoBook imports the notebook and accompanying files.
 
 ## Plotting with Makie
