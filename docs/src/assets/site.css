@@ -1,7 +1,10 @@
 html {
     color-scheme: light dark;
-    background: #f8fbff;
+    background: light-dark(#f8fbff, #101927);
 }
+
+html[data-bonitobook-theme="light"] { color-scheme: light; }
+html[data-bonitobook-theme="dark"] { color-scheme: dark; }
 
 body { margin: 0; }
 
@@ -9,14 +12,14 @@ body { margin: 0; }
 .bonitobook-page * { box-sizing: border-box; }
 
 .bonitobook-page {
-    --page: #f8fbff;
-    --surface: #edf4fe;
-    --card: #fff;
-    --ink: #111d33;
-    --muted: #43536b;
-    --rule: #cbd9ed;
-    --accent: #1358ae;
-    --action-text: #fff;
+    --page: light-dark(#f8fbff, #101927);
+    --surface: light-dark(#edf4fe, #17263b);
+    --card: light-dark(#fff, #152135);
+    --ink: light-dark(#111d33, #f0f6ff);
+    --muted: light-dark(#43536b, #b6c6dd);
+    --rule: light-dark(#cbd9ed, #384b64);
+    --accent: light-dark(#1358ae, #8bc4ff);
+    --action-text: light-dark(#fff, #102135);
     --header-height: 72px;
     --gutter: clamp(1.25rem, 4vw, 2.5rem);
     --site-width: 1320px;
@@ -27,22 +30,7 @@ body { margin: 0; }
     font: 1.125rem/1.5 var(--reading);
 }
 
-@media (prefers-color-scheme: dark) {
-    html { background: #101927; }
-
-    .bonitobook-page {
-        --page: #101927;
-        --surface: #17263b;
-        --card: #152135;
-        --ink: #f0f6ff;
-        --muted: #b6c6dd;
-        --rule: #384b64;
-        --accent: #8bc4ff;
-        --action-text: #102135;
-    }
-}
-
-.bonitobook-page :is(a, video):focus-visible {
+.bonitobook-page :is(a, video, .site-theme-toggle):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
@@ -77,6 +65,29 @@ body { margin: 0; }
 }
 
 .brand-mark { object-fit: contain; }
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.site-theme-toggle {
+    padding: .35rem .7rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+    font: 600 .95rem/1.4 var(--reading);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.site-theme-toggle:is(:hover, [aria-pressed="true"]) {
+    color: var(--accent);
+    border-color: var(--accent);
+}
 
 .bonitobook-navbar {
     display: flex;
@@ -350,6 +361,13 @@ body { margin: 0; }
 @media (max-width: 560px) {
     .bonitobook-header { position: relative; }
     .header-content { gap: .3rem; }
+    .header-actions { display: contents; }
+    .bonitobook-navbar {
+        order: 1;
+        flex-basis: 100%;
+        justify-content: flex-start;
+        margin-inline: -.5rem;
+    }
     .nav-item { padding: .5rem; }
     .hero-title { font-size: clamp(2rem, 9.5vw, 2.65rem); }
 

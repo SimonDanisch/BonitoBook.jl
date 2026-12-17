@@ -45,12 +45,13 @@ function keyboard(ctx, key; modifiers = String[])
     return nothing
 end
 
-function select_all(ctx)
+function raw_key(ctx, key, code, keycode; modifiers=0)
+    event = JSON.json((; key, code, windowsVirtualKeyCode=keycode, modifiers))
     main_process(ctx, """
         const alreadyAttached = wc.debugger.isAttached();
         if (!alreadyAttached) wc.debugger.attach('1.3');
         try {
-            const event = {key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers: 2};
+            const event = $event;
             await wc.debugger.sendCommand('Input.dispatchKeyEvent', {type: 'rawKeyDown', ...event});
             await wc.debugger.sendCommand('Input.dispatchKeyEvent', {type: 'keyUp', ...event});
         } finally {
@@ -60,6 +61,8 @@ function select_all(ctx)
         """)
     return nothing
 end
+
+select_all(ctx) = raw_key(ctx, "a", "KeyA", 65; modifiers=2)
 
 # ── Markdown fixtures ────────────────────────────────────────────────────────
 

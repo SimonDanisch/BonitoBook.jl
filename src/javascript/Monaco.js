@@ -35,15 +35,19 @@ const monaco = Promise.resolve(monacoApi);
 // system changes while the book uses automatic colors.
 const dark_scheme = window.matchMedia("(prefers-color-scheme: dark)");
 function apply_system_theme() {
-    monaco.then((m) => m.editor.setTheme(dark_scheme.matches ? "vs-dark" : "vs"));
+    const preference = document.documentElement.dataset.bonitobookTheme;
+    const dark = preference ? preference === "dark" : dark_scheme.matches;
+    monaco.then((m) => m.editor.setTheme(dark ? "vs-dark" : "vs"));
 }
 
 function apply_monaco_theme(theme) {
     if (theme === "default") {
         dark_scheme.addEventListener("change", apply_system_theme);
+        window.addEventListener("bonitobook-theme-change", apply_system_theme);
         apply_system_theme();
     } else {
         dark_scheme.removeEventListener("change", apply_system_theme);
+        window.removeEventListener("bonitobook-theme-change", apply_system_theme);
         monaco.then((m) => m.editor.setTheme(theme));
     }
 }
@@ -199,7 +203,8 @@ export class MonacoEditor {
         init_callback,
         hiding_direction,
         visible,
-        theme
+        theme,
+        font_size = null
     ) {
         this.editor_div = editor_div;
         this.options = options;
@@ -211,6 +216,11 @@ export class MonacoEditor {
         this.theme_obs = theme;
         this.on_theme = (new_theme) => this.set_theme(new_theme);
         theme.on(this.on_theme);
+        this.font_size = options.fontSize == null ? font_size : null;
+        this.on_font_size = (fontSize) => {
+            if (this.initialized) this.update_options({ fontSize });
+        };
+        this.font_size?.on(this.on_font_size);
         this.editor = new Promise((resolve) => {
             this.resolve_setup = resolve;
         });
@@ -235,7 +245,8 @@ export class MonacoEditor {
             const div = this.editor_div;
             const in_cell = !div.classList.contains("file-editor");
             const options = NARROW_SCREEN.matches ? narrow_options(this.options, in_cell) : this.options;
-            const editor = monaco.editor.create(div, options);
+            const fontSize = this.font_size?.value;
+            const editor = monaco.editor.create(div, fontSize == null ? options : { ...options, fontSize });
             div._editor_instance = this.editor;
             this.set_theme(this.theme);
             this.initialized = true;
@@ -252,6 +263,7 @@ export class MonacoEditor {
         if (this.disposed) return;
         this.disposed = true;
         this.theme_obs.off(this.on_theme);
+        this.font_size?.off(this.on_font_size);
         this.editor_div.dispatchEvent(new CustomEvent("monaco-editor-disposed", { bubbles: true }));
         if (this.initialized) this.editor.then((editor) => editor.dispose());   // and its model
     }
@@ -1169,83 +1181,86 @@ class Connection {
         this.message_id = 0;
         this.promises = {};
 
-        inbox.on((msg) => {
+        this.on_response = (msg) => {
             const [id, data] = msg;
             const promise = this.promises[id];
             if (promise) {
                 delete this.promises[id];
                 promise.resolve(data);
             }
-        });
+        };
+        inbox.on(this.on_response);
     }
 
     send(data) {
         const id = crypto.randomUUID();
-        // Send the data with the current message_id
-        this.outbox.notify([id, data]);
-        // Create a new promise and store it
-        const promise = new Promise((resolve, reject) => {
-            // Add resolve function to the promises object with the message_id as key
-            this.promises[id] = { resolve, reject };
+        return new Promise((resolve) => {
+            this.promises[id] = { resolve };
+            this.outbox.notify([id, data]);
         });
-        // Return the promise for the caller to await
-        return promise;
+    }
+
+    dispose() {
+        this.inbox.off(this.on_response);
+        for (const { resolve } of Object.values(this.promises)) resolve([]);
+        this.promises = {};
     }
 }
 
-export function register_completions(inbox, outbox) {
-    const comm = new Connection(inbox, outbox);
-    return monaco.then((monaco) => {
-        monaco.languages.registerCompletionItemProvider("julia", {
-            triggerCharacters: [".", "/", ":", "@", "(", "[", '"', "\\"],
-            provideCompletionItems: (model, position, context, token) => {
-                return new Promise((resolve) => {
-                    const line = position.lineNumber;
-                    const column = position.column;
-                    const text = model.getValueInRange({
-                        startLineNumber: line,
-                        startColumn: 1,
-                        endLineNumber: line,
-                        endColumn: column,
-                    });
-                    const request = { text };
-                    const word = model.getWordUntilPosition(position);
-                    // Determine if this is a backslash completion
-                    let need_to_remove_trigger = false;
-                    let prev_char = null;
-                    if (word.startColumn > 1) {
-                        prev_char = model.getValueInRange({
-                            startLineNumber: line,
-                            startColumn: word.startColumn - 1,
-                            endLineNumber: line,
-                            endColumn: word.startColumn,
-                        });
-                        need_to_remove_trigger = prev_char === "\\";
-                    }
-                    comm.send(request).then((response) => {
-                        const suggestions = response.map((item) => {
-                            let offset = need_to_remove_trigger ? 1 : 0;
-                            if (prev_char === "." && item.insertText.startsWith(".") && item.kind == 16) {
-                                offset = 1;
-                            }
-                            return {
-                                kind: item.kind,
-                                insertText: item.insertText,
-                                label: item.label || item.insertText,
-                                range: {
-                                    startLineNumber: line,
-                                    endLineNumber: line,
-                                    startColumn: word.startColumn - offset,
-                                    endColumn: word.endColumn,
-                                },
-                            };
-                        });
-                        resolve({ suggestions });
-                    });
+export async function register_completions(symbols_url, inbox, outbox) {
+    const comm = inbox == null ? null : new Connection(inbox, outbox);
+    const m = await monaco;
+    let symbols;
+    const provider = m.languages.registerCompletionItemProvider("julia", {
+        triggerCharacters: comm ? [".", "/", ":", "@", "(", "[", '"', "\\"] : ["\\"],
+        async provideCompletionItems(model, position, context, token) {
+            const { lineNumber: line, column } = position;
+            const text = model.getLineContent(line).slice(0, column - 1);
+            const prefix = text.match(/\\[^\s\\]*$/)?.[0];
+            if (prefix) {
+                symbols ??= fetch(symbols_url).then(async response => {
+                    if (!response.ok) throw new Error("Could not load Julia symbols: " + response.status);
+                    return Object.entries(await response.json());
                 });
-            },
-        });
+                const table = await symbols;
+                if (token.isCancellationRequested) return { suggestions: [] };
+                const range = new m.Range(line, column - prefix.length, line, column);
+                const suggestions = [];
+                for (const [name, symbol] of table) {
+                    if (!name.startsWith(prefix)) continue;
+                    suggestions.push({
+                        label: name,
+                        detail: symbol,
+                        insertText: symbol,
+                        kind: m.languages.CompletionItemKind.Text,
+                        range,
+                    });
+                }
+                return { suggestions, incomplete: true };
+            }
+            if (!comm) return { suggestions: [] };
+
+            const word = model.getWordUntilPosition(position);
+            const prev_char = text[word.startColumn - 2];
+            const response = await comm.send({ text });
+            const suggestions = response.map(item => {
+                const offset = prev_char === "." && item.insertText.startsWith(".") && item.kind === 16 ? 1 : 0;
+                return {
+                    kind: item.kind,
+                    insertText: item.insertText,
+                    label: item.label || item.insertText,
+                    range: new m.Range(line, word.startColumn - offset, line, word.endColumn),
+                };
+            });
+            return { suggestions };
+        },
     });
+    return {
+        dispose() {
+            provider.dispose();
+            comm?.dispose();
+        },
+    };
 }
 
 function move_to_editor(editor) {

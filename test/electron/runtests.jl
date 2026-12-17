@@ -38,6 +38,7 @@ empty!(TH.TIER_RESULTS)
 const FILES = [
     "test_rendering.jl",     # ~30s — basic mount + 3 viewports + screenshots
     "test_menu_input.jl",    # trusted input and bounded menu icons
+    "test_completions.jl",   # Julia and browser-side suggestions with keyboard input
     "test_large_book.jl",    # ~10s — 200-cell book
     "test_cell_churn.jl",    # ~30s — 30 inserts + 40 interleaved insert/delete
     "test_plot_lifecycle.jl", # real input, multiple live plots and repeated cell replacement

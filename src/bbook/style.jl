@@ -38,6 +38,7 @@ style = BonitoBook.generate_style(current_book(),
     # shadow_blur_md = "10px",
 
     # # Font sizes
+    # editor_font_size = 14, # Code editor size in pixels
     # font_size_xs = "0.75rem",
     # font_size_sm = "0.8125rem",
     # font_size_base = "0.875rem",

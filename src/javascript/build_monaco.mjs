@@ -22,6 +22,25 @@ try {
     const archivePath = join(temp, 'monaco.tgz');
     writeFileSync(archivePath, archive);
     execFileSync('tar', ['-xzf', archivePath, '-C', temp]);
+    // BonitoBook floats Monaco's quick input above the notebook. Use the same
+    // viewport for the list and tree layout so a one-line cell can show results.
+    const quickInput = join(temp, 'package/esm/vs/platform/quickinput/browser/quickInputController.js');
+    const quickInputSource = readFileSync(quickInput, 'utf8');
+    const editorLayout = [
+        'this.ui.list.layout(this.dimension && this.dimension.height * 0.4);',
+        '            this.ui.tree.layout(this.dimension && this.dimension.height * 0.4);',
+    ].join('\n');
+    const viewportLayout = [
+        'const container = this.ui.container;',
+        '            const view = getWindow(container);',
+        '            const height = view.getComputedStyle(container).position === "fixed"',
+        '                ? (view.visualViewport?.height ?? view.innerHeight) : this.dimension.height;',
+        '            const listHeight = height * 0.4;',
+        '            this.ui.list.layout(listHeight);',
+        '            this.ui.tree.layout(listHeight);',
+    ].join('\n');
+    if (quickInputSource.split(editorLayout).length !== 2) throw new Error('Review the Monaco quick input layout patch');
+    writeFileSync(quickInput, quickInputSource.replace(editorLayout, viewportLayout));
     const editor = join(temp, 'package/esm/vs/editor');
     const all = join(editor, 'editor.all.js');
     const main = readFileSync(join(editor, 'editor.main.js'), 'utf8');

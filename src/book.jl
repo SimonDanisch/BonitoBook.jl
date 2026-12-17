@@ -38,6 +38,8 @@ mutable struct Book <: AbstractBook
     current_cell::Observable{Union{CellEditor,Nothing}}
     theme_preference::Observable{String}
     monaco_theme::Observable{String}
+    editor_font_size::Observable{Float64}
+    completions::Bool
     cell_id_counter::Ref{Int}  # Counter for assigning unique cell IDs
     last_save_hash::Ref{UInt64}  # Hash of file after last save (prevents self-triggering)
     file_watcher::Union{Nothing, EvalFileOnChange}  # Watches markdown file for external changes
@@ -187,16 +189,17 @@ function import_bookfile(book_file, folder, replace_style, plugin_template=nothi
 end
 
 """
-    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false)
+    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false, completions=true)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 
 - `folder`: Notebook configuration and data folder. Defaults to a folder beside the Markdown file.
 - `replace_style::Bool`: Replace style.jl with template
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
+- `completions::Bool`: Enable Julia-backed code suggestions. Backslash symbol completion is always available.
 """
 function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-              plugin_template=nothing, plugin_module_name=nothing)
+              plugin_template=nothing, plugin_module_name=nothing, completions::Bool=true)
     # Ensure we have a file path
     markdown_file, folder = import_bookfile(user_file, folder, replace_style, plugin_template, plugin_module_name)
     # Load the book content
@@ -256,6 +259,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
     book = Book(
         markdown_file, folder, editors, runner, progress, nothing, Dict{String,Any}(),
         global_logging_widget, style_eval, spinner, current_cell, theme_preference, monaco_theme,
+        Observable(14.0), completions,
         cell_id_counter, Ref(UInt64(0)), nothing, all_blocks_as_cell, false, logging_mode, console_log,
     )
     for cell in book.cells
@@ -274,7 +278,7 @@ end
 
 """
     create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                plugin=nothing, plugin_kw_args...)
+                plugin=nothing, completions=true, plugin_kw_args...)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP. If a
 plugin applies, return its book type. Otherwise return a standard `Book`.
@@ -285,12 +289,13 @@ plugin applies, return its book type. Otherwise return a standard `Book`.
 - `replace_style::Bool`: Replace style.jl with template (default: false)
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (default: false)
 - `plugin::Union{Nothing, Module}`: Plugin module to apply
+- `completions::Bool`: Enable Julia-backed code suggestions (default: true).
 
 **Plugin Arguments:**
 - `plugin_kw_args...`: Additional keyword arguments passed to the plugin's create_book function
 """
 function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                     plugin=nothing, plugin_kw_args...)
+                     plugin=nothing, completions::Bool=true, plugin_kw_args...)
     plugin_template = nothing
     plugin_module_name = nothing
     if plugin !== nothing
@@ -306,6 +311,7 @@ function create_book(user_file::String; folder=nothing, replace_style=false, all
         folder=folder,
         replace_style=replace_style,
         all_blocks_as_cell=all_blocks_as_cell,
+        completions=completions,
         plugin_template=plugin_template,
         plugin_module_name=plugin_module_name
     )
@@ -1018,7 +1024,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     return DOM.div(left, right, outline_panel, file_dialog, settings_popup; class = "book-main-menu")
 end
 
-function setup_completions(session, cell_module)
+function completion_channel(session, cell_module)
     inbox = Observable{Any}([])
     outbox = Observable{Any}([])
     on(session, outbox) do (id, data)
@@ -1032,15 +1038,23 @@ function setup_completions(session, cell_module)
         end
         return
     end
+    return inbox, outbox
+end
+
+function setup_completions(session, book::Book)
+    inbox, outbox = book.completions ? completion_channel(session, book.runner.mod) : (nothing, nothing)
+    symbols_url = Bonito.url(session, COMPLETION_SYMBOLS)
     return js"""
-        $(Monaco).then(Monaco => {
-            Monaco.register_completions($inbox, $outbox);
+        $(Monaco).then(async Monaco => {
+            const provider = await Monaco.register_completions($symbols_url, $inbox, $outbox);
+            Bonito.Sessions.on_free($(session.id), () => provider.dispose());
         })
     """
 end
 
 function standard_setup!(session::Session, book::Book)
     book.session = session
+    session.metadata[:current_book] = book
 
     # Observable for receiving cell move messages from JS drag & drop
     move_cell_obs = Observable(Dict{String,Any}())
@@ -1059,7 +1073,7 @@ function standard_setup!(session::Session, book::Book)
         })
     """
 
-    completions = setup_completions(session, book.runner.mod)
+    completions = setup_completions(session, book)
 
     # Set up theme preference tracking
     theme_tracking = js"""
@@ -1202,7 +1216,7 @@ end
 """
     book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1",
          port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing,
-         plugin_args...)
+         completions=true, plugin_args...)
 
 Serve an interactive notebook and return the Bonito server.
 
@@ -1215,6 +1229,7 @@ Serve an interactive notebook and return the Bonito server.
 - `port::Int`: Server port
 - `proxy_url::String`: Proxy URL
 - `openbrowser::Bool`: Open browser automatically
+- `completions::Bool`: Enable Julia-backed code suggestions (default: true).
 - `plugin_args...`: Pass through to the plugin's `create_book` method.
 """
 function book(path::AbstractString;
@@ -1226,11 +1241,12 @@ function book(path::AbstractString;
     port=8773,
     proxy_url="",
     openbrowser=true,
+    completions::Bool=true,
     plugin_args...
 )
     name = splitext(basename(path))[1]
     app = App(title=name) do
-        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, plugin_args...)
+        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, completions, plugin_args...)
     end
     server = get_server(url, port, proxy_url)
     route!(server, "/$(name)" => app)

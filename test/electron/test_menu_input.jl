@@ -23,6 +23,35 @@ let
         TH.emit_screenshot(ctx; label="Add cell icons ($mode)")
     end
     try
+        TH.click_mouse(ctx, TH.Input.Sel(".language-julia .monaco-editor"; rel=(0.2, 0.5)))
+        TH.wait_for(ctx, """
+            document.querySelector('.language-julia')._editor_instance.then(editor => editor.hasTextFocus())
+            """) || error("The one-line editor did not receive focus")
+        TH.raw_key(ctx, "F1", "F1", 112)
+        check("F1 in a one-line cell shows clickable command rows", TH.wait_for(ctx, """
+            (() => {
+                const palette = document.querySelector('.quick-input-widget');
+                const rows = [...(palette?.querySelectorAll('.monaco-list-row') ?? [])];
+                return rows.filter(row => {
+                    const box = row.getBoundingClientRect();
+                    return row.contains(document.elementFromPoint(box.left + 10, box.top + box.height / 2));
+                }).length >= 5;
+            })()
+            """))
+        TH.insert_text(ctx, "Go to Line/Column")
+        command = ".quick-input-widget .monaco-list-row.focused"
+        check("The command palette filters to Go to Line/Column",
+            TH.wait_for(ctx, "document.querySelector($(repr(command)))?.textContent.includes('Go to Line/Column')"))
+        TH.click_mouse(ctx, command)
+        check("Clicking a palette result opens its input", TH.wait_for(ctx, """
+            document.querySelector('.quick-input-widget .quick-input-box input')?.value.startsWith(':')
+            """))
+        TH.insert_text(ctx, "1:2")
+        TH.keyboard(ctx, "Enter")
+        check("The selected command moves the cursor", TH.wait_for(ctx, """
+            document.querySelector('.language-julia')._editor_instance.then(editor => editor.getPosition().column === 2)
+            """))
+
         check_icons("dark")
         check_icons("light")
 

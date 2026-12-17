@@ -108,13 +108,15 @@ function Bonito.jsrender(session::Session, editor::MonacoEditor)
     editor_div = DOM.div(class = "monaco-editor-div $(eclasses)")
     # Use the editor's theme observable instead of global
     theme = editor.theme
+    book = current_book(session)
+    font_size = isnothing(book) ? nothing : book.editor_font_size
     return Bonito.jsrender(
         session, DOM.div(
             editor_div,
             js"""
             $(Monaco).then(mod => {
                 const init_func = $(editor.js_init_func[]);
-                const editor = new mod.MonacoEditor($(editor_div), $(editor.options), init_func, $(direction), $(visible), $(theme));
+                const editor = new mod.MonacoEditor($(editor_div), $(editor.options), init_func, $(direction), $(visible), $(theme), $(font_size));
                 // The editor lives as long as the session that rendered it.
                 Bonito.Sessions.on_free($(session.id), () => editor.dispose());
                 if ($(visible)) {

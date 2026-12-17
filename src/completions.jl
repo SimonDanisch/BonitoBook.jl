@@ -1,5 +1,11 @@
 using REPL
 
+const COMPLETION_SYMBOLS = let
+    repl = REPL.REPLCompletions
+    symbols = merge(repl.latex_symbols, repl.emoji_symbols)
+    Bonito.BinaryAsset(Vector{UInt8}(codeunits(JSON3.write(symbols))), "application/json")
+end
+
 function julia_to_monaco_kind(completion)
     if completion isa REPL.REPLCompletions.BslashCompletion
         return 17  # Keyword
