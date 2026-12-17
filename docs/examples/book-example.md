@@ -4,30 +4,23 @@
 
 ## Abstract
 
-This document serves as a comprehensive example of how to structure a book-like publication using BonitoBook. It demonstrates the integration of mathematical equations, figures, tables, code listings, and a complete bibliography system with proper academic formatting.
+This sample chapter shows how equations, figures, tables, runnable Julia cells, and references appear in the book layout.
 
 ## Introduction
 
-The field of computational mathematics has evolved rapidly in recent decades, driven by advances in both theoretical understanding and computational power. This book presents a comprehensive treatment of modern computational methods, with particular emphasis on their practical implementation and application.
-
-As noted by Smith et al. (2023) [smith2023], computational approaches have become indispensable in virtually all areas of scientific research. The integration of symbolic computation, numerical analysis, and data visualization techniques enables researchers to tackle problems of unprecedented complexity.
+The examples start with a small linear system and move on to root finding, numerical integration, and Monte Carlo sampling. Run the cells to see the results, or change the inputs to see how the methods respond.
 
 ### Scope and Objectives
 
-The primary objectives of this work are:
-
-1. To provide a rigorous mathematical foundation for computational methods
-2. To demonstrate practical implementations using modern programming languages
-3. To illustrate applications across diverse scientific domains
-4. To bridge the gap between theoretical concepts and real-world problem solving
+The examples show how to implement numerical methods in Julia, compare their results with known values, and plot the error as the inputs change.
 
 ### Organization of the Book
 
-This book is organized into five main chapters, each building upon the concepts introduced in previous sections. Chapter 2 establishes the mathematical foundations, while Chapters 3-5 focus on specific methodologies and applications.
+The table of contents links to each topic. Start with **Mathematical Foundations** or jump to the example you want to run.
 
 ## Mathematical Foundations
 
-Mathematical rigor forms the cornerstone of all computational methods. In this chapter, we establish the fundamental concepts that underpin the algorithms and techniques discussed throughout this book.
+The first example solves a linear system and checks the result by multiplying the solution by the original matrix.
 
 ### Linear Algebra Essentials
 
@@ -47,7 +40,7 @@ The solution, when it exists and is unique, is given by:
 
 However, direct matrix inversion is computationally expensive and numerically unstable for large systems. Instead, we employ factorization methods such as LU decomposition.
 
-**Theorem 2.1** (LU Decomposition): *Any nonsingular matrix $\mathbf{A}$ can be factored as $\mathbf{A} = \mathbf{L}\mathbf{U}$, where $\mathbf{L}$ is lower triangular and $\mathbf{U}$ is upper triangular.*
+**LU decomposition with row pivoting.** A nonsingular matrix $\mathbf{A}$ admits a factorization $\mathbf{P}\mathbf{A} = \mathbf{L}\mathbf{U}$, where $\mathbf{P}$ permutes the rows, $\mathbf{L}$ is lower triangular, and $\mathbf{U}$ is upper triangular.
 
 ```julia (editor=true, logging=false, output=true, id=2)
 using LinearAlgebra
@@ -560,7 +553,7 @@ DOM.div(
 
 ## Conclusion
 
-This book has presented a comprehensive overview of modern computational methods, demonstrating their theoretical foundations and practical implementations. The integration of mathematical rigor with computational tools provides a powerful framework for solving complex problems across diverse scientific domains.
+The examples use the same pattern throughout. Compute a result, check it against a known value when possible, and plot how the error changes with the input.
 
 ### Key Takeaways
 

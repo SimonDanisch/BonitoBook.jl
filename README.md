@@ -24,7 +24,7 @@ This creates the Markdown file if needed, starts a local Julia server, and opens
 
 - **Write and explore.** Run Julia cells alongside Markdown and LaTeX. Load `WGLMakie` for interactive plots. Load both `PythonCall` and `CondaPkg` in your Julia project to enable Python cells.
 - **Keep notebooks in version control.** The notebook is a Markdown file. Its configuration and data live beside it in a folder such as `.my-notebook-bbook/`. Multiple notebooks can share a Julia project.
-- **Share your work.** Export HTML, Markdown, Quarto, Jupyter, Typst, or PDF. Use ZIP to share the notebook with its project files and data. Static HTML shows evaluated results and can retain browser-side interactions. Re-running cells requires a Julia session.
+- **Share your work.** The notebook menu exports HTML, Markdown, Quarto, Jupyter, and ZIP. Use **Print, or save as PDF** for a PDF from the browser. The ZIP includes the notebook's project files and data. Static HTML can preserve browser-side interactions. Re-running code requires a Julia session.
 - **Customize the layout.** Use a [style file](docs/howto/customize-styling.md), build a [plugin](docs/howto/bonitobook-plugin.md), or turn a notebook into a [slideshow](docs/howto/slideshow-presentation.md).
 
 ## Try an example locally
@@ -37,6 +37,14 @@ BonitoBook.book(joinpath(examples, "intro.md"))
 ```
 
 To run every cell in that notebook, install and load `WGLMakie`, `PythonCall`, and `CondaPkg` in the same project. The [examples directory](docs/examples) also contains a [Makie slideshow](docs/examples/slideshow_example.md), a [draggable layout](docs/examples/draggable_example.md), and a [Sunny.jl notebook](docs/examples/sunny.md).
+
+## Export Markdown with rendered outputs
+
+The Markdown menu item saves editable notebook source. To make a report with
+outputs, call `BonitoBook.export_md_with_results("report.md", book)` after running
+the cells. Here `book` is the open `Book` instance. Keep the browser open to
+capture WGLMakie figures as PNG images. When sharing the report, include the
+linked files from the book's `data/output` folder.
 
 ## License
 

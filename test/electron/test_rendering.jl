@@ -329,19 +329,10 @@ try
         n_before     = TH.dom_count(ctx, ".cell-editor-container")
         cells_before = length(ctx.book.cells)
 
-        # Click the LAST visible `.new-cell-plus` so we insert at the
-        # end of the document — easier to verify in viewport since
-        # we don't have to scroll. The plus button is opacity:0 until
-        # hover but still receives click events.
-        clicked = TH.eval_js(ctx, """
-            (() => {
-                const els = document.querySelectorAll('.new-cell-plus');
-                if (!els.length) return false;
-                const el = els[els.length - 1];
-                el.click();
-                return true;
-            })()
-        """)
+        # Scroll the final insertion point into the viewport before clicking it.
+        last_plus = "[id='$(ctx.book.cells[end].uuid)'] + .new-cell-menu .new-cell-plus"
+        TH.eval_js(ctx, "document.querySelector($(repr(last_plus))).scrollIntoView({block:'center', behavior:'instant'}); true")
+        clicked = TH.click_mouse(ctx, last_plus)
         record("clickable `.new-cell-plus` found", @TH.test_true (clicked === true))
 
         # Wait for the Julia side to insert + the new DOM wrapper to mount.

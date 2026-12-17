@@ -13,12 +13,15 @@ BonitoBook.generate_style(current_book();
     light_theme = nothing,
     editor_width = "84ch",
     page_padding = "1.25rem",
+    text_font = "Georgia, serif",
     accent_blue_light = "#2458a6",
     accent_blue_dark = "#83b5ff",
 )
 ```
 
 Set `light_theme = true` to always use the light theme, or `false` for the dark theme. The default `nothing` follows the browser's preference.
+
+Use `text_font` for Markdown and interface text. `mono_font` sets the font for plain-text results and logs.
 
 ## Add CSS for your own components
 

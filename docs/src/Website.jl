@@ -11,8 +11,6 @@ function asset_path(files...)
     return path
 end
 
-img_asset(files...) = Asset(asset_path("images", files...))
-css_asset(files...) = Asset(asset_path("css", files...))
 const LOGO = Asset(asset_path("bonitobook-logo.svg"))
 
 function notebook(path; replace_style=false)
@@ -42,7 +40,7 @@ function create_routes()
     routes = Routes(
         "/" => App(index, title="BonitoBook"),
         "/examples" => App(examples, title="Examples"),
-        "/howto" => App(howto, title="How-To Guides"),
+        "/howto" => App(howto, title="How-to guides"),
         "/blog" => App(blog, title="Blog"),
     )
     add_example_routes!(routes)
@@ -65,6 +63,10 @@ function export_site(dir, routes=create_routes())
         end
     end
     export_katex_fonts(dir)
+    font = Asset(asset_path("fonts", "source-sans-3.woff2"))
+    font_dir = dirname(Bonito.url(AssetFolder(dir, dir), font))
+    license = "SourceSans3-OFL.txt"
+    cp(asset_path("fonts", license), joinpath(dir, font_dir, license); force=true)
     return dir
 end
 

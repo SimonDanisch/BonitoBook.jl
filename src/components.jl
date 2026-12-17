@@ -6,6 +6,7 @@ function SmallButton(icon_name::String; class = "", inactive = false, kw...)
     onclick_action = inactive ? js"event=> {}" : js"event=> $(value).notify(true);"
     button_dom = DOM.button(
         ic;
+        type = "button",
         onclick = onclick_action,
         class = final_class,
         kw...,
@@ -30,7 +31,7 @@ DOM element with toggle functionality.
 function SmallToggle(active, args...; class = "", kw...)
     class = active[] ? class : "toggled $class"
     value = Observable(false)
-    button_dom = DOM.button(args; class = "small-button $(class)", kw...)
+    button_dom = DOM.button(args; type = "button", class = "small-button $(class)", kw...)
     toggle_script = js"""
         const elem = $(button_dom);
         $(active).on((x) => {
@@ -241,12 +242,8 @@ end
 
 function select_file!(dialog::OpenFileDialog, filepath::String)
     base = dialog.base_folder[]
-    # Resolve the full path
-    full_path = if isabspath(filepath)
-        filepath
-    else
-        joinpath(base, filepath)
-    end
+    isempty(filepath) && return false
+    full_path = normpath(joinpath(base, filepath))
 
     if isfile(full_path)
         dialog.file_selected[] = full_path
@@ -255,7 +252,10 @@ function select_file!(dialog::OpenFileDialog, filepath::String)
         # If it's a directory, update the current path
         rel_path = relpath(full_path, base)
         dialog.current_path[] = rel_path == "." ? "" : rel_path * "/"
+    else
+        return false
     end
+    return true
 end
 
 # File dialog styles - simplified since PopUp handles outer container
@@ -321,21 +321,24 @@ const FileDialogStyle = Styles(
 )
 
 function Bonito.jsrender(session::Session, dialog::OpenFileDialog)
+    selected_path = Observable("")
+    message = Observable("")
+    on(session, selected_path) do path
+        message[] = select_file!(dialog, path) ? "" : "File or folder not found."
+    end
     # Create file list
     file_list_content = map(dialog.available_files, dialog.current_path) do files, current
         list_items = []
+        directory = isempty(current) ? "" : dirname(current)
 
         # Add parent directory option if not at base
-        if !isempty(current)
+        if !isempty(directory)
+            parent = dirname(directory)
+            parent_path = isempty(parent) || parent == "." ? "" : parent * "/"
             parent_item = DOM.div(
                 "📁 ../",
                 class = "file-dialog-item file-dialog-folder",
-                onclick = js"""event => {
-                    const parts = $(current).split('/').filter(p => p);
-                    parts.pop();
-                    const newPath = parts.length > 0 ? parts.join('/') + '/' : '';
-                    $(dialog.current_path).notify(newPath);
-                }"""
+                onclick = js"() => $(dialog.current_path).notify($parent_path)"
             )
             push!(list_items, parent_item)
         end
@@ -345,26 +348,12 @@ function Bonito.jsrender(session::Session, dialog::OpenFileDialog)
             is_folder = endswith(file, "/")
             icon = is_folder ? "📁" : "📄"
             item_class = is_folder ? "file-dialog-item file-dialog-folder" : "file-dialog-item file-dialog-file"
+            path = joinpath(directory, file)
 
             item = DOM.div(
                 "$icon $file",
                 class = item_class,
-                onclick = js"""event => {
-                    const filename = $(file);
-                    const currentPath = $(current);
-                    let newPath;
-
-                    if (filename.endsWith('/')) {
-                        // Directory - navigate into it
-                        newPath = currentPath + filename;
-                        $(dialog.current_path).notify(newPath);
-                    } else {
-                        // File - select it
-                        newPath = currentPath + filename;
-                        $(dialog.file_selected).notify(newPath);
-                        $(dialog.show_dialog).notify(false);
-                    }
-                }"""
+                onclick = js"() => $(selected_path).notify($path)"
             )
             push!(list_items, item)
         end
@@ -381,21 +370,7 @@ function Bonito.jsrender(session::Session, dialog::OpenFileDialog)
         onkeydown = js"""event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                const path = event.target.value;
-
-                // Check if it's a valid file or directory
-                const base = $(dialog.base_folder).value;
-                const fullPath = path.startsWith('/') ? path : base + '/' + path;
-
-                $(dialog.current_path).notify(path);
-
-                // Try to select as file
-                setTimeout(() => {
-                    if (!path.endsWith('/')) {
-                        $(dialog.file_selected).notify(path);
-                        $(dialog.show_dialog).notify(false);
-                    }
-                }, 100);
+                $(selected_path).notify(event.target.value);
             }
         }""",
         oninput = js"event => $(dialog.current_path).notify(event.target.value)"
@@ -405,6 +380,7 @@ function Bonito.jsrender(session::Session, dialog::OpenFileDialog)
     dialog_content = DOM.div(
         DOM.h3("Open File", style = "margin: 0 0 var(--spacing-lg) 0; font-size: var(--font-size-lg); font-weight: 600;"),
         input_with_events,
+        DOM.div(message; role="status"),
         file_list_content,
         class = "file-dialog-content"
     )
@@ -414,6 +390,7 @@ function Bonito.jsrender(session::Session, dialog::OpenFileDialog)
 
     # Connect the dialog's show_dialog observable to the popup's show observable
     on(session, dialog.show_dialog) do show
+        show && (message[] = "")
         popup.show[] = show
     end
 
@@ -455,20 +432,21 @@ end
 
 function Bonito.jsrender(session::Session, collapsible::Collapsible)
     # Create unique ID for this collapsible instance
-    widget_id = "collapsible-$(hash(collapsible.title * string(collapsible.content)))"
+    widget_id = "collapsible-$(uuid4())"
 
     # Create the header with toggle functionality
-    header = DOM.div(
-        DOM.span(collapsible.expanded ? "▼" : "▶", class = "collapsible-toggle"),
+    header = DOM.button(
+        DOM.span(collapsible.expanded ? "▼" : "▶", class = "collapsible-toggle", ariaHidden = "true"),
         DOM.span(" $(collapsible.title)", style = "margin-left: 5px; color: var(--text-secondary); font-size: 0.9em;"),
-        class = "collapsible-header",
-        style = "cursor: pointer; padding: 2px 4px; user-select: none; display: flex; align-items: center;",
+        type = "button", class = "collapsible-header",
+        ariaExpanded = string(collapsible.expanded), ariaControls = "$widget_id-content",
+        style = "border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 2px 4px; user-select: none; display: flex; align-items: center;",
     )
 
     # Create content container
     content_container = DOM.div(
         collapsible.content,
-        class = "collapsible-content",
+        class = "collapsible-content", id = "$widget_id-content",
         style = "margin-top: 4px; padding-left: 16px; display: $(collapsible.expanded ? "block" : "none");"
     )
 
@@ -485,6 +463,7 @@ function Bonito.jsrender(session::Session, collapsible::Collapsible)
         header.addEventListener("click", () => {
             const is_expanded = content.style.display === "block";
             content.style.display = is_expanded ? "none" : "block";
+            header.setAttribute("aria-expanded", String(!is_expanded));
             toggle.textContent = is_expanded ? "▶" : "▼";
         });
     """
@@ -496,13 +475,9 @@ end
 
 A horizontal progress spinner component for displaying task progress.
 
-# Fields
-- `visible::Observable{Bool}`: Controls visibility of the spinner
-- `message::Observable{String}`: Optional text message to display
 """
 struct BookSpinner
     visible::Observable{Bool}
-    message::Observable{String}
 end
 
 """
@@ -513,11 +488,7 @@ Create a new book spinner with pulsing animation.
 # Returns
 A `BookSpinner` instance with default hidden state.
 """
-function BookSpinner()
-    visible = Observable(false)
-    message = Observable("")
-    return BookSpinner(visible, message)
-end
+BookSpinner() = BookSpinner(Observable(false))
 
 function Bonito.jsrender(session::Session, spinner::BookSpinner)
     # Main spinner container with visibility control
@@ -531,12 +502,7 @@ function Bonito.jsrender(session::Session, spinner::BookSpinner)
     return Bonito.jsrender(session, spinner_container)
 end
 
-function show_spinner!(spinner::BookSpinner, task; message = "")
-    # Set the message if provided
-    if !isempty(message)
-        spinner.message[] = message
-    end
-
+function show_spinner!(spinner::BookSpinner, task)
     # Show the spinner
     spinner.visible[] = true
 
@@ -551,7 +517,6 @@ function show_spinner!(spinner::BookSpinner, task; message = "")
         finally
             # Hide the spinner regardless of task outcome
             spinner.visible[] = false
-            spinner.message[] = ""
         end
     end
 

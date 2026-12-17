@@ -17,11 +17,15 @@ BonitoBook.book("my-notebook.md")
 
 If the file is new, BonitoBook creates it. The Julia process serves the notebook and evaluates its cells. Pass `openbrowser = false` to print the URL and open it yourself.
 
+For a fixed local port, use `BonitoBook.book("my-notebook.md"; port=8774, openbrowser=false)`. The default address is `127.0.0.1` and the default port is `8773`.
+
 Open an existing Markdown file the same way. Passing a Jupyter `.ipynb` imports it as Markdown, and passing a ZIP exported from BonitoBook imports the notebook and accompanying files.
 
 ## Plotting with Makie
 
 Install `WGLMakie` in your Julia project to run the example below. The published page shows the evaluated plot, including browser-side pan and zoom. Open the notebook locally to edit or re-run the cell.
+
+Each WGLMakie figure uses a WebGL context. Browsers limit how many contexts can stay active on one page. For a notebook with many plots, put multiple axes in one `Figure` to share a context.
 ````
 ```julia (editor=true, logging=false, output=true, id=2)
 using WGLMakie
@@ -53,15 +57,13 @@ A notebook can share configuration with other notebooks in the same directory th
 
 ## Julia and Python in the same notebook
 
-Install `PythonCall` and `CondaPkg` in your project and load both before opening the notebook. Use CondaPkg to manage any Python dependencies, for example `CondaPkg.add("numpy")`. Python cells can pass variables to later Julia cells. The example uses a Python list, which Julia converts with `pyconvert`.
+Install `PythonCall` and `CondaPkg` in your project and load both before opening the notebook. Use CondaPkg to manage any Python dependencies, for example `CondaPkg.add("numpy")`. Python cells can pass variables to later Julia cells. The Julia cell below copies the readings from a Python list into a Julia vector for plotting.
 ````
 ```python (editor=true, logging=false, output=false, id=4)
 samples = [2.4, 3.1, 2.8, 3.6, 3.4]
 ```
 ```julia (editor=true, logging=false, output=true, id=5)
-using PythonCall: pyconvert
-
-readings = pyconvert(Vector{Float64}, samples)
+readings = Float64[reading for reading in samples]
 scatter(eachindex(readings), readings;
     axis=(xlabel="Sample", ylabel="Reading", title="Measurements from Python"))
 ```
@@ -93,5 +95,6 @@ Markdown cells also render LaTeX. Put an equation inside a fenced `latex` block.
 - The files panel opens Markdown, Julia, and configuration files in tabs. The console collects execution logs.
 - Start a Julia cell with `]add` for package commands or `?` for help. For example, `]add WGLMakie` installs the plotting backend into your active project.
 - For a custom theme, edit `style.jl` in the notebook's configuration folder. The style file returns a Bonito `Styles` value.
-- Use HTML for a rendered copy, Markdown or Jupyter for further editing, or ZIP to share the notebook with its project files and data.
+- Open the toolbar menu to export a rendered HTML copy, editable Markdown, a Jupyter notebook, a Quarto document, or a ZIP with the project files and data. Choose **Print, or save as PDF** to open the browser's print dialog.
+- To include evaluated outputs in Markdown, run the cells and call `BonitoBook.export_md_with_results("report.md", book)` with the open `Book`. Keep the browser open for WGLMakie image capture and share the linked assets alongside the report.
 ````

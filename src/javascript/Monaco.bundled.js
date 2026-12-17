@@ -184607,6 +184607,19 @@ if (!self.MonacoEnvironment) {
     };
 }
 const monaco = Promise.resolve(mod);
+const dark_scheme = window.matchMedia("(prefers-color-scheme: dark)");
+function apply_system_theme() {
+    monaco.then((m)=>m.editor.setTheme(dark_scheme.matches ? "vs-dark" : "vs"));
+}
+function apply_monaco_theme(theme) {
+    if (theme === "default") {
+        dark_scheme.addEventListener("change", apply_system_theme);
+        apply_system_theme();
+    } else {
+        dark_scheme.removeEventListener("change", apply_system_theme);
+        monaco.then((m)=>m.editor.setTheme(theme));
+    }
+}
 function colorize(text, language) {
     return monaco.then((m)=>m.editor.colorize(text, language, {
             tabSize: 4
@@ -184641,7 +184654,11 @@ function get_html_to_image() {
             script.async = true;
             script.dataset.bonitobookHtmlToImage = "1";
             script.onload = ()=>resolve(htmlToImage);
-            script.onerror = reject;
+            script.onerror = (error)=>{
+                script.remove();
+                htmlToImagePromise = null;
+                reject(error);
+            };
             document.head.appendChild(script);
         });
     }
@@ -184796,13 +184813,7 @@ class MonacoEditor {
     }
     set_theme(theme) {
         this.theme = theme;
-        monaco.then((m)=>{
-            let effectiveTheme = theme;
-            if (theme === "default") {
-                effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
-            }
-            m.editor.setTheme(effectiveTheme);
-        });
+        apply_monaco_theme(theme);
     }
     update_options(options) {
         this.editor.then((x)=>x.updateOptions(options));
@@ -184934,6 +184945,11 @@ class EvalEditor {
                 editor.setValue(message.data);
             });
         } else if (message.type === "run-from-newest") {
+            if (!this.editor.initializing) {
+                this.run();
+                this.send();
+                return;
+            }
             this.editor.editor.then((editor)=>{
                 const newest_source = editor.getValue();
                 if (this.source_obs.value != newest_source) {
@@ -184991,23 +185007,33 @@ class EvalEditor {
             const hidden_v = node.classList.contains("hide-vertical");
             if (hidden_h) node.classList.remove("hide-horizontal");
             if (hidden_v) node.classList.remove("hide-vertical");
-            await new Promise((r)=>requestAnimationFrame(()=>r()));
             const filter = (domNode)=>domNode.tagName !== "SCRIPT";
             let data_url;
-            if (format === "svg") {
-                data_url = await lib.toSvg(node, {
-                    filter,
-                    cacheBust: true
-                });
-            } else {
-                data_url = await lib.toPng(node, {
-                    filter,
-                    cacheBust: true,
-                    pixelRatio: 2
-                });
+            try {
+                const deadline = performance.now() + 3000;
+                while(node.querySelector(".wglmakie-spinner")){
+                    if (performance.now() > deadline) {
+                        throw new Error("The WGLMakie figure did not finish drawing");
+                    }
+                    await new Promise((resolve)=>setTimeout(resolve, 25));
+                }
+                await new Promise((r)=>requestAnimationFrame(()=>r()));
+                if (format === "svg") {
+                    data_url = await lib.toSvg(node, {
+                        filter,
+                        cacheBust: true
+                    });
+                } else {
+                    data_url = await lib.toPng(node, {
+                        filter,
+                        cacheBust: true,
+                        pixelRatio: 2
+                    });
+                }
+            } finally{
+                if (hidden_h) node.classList.add("hide-horizontal");
+                if (hidden_v) node.classList.add("hide-vertical");
             }
-            if (hidden_h) node.classList.add("hide-horizontal");
-            if (hidden_v) node.classList.add("hide-vertical");
             this.js_to_julia.notify({
                 type: "captured-output",
                 ok: true,
@@ -185824,13 +185850,7 @@ class MonacoDiffEditor {
     }
     set_theme(theme) {
         this.theme = theme;
-        monaco.then((m)=>{
-            let effectiveTheme = theme;
-            if (theme === "default") {
-                effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
-            }
-            m.editor.setTheme(effectiveTheme);
-        });
+        apply_monaco_theme(theme);
     }
 }
 export { colorize as colorize };
@@ -185850,4 +185870,3 @@ export { setup_cell_editor as setup_cell_editor };
 export { register_completions as register_completions };
 export { register_cell_editor as register_cell_editor };
 export { MonacoDiffEditor as MonacoDiffEditor };
-

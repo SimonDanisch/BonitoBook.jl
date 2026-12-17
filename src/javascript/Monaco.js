@@ -31,6 +31,23 @@ if (!self.MonacoEnvironment) {
 // a registry that does not even know the language).
 const monaco = Promise.resolve(monacoApi);
 
+// Monaco's syntax theme is shared by the editors in this window. Follow
+// system changes while the book uses automatic colors.
+const dark_scheme = window.matchMedia("(prefers-color-scheme: dark)");
+function apply_system_theme() {
+    monaco.then((m) => m.editor.setTheme(dark_scheme.matches ? "vs-dark" : "vs"));
+}
+
+function apply_monaco_theme(theme) {
+    if (theme === "default") {
+        dark_scheme.addEventListener("change", apply_system_theme);
+        apply_system_theme();
+    } else {
+        dark_scheme.removeEventListener("change", apply_system_theme);
+        monaco.then((m) => m.editor.setTheme(theme));
+    }
+}
+
 // Monaco's highlighting without an editor: HTML, one `<span>` per line, each
 // followed by a `<br/>`, coloured by the current theme's `mtk*` classes. Spaces
 // come back as U+00A0 and tabs expanded, so text copied from it is not the
@@ -72,7 +89,11 @@ function get_html_to_image() {
             script.async = true;
             script.dataset.bonitobookHtmlToImage = "1";
             script.onload = () => resolve(htmlToImage);
-            script.onerror = reject;
+            script.onerror = (error) => {
+                script.remove();
+                htmlToImagePromise = null;
+                reject(error);
+            };
             document.head.appendChild(script);
         });
     }
@@ -200,13 +221,7 @@ export class MonacoEditor {
     }
     set_theme(theme) {
         this.theme = theme;
-        monaco.then((m) => {
-            let effectiveTheme = theme;
-            if (theme === "default") {
-                effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
-            }
-            m.editor.setTheme(effectiveTheme);
-        });
+        apply_monaco_theme(theme);
     }
     update_options(options) {
         this.editor.then((x) => x.updateOptions(options));
@@ -374,6 +389,11 @@ export class EvalEditor {
                 editor.setValue(message.data);
             });
         } else if (message.type === "run-from-newest") {
+            if (!this.editor.initializing) {
+                this.run();
+                this.send();
+                return;
+            }
             this.editor.editor.then((editor) => {
                 const newest_source = editor.getValue();
                 if (this.source_obs.value != newest_source) {
@@ -436,18 +456,28 @@ export class EvalEditor {
             if (hidden_h) node.classList.remove("hide-horizontal");
             if (hidden_v) node.classList.remove("hide-vertical");
 
-            // Let layout settle after potential class changes.
-            await new Promise((r) => requestAnimationFrame(() => r()));
             const filter = (domNode) => domNode.tagName !== "SCRIPT";
             let data_url;
-            if (format === "svg") {
-                data_url = await lib.toSvg(node, { filter, cacheBust: true });
-            } else {
-                data_url = await lib.toPng(node, { filter, cacheBust: true, pixelRatio: 2 });
+            try {
+                // WGLMakie mounts the canvas before its first draw. Its loading
+                // indicator is removed when the figure is ready to copy.
+                const deadline = performance.now() + 3000;
+                while (node.querySelector(".wglmakie-spinner")) {
+                    if (performance.now() > deadline) {
+                        throw new Error("The WGLMakie figure did not finish drawing");
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 25));
+                }
+                await new Promise((r) => requestAnimationFrame(() => r()));
+                if (format === "svg") {
+                    data_url = await lib.toSvg(node, { filter, cacheBust: true });
+                } else {
+                    data_url = await lib.toPng(node, { filter, cacheBust: true, pixelRatio: 2 });
+                }
+            } finally {
+                if (hidden_h) node.classList.add("hide-horizontal");
+                if (hidden_v) node.classList.add("hide-vertical");
             }
-
-            if (hidden_h) node.classList.add("hide-horizontal");
-            if (hidden_v) node.classList.add("hide-vertical");
 
             this.js_to_julia.notify({
                 type: "captured-output",
@@ -1461,12 +1491,6 @@ export class MonacoDiffEditor {
 
     set_theme(theme) {
         this.theme = theme;
-        monaco.then((m) => {
-            let effectiveTheme = theme;
-            if (theme === "default") {
-                effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs';
-            }
-            m.editor.setTheme(effectiveTheme);
-        });
+        apply_monaco_theme(theme);
     }
 }

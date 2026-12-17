@@ -14,7 +14,7 @@ function index()
         DOM.video(
             src=Asset(asset_path("book-demo.mp4")),
             poster=Asset(asset_path("book-demo-poster.webp")),
-            aria_label="BonitoBook demo",
+            ariaLabel="BonitoBook demo",
             controls=true, muted=true, playsinline=true, preload="metadata",
             class="hero-demo"
         ),
@@ -42,5 +42,5 @@ function index()
         overview,
         DOM.section(getting_started; id="getting-started", class="getting-started-inline")
     )
-    return Page(content, "BonitoBook")
+    return Page(content, "/")
 end

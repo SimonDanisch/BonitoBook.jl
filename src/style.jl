@@ -122,7 +122,7 @@ function generate_style(book;
         if theme == "light"
             Makie.set_theme!(size = (650, 450))
         else
-            Makie.set_theme!(Makie.theme_dark(), size = (650, 450))
+            Makie.set_theme!(Makie.theme_dark(), textcolor = :gray75, size = (650, 450))
         end
     end
 
@@ -417,7 +417,7 @@ function generate_style(book;
             # Nothing hovers on a touch screen: what a mouse reveals by hovering is
             # shown for the selected cell, or always.
             CSS(
-                "@media (hover: none)",
+                "@media (hover: none) and (pointer: coarse)",
                 # The buttons of the selected cell are a bar at the bottom of the
                 # screen, where a thumb reaches and no cell is covered. It stays
                 # above the keyboard (`--keyboard-inset`, kept by Monaco.js).
@@ -726,18 +726,24 @@ function generate_style(book;
         CSS(".logmode-option",
             "border" => "1px solid var(--border-secondary)",
             "border-radius" => "var(--border-radius-small)",
+            "background" => "transparent",
+            "color" => "inherit",
+            "font" => "inherit",
+            "text-align" => "left",
             "padding" => "var(--spacing-sm) var(--spacing-md)",
             "cursor" => "pointer",
             "transition" => "background-color var(--transition-fast)"),
         CSS(".logmode-option:hover",
             "background-color" => "var(--hover-bg)"),
-        CSS(".logmode-option.active",
+        CSS(".logmode-option[aria-pressed=true]",
             "border-color" => "var(--accent-blue)",
             "background-color" => "var(--menu-hover-bg)"),
         CSS(".logmode-option-label",
+            "display" => "block",
             "font-weight" => "500",
             "font-size" => "var(--font-size-sm)"),
         CSS(".logmode-option-desc",
+            "display" => "block",
             "color" => "var(--text-secondary)",
             "font-size" => "var(--font-size-xs)",
             "margin-top" => "2px"),
@@ -1094,6 +1100,12 @@ function generate_style(book;
             "justify-content" => "center"
         ),
         CSS(
+            ".small-button > img.codicon",
+            "width" => "1.2em",
+            "height" => "1.2em",
+            "object-fit" => "contain"
+        ),
+        CSS(
             ".toggle-button.active",
             "background-color" => "var(--hover-bg)",
             "color" => "var(--text-primary)",
@@ -1221,7 +1233,7 @@ function generate_style(book;
             "z-index" => "var(--z-base)"
         ),
         CSS(
-            ".new-cell-menu:hover .new-cell-plus",
+            ".new-cell-menu:hover .new-cell-plus, .new-cell-menu:focus-within .new-cell-plus",
             "opacity" => "1",
         ),
         CSS(
@@ -1243,7 +1255,7 @@ function generate_style(book;
             "box-shadow" => "0 1px 4px 0 var(--shadow-color-soft)"
         ),
         CSS(
-            ".new-cell-menu:hover .new-cell-buttons",
+            ".new-cell-menu:hover .new-cell-buttons, .new-cell-menu:focus-within .new-cell-buttons",
             "opacity" => "1",
             "visibility" => "visible",
         ),

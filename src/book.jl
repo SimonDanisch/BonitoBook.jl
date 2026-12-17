@@ -187,15 +187,16 @@ function import_bookfile(book_file, folder, replace_style, plugin_template=nothi
 end
 
 """
-    Book(file; replace_style=false, all_blocks_as_cell=false)
+    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false)
 
-Create Book from .md or .ipynb file.
+Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 
-- `file::String`: Path to .md or .ipynb file
+- `folder`: Notebook configuration and data folder. Defaults to a folder beside the Markdown file.
 - `replace_style::Bool`: Replace style.jl with template
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
 """
-function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false, plugin_template=nothing, plugin_module_name=nothing)
+function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+              plugin_template=nothing, plugin_module_name=nothing)
     # Ensure we have a file path
     markdown_file, folder = import_bookfile(user_file, folder, replace_style, plugin_template, plugin_module_name)
     # Load the book content
@@ -272,13 +273,14 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
 end
 
 """
-    create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false, plugin=nothing, plugin_kw_args...)
+    create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+                plugin=nothing, plugin_kw_args...)
 
-Create a Book instance from .md or .ipynb file. This is the entry point for the plugin system.
-If a plugin exists, returns the plugin-specific book type. Otherwise returns a standard Book.
+Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP. If a
+plugin applies, return its book type. Otherwise return a standard `Book`.
 
 **Book Constructor Arguments:**
-- `file::String`: Path to .md or .ipynb file
+- `file::String`: Path to a Markdown notebook, Jupyter notebook, or BonitoBook ZIP
 - `folder::Union{Nothing, String}`: Folder for .book-name-bbook structure (default: auto-create next to .md file)
 - `replace_style::Bool`: Replace style.jl with template (default: false)
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (default: false)
@@ -287,7 +289,8 @@ If a plugin exists, returns the plugin-specific book type. Otherwise returns a s
 **Plugin Arguments:**
 - `plugin_kw_args...`: Additional keyword arguments passed to the plugin's create_book function
 """
-function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false, plugin=nothing, plugin_kw_args...)
+function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+                     plugin=nothing, plugin_kw_args...)
     plugin_template = nothing
     plugin_module_name = nothing
     if plugin !== nothing
@@ -410,7 +413,7 @@ end
 A button of the book's toolbar, and the observable it notifies when it is clicked.
 """
 function toolbar_button(icon_name::String, tooltip::String; class::String = "")
-    button, click = SmallButton(icon_name; class = class)
+    button, click = SmallButton(icon_name; class, ariaLabel=tooltip)
     return Tooltip(button, tooltip; position = "bottom"), click
 end
 
@@ -423,7 +426,8 @@ function menu_item(label::String, icon_name::String; class::String = "")
     click = Observable(false)
     item = DOM.button(
         icon(icon_name), DOM.span(label);
-        class = "bw-menu-item book-menu-item $class", onclick = js"() => $(click).notify(true)"
+        type = "button", class = "bw-menu-item book-menu-item $class",
+        onclick = js"() => $(click).notify(true)"
     )
     return item, click
 end
@@ -454,7 +458,7 @@ function export_menu_items(session::Session, book::Book)
             end
             # the HTML export renders the book, which belongs on the first thread
             task = class == "export-html" ? spawnat(download, 1) : Threads.@async download()
-            show_spinner!(book.spinner, task; message = "Exporting to $label...")
+            show_spinner!(book.spinner, task)
             Base.errormonitor(task)
         end
         push!(items, item)
@@ -467,13 +471,32 @@ function export_menu_items(session::Session, book::Book)
     return items
 end
 
+"The toolbar's buttons that run all cells and stop them."
+function play_menu(session, book)
+    run_all, run_all_click = toolbar_button("play", "Run all cells"; class = "run-all")
+    stop_all, stop_all_click = toolbar_button("debug-stop", "Stop the running cells"; class = "stop-all")
+    on(session, stop_all_click) do _
+        Base.errormonitor(interrupt!(book.runner))
+    end
+    on(session, run_all_click) do _
+        task = @async begin
+            run_book_from_newest!(session, book)
+            Bonito.wait_for(timeout=Inf) do
+                Bonito.isclosed(session) || (isempty(book.runner.task_queue) && book.runner.active_cell[] === nothing)
+            end
+        end
+        show_spinner!(book.spinner, task)
+    end
+    return DOM.div(run_all, stop_all; class = "book-toolbar-group")
+end
+
 function sync_editor_sources!(session, book)
     ids = [cell.uuid for cell in book.cells]
     sources = evaljs_value(session, js"""
         $(Monaco).then(async Monaco => Object.fromEntries(await Promise.all(
             $(ids).map(async id => {
-                const editor = await Monaco.BOOK.editors[id]?.editor.editor;
-                return [id, editor?.getValue() ?? null];
+                const editor = Monaco.BOOK.editors[id]?.editor;
+                return [id, editor?.initializing ? (await editor.editor).getValue() : null];
             })
         )))
     """)
@@ -486,29 +509,12 @@ function sync_editor_sources!(session, book)
     return nothing
 end
 
-"The toolbar's buttons that run all cells and stop them."
-function play_menu(book)
-    run_all, run_all_click = toolbar_button("play", "Run all cells"; class = "run-all")
-    stop_all, stop_all_click = toolbar_button("debug-stop", "Stop the running cells"; class = "stop-all")
-    on(stop_all_click) do click
-        println("Stopping all cells")
-        if isa(book.runner, AsyncRunner)
-            Base.errormonitor(interrupt!(book.runner))
-        end
+function run_book_from_newest!(session, book)
+    sync_editor_sources!(session, book)
+    for cell in book.cells
+        run!(cell.editor)
     end
-    on(run_all_click) do click
-        task = @async begin
-            for cell in book.cells
-                # fetches source only if unsaved source is there
-                # After that, runs cell
-                run_from_newest!(cell.editor)
-            end
-            sleep(0.5)
-            x = Bonito.wait_for(() -> isempty(book.runner.task_queue))
-        end
-        show_spinner!(book.spinner, task; message="Running all cells...")
-    end
-    return DOM.div(run_all, stop_all; class = "book-toolbar-group")
+    return nothing
 end
 
 using Dates
@@ -777,6 +783,11 @@ function insert_editor_below!(book, editor, editor_above_uuid)
 end
 
 
+"""
+    insert_cell_at!(book, editor, pos)
+
+Insert and mount a cell editor at `:begin`, `:end`, or a one-based index.
+"""
 function insert_cell_at!(book::Book, editor::CellEditor, pos)
     if pos == :begin
         if isempty(book.cells)
@@ -818,29 +829,6 @@ function insert_cell_at!(book::Book, editor::CellEditor, pos)
     end
 end
 
-"""
-    insert_cell_at!(book, source, lang, pos)
-
-Insert cell at position (:begin, :end, or index).
-
-- `book::Book`: Book to modify
-- `source::String`: Cell content
-- `lang::String`: Language (julia, markdown, python)
-- `pos`: Position (:begin, :end, or integer index)
-"""
-function insert_cell_at!(book::Book, source::String, lang::String, pos)
-    # Create cell editor with appropriate settings
-    editor = if lang == "markdown"
-        CellEditor(source, lang, book.runner; show_editor=false, show_output=true, theme=book.monaco_theme)
-    else
-        CellEditor(source, lang, book.runner; theme=book.monaco_theme)
-    end
-    editor.book = book  # Set back-reference to the parent book
-
-    # Handle different position types by finding the editor above
-
-end
-
 function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="julia")
     buttons = []
 
@@ -849,13 +837,15 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
         is_available = lang.always_available || (isa(runner, AsyncRunner) && haskey(runner.language_evaluators, lang_name))
 
         # Create button
-        button, click = SmallButton(lang.icon; inactive=!is_available)
+        label = "Add a $(uppercasefirst(lang_name)) cell"
+        button, click = SmallButton(lang.icon; inactive=!is_available,
+            ariaLabel=label, ariaDisabled=string(!is_available))
 
         # Add tooltip for inactive buttons with activation instructions
         if !is_available && !isempty(lang.activation_help)
             button_tooltip = Tooltip(button, lang.activation_help; position="top")
         else
-            button_tooltip = Tooltip(button, "Add new $(lang_name) cell"; position="top")
+            button_tooltip = Tooltip(button, label; position="top")
         end
 
         push!(buttons, button_tooltip)
@@ -871,18 +861,13 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
         end
     end
 
-    # Create the plus icon (just the icon, no button wrapper)
     plus_value = Observable(false)
-    plus_tooltip = Tooltip(
-        DOM.div("+"),
-        "Add new $(above_cell_language) cell (same as above)";
-        position="top"
-    )
-    plus_icon = DOM.div(
-        plus_tooltip;
-        class="new-cell-plus",
+    plus_label = "Add a $(uppercasefirst(above_cell_language)) cell (same as above)"
+    plus_button = DOM.button(
+        "+"; type="button", class="new-cell-plus", ariaLabel=plus_label,
         onclick=js"event => $(plus_value).notify(true)"
     )
+    plus_icon = Tooltip(plus_button, plus_label; position="top")
 
     # Add click handler to plus icon
     on(plus_value) do _
@@ -905,36 +890,37 @@ function new_cell_menu(book, editor_above_uuid, runner, above_cell_language="jul
 end
 
 """
-    logging_mode_option(book, mode, label, desc) -> DOM element
+    logging_mode_option(session, book, mode, label, desc) -> DOM element
 
 One clickable row in the logging-mode picker. Factored out so the
 inner closures don't capture loop-bound variables from a `map do`
 block (Hyperscript's `kw...` splat tripped over the closure-capture
 mechanism in mysterious ways).
 """
-function logging_mode_option(book::Book, mode::Symbol,
+function logging_mode_option(session::Session, book::Book, mode::Symbol,
                               label::AbstractString, desc::AbstractString)
-    cls = map(book.logging_mode) do current
-        base = "logmode-option"
-        current === mode ? base * " active" : base
+    pressed = map(current -> string(current === mode), session, book.logging_mode)
+    click = Observable(false)
+    on(session, click) do _
+        book.logging_mode[] = mode
     end
-    return DOM.div(
-        DOM.div(label; class = "logmode-option-label"),
-        DOM.div(desc;  class = "logmode-option-desc");
-        class = cls,
-        onclick = js"() => $(book.logging_mode).notify($(string(mode)))",
+    return DOM.button(
+        DOM.span(label; class = "logmode-option-label"),
+        DOM.span(desc; class = "logmode-option-desc");
+        type = "button", class = "logmode-option", ariaPressed = pressed,
+        onclick = js"() => $(click).notify(true)",
     )
 end
 
 """
-    logging_mode_picker(book) -> DOM element
+    logging_mode_picker(session, book) -> DOM element
 
 Build a 4-row radio-style picker for `book.logging_mode`. Each row
 sets `book.logging_mode[]` when clicked; the corresponding
-`meta.toml` write is wired in the Book constructor. The currently
-active mode gets the `active` class so CSS can style it as selected.
+`meta.toml` write is wired in the Book constructor. The selected
+button exposes its state through `aria-pressed`.
 """
-function logging_mode_picker(book::Book)
+function logging_mode_picker(session::Session, book::Book)
     options = [
         (:respect_cell, "Per-cell setting",
          "Follow each cell's own log toggle (default)."),
@@ -945,7 +931,7 @@ function logging_mode_picker(book::Book)
         (:console,      "Send to console",
          "Hide inline; show attributed log in the bottom panel."),
     ]
-    rows = [logging_mode_option(book, opt[1], opt[2], opt[3]) for opt in options]
+    rows = [logging_mode_option(session, book, opt...) for opt in options]
     return DOM.div(
         DOM.div("Logging mode"; class = "logmode-picker-title"),
         rows...;
@@ -964,7 +950,7 @@ function book_outline()
     list = DOM.div(; class = "book-outline-list")
     sheet = DOM.div(DOM.div("Outline"; class = "book-outline-title"), list; class = "book-outline-sheet")
     panel = DOM.div(sheet; class = "book-outline")
-    button, _ = SmallButton("list-tree"; class = "book-outline-button")
+    button, _ = SmallButton("list-tree"; class = "book-outline-button", ariaLabel="Outline")
     setup = js"$(Monaco).then(Monaco => Monaco.setup_outline($(button), $(panel), $(list)))"
     return Tooltip(button, "Outline"; position = "bottom"), DOM.div(panel, setup)
 end
@@ -972,9 +958,8 @@ end
 """
     book_toolbar(session, book, file_editor) -> DOM
 
-The bar at the top of the book: the outline and the title on the left; on the right the
-buttons to run and stop the cells, the style editor, the files, and a menu with the
-exports and the settings. On a narrow screen only the run buttons and the menu stay.
+Render the outline, notebook title, execution controls, and menu. On narrow
+screens, the style and file buttons move into the menu.
 """
 function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEditor)
     outline_button, outline_panel = book_outline()
@@ -1013,7 +998,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     on(toggle_files, session, files_item_click)
     on(_ -> show_dialog!(file_dialog), session, open_click)
 
-    settings_popup = PopUp(logging_mode_picker(book); show = false)
+    settings_popup = PopUp(logging_mode_picker(session, book); show = false)
     settings_item, settings_click = menu_item("Settings…", "settings"; class = "open-settings")
     on(session, settings_click) do _
         settings_popup.show[] = true
@@ -1029,7 +1014,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
         trigger_class = "small-button",
     )
     left = DOM.div(outline_button, title; class = "book-toolbar-left")
-    right = DOM.div(play_menu(book), style_button, files_button, more; class = "book-toolbar-right")
+    right = DOM.div(play_menu(session, book), style_button, files_button, more; class = "book-toolbar-right")
     return DOM.div(left, right, outline_panel, file_dialog, settings_popup; class = "book-main-menu")
 end
 
@@ -1215,11 +1200,13 @@ end
 
 
 """
-    book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1", port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing)
+    book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1",
+         port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing,
+         plugin_args...)
 
-Launch a BonitoBook server for interactive notebook editing.
+Serve an interactive notebook and return the Bonito server.
 
-- `path::AbstractString`: Path to .md or .ipynb file
+- `path::AbstractString`: Path to a Markdown notebook, a Jupyter notebook, or a BonitoBook ZIP archive.
 - `folder::Union{Nothing, AbstractString}`: Folder for .book-name-bbook structure (default: auto-create next to .md file)
 - `plugin::Union{Nothing, Module}`: Plugin module to apply
 - `replace_style::Bool`: Replace style.jl with template
@@ -1228,6 +1215,7 @@ Launch a BonitoBook server for interactive notebook editing.
 - `port::Int`: Server port
 - `proxy_url::String`: Proxy URL
 - `openbrowser::Bool`: Open browser automatically
+- `plugin_args...`: Pass through to the plugin's `create_book` method.
 """
 function book(path::AbstractString;
     replace_style=false,
@@ -1242,7 +1230,7 @@ function book(path::AbstractString;
 )
     name = splitext(basename(path))[1]
     app = App(title=name) do
-        return create_book(path; replace_style=replace_style, all_blocks_as_cell=all_blocks_as_cell, folder=folder, plugin=plugin, plugin_args...)
+        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, plugin_args...)
     end
     server = get_server(url, port, proxy_url)
     route!(server, "/$(name)" => app)

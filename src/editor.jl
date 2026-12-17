@@ -382,7 +382,8 @@ function Base.close(editor::EvalEditor)
     Observables.clear(editor.loading)
     Observables.clear(editor.capture_response)
     Observables.clear(editor.markdown_focus_edit)
-    Observables.clear(editor.editor.theme)
+    # The book shares its theme with all cell editors. Bonito removes this
+    # editor's theme subscription when its render session closes.
     return nothing
 end
 

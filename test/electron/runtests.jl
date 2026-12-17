@@ -11,7 +11,7 @@
 #     julia --project=. dev/BonitoBook/test/electron/runtests.jl
 #
 # These tests are independent of the existing test/runtests.jl unit
-# suite — they require ElectronCall + a usable X11 (or XWayland)
+# suite. They require ElectronCall's sd/testsuite branch and a usable X11 (or XWayland)
 # session, so they aren't checked into CI by default. Run locally
 # whenever you touch:
 #   - cell lifecycle (insert / delete / move / cell_id assignment)
@@ -37,12 +37,16 @@ empty!(TH.TIER_RESULTS)
 # windows.
 const FILES = [
     "test_rendering.jl",     # ~30s — basic mount + 3 viewports + screenshots
+    "test_menu_input.jl",    # trusted input and bounded menu icons
     "test_large_book.jl",    # ~10s — 200-cell book
     "test_cell_churn.jl",    # ~30s — 30 inserts + 40 interleaved insert/delete
+    "test_plot_lifecycle.jl", # real input, multiple live plots and repeated cell replacement
     "test_eval_race.jl",     # ~20s — 30 concurrent runs, source mutation, interrupts
+    "test_eval_outputs.jl",  # desktop and phone Run All with heterogeneous results
     "test_export_menu.jl",   # ~90s — saving-menu buttons + WGLMakie PNG capture
     "test_logging.jl",       # ~40s — vanishing-cell regression + 4-mode picker
     "test_file_editor.jl",   # ~30s — the files next to the cells, and the style editor
+    "test_error_display.jl", # collapse, filter and source links on cell errors
     "test_mobile.jl",        # ~60s — a phone: scrolling, taps, the cell bar, outline, files
 ]
 
@@ -62,7 +66,10 @@ for f in FILES
         println(stderr, "[runtests] ", f, " raised: ", sprint(showerror, e))
     end
     if length(TH.TIER_RESULTS) > pre
-        label, p, fl = TH.TIER_RESULTS[end]
+        reports = @view TH.TIER_RESULTS[(pre + 1):end]
+        label = join(first.(reports), " + ")
+        p = sum(report -> report[2], reports)
+        fl = sum(report -> report[3], reports)
         if crashed !== nothing
             # Test reported its assertions but then errored (e.g. a
             # screenshot timeout or a cleanup error in `finally`).

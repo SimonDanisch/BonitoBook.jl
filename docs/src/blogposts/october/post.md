@@ -1,10 +1,10 @@
 # Plugin System, Language Extensions & Simplified Styling
 
-We're excited to announce a major update to BonitoBook that transforms it from a single-purpose notebook into an extensible platform. This release introduces a powerful plugin system, extensible language evaluators, and a completely redesigned styling architecture.
+This release adds notebook layout plugins, support for custom language evaluators, and a single style file for configuring a notebook.
 
 ## 1. Plugin System: Transform Your Notebooks
 
-The biggest new feature is a flexible plugin system that lets you completely customize how notebooks are rendered and behave. Plugins are modules that define custom book types and rendering logic.
+A plugin is a Julia module that defines a custom book type and how Bonito renders it.
 
 ### Creating a Plugin
 
@@ -76,7 +76,7 @@ As part of this refactoring, we've moved WGLMakie to an extension, significantly
 
 ## 3. Simplified Styling System
 
-The styling system has been completely redesigned around a single `generate_style()` function with comprehensive CSS variables.
+Use `generate_style()` to set the notebook's colors, spacing, and sizes in `style.jl`.
 
 ### Before and After
 

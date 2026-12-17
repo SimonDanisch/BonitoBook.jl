@@ -3,6 +3,10 @@ using BonitoBook
 using CommonMark
 using Bonito
 
+struct TypstTestSVG end
+Base.show(io::IO, ::MIME"image/svg+xml", ::TypstTestSVG) =
+    print(io, """<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8" fill="blue"/></svg>""")
+
 @testset "Typst/PDF Export" begin
     @testset "CommonMark typst() writer" begin
         parser = Bonito.bonito_parser()
@@ -97,28 +101,33 @@ x = 1 + 2
     @testset "export_pdf" begin
         # Check Typst_jll is available
         typst_available = try
-            using Typst_jll
-            isfile(Typst_jll.typst_path)
+            isfile(BonitoBook.Typst_jll.typst_path)
         catch
             false
         end
 
         if typst_available
-            test_md = "# PDF Test\n\nHello **world**.\n"
+            test_md = "# PDF Test\n\nHello **world**.\n\n```julia (editor=true, output=true)\nplot()\n```\n"
             mktempdir() do tmpdir
                 md_path = joinpath(tmpdir, "test.md")
                 write(md_path, test_md)
 
                 book = BonitoBook.Book(md_path)
+                try
+                    plot_cell = only(filter(cell -> cell.language == "julia", book.cells))
+                    plot_cell.editor.output[] = TypstTestSVG()
+                    figures = joinpath(tmpdir, "Rendered images")
+                    typ_path = joinpath(tmpdir, "output.typ")
+                    BonitoBook.export_typst(typ_path, book; output_dir=figures)
+                    @test occursin("Rendered images/cell_", read(typ_path, String))
 
-                pdf_path = joinpath(tmpdir, "output.pdf")
-                BonitoBook.export_pdf(pdf_path, book)
-                @test isfile(pdf_path)
-                @test filesize(pdf_path) > 0
+                    pdf_path = joinpath(tmpdir, "output.pdf")
+                    BonitoBook.export_pdf(pdf_path, book; output_dir=figures)
 
-                # PDF magic bytes
-                header = read(pdf_path, 4)
-                @test header == UInt8['%', 'P', 'D', 'F']
+                    @test read(pdf_path, 4) == UInt8['%', 'P', 'D', 'F']
+                finally
+                    close(book.runner)
+                end
             end
         else
             @warn "Skipping PDF export test - Typst_jll not available"

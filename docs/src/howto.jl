@@ -15,14 +15,14 @@ function howto()
             class="examples-grid"),
         class="example-content"
     )
-    return Page(content, "BonitoBook How-to Guides")
+    return Page(content, "/howto")
 end
 
 function add_howto_routes!(routes)
     for (slug, title, _) in GUIDES
         file = joinpath(@__DIR__, "..", "howto", "$slug.md")
         routes["/howto/$slug"] = App(title=title) do
-            Page(DOM.div(notebook(file); class="example-notebook"), title)
+            Page(DOM.div(notebook(file); class="example-notebook"), "/howto")
         end
     end
     return routes
