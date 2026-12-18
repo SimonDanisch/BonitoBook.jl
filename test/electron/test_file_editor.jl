@@ -193,6 +193,12 @@ try
             original = setting[]
             TH.click_mouse(ctx, toggle)
             record("The button for $label flips visibility", wait_until(() -> setting[] !== original))
+            if label == "the output"
+                output = "document.getElementById('$(stamp.uuid)').querySelector('.cell-output')"
+                record("The collapsed output is invisible", TH.wait_for(ctx, """
+                    getComputedStyle($output).visibility === 'hidden' && $output.getBoundingClientRect().height === 6
+                    """))
+            end
             TH.click_mouse(ctx, toggle)
             record("The button for $label restores visibility on a second click", wait_until(() -> setting[] === original))
         end

@@ -46,9 +46,24 @@ let
         replace_source("")
         TH.insert_text(ctx, "\"")
         check("Double quotes still auto-close", source_is("\"\""))
+
+        replace_source("x")
+        TH.keyboard(ctx, "Home")
+        TH.insert_text(ctx, "sin")
+        TH.insert_text(ctx, "(")
+        check("An opening bracket before an identifier stays single", source_is("sin(x"))
+
+        replace_source("sin")
+        TH.insert_text(ctx, "(")
+        check("Brackets close at the end of a line", source_is("sin()"))
+
+        replace_source("(sin)")
+        TH.keyboard(ctx, "Left")
+        TH.insert_text(ctx, "(")
+        check("Brackets close inside an existing pair", source_is("(sin())"))
     finally
-        TH.report!("Julia apostrophes", results)
+        TH.report!("Julia editor punctuation", results)
         TH.shutdown(ctx)
     end
-    all(last, results) || error("Julia apostrophe behavior failed")
+    all(last, results) || error("Julia editor punctuation checks failed")
 end

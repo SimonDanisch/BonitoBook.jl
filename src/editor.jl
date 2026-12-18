@@ -81,7 +81,6 @@ function MonacoEditor(
         # Auto-indentation and formatting options
         :autoIndent => "full",
         :formatOnType => true,
-        :autoClosingBrackets => "always",
         :autoClosingQuotes => "always",
         :autoSurround => "languageDefined",
         :bracketPairColorization => Dict(:enabled => true),
