@@ -177,7 +177,7 @@ Empty and raw cells are retained for viewers; `ipynb2book` converts the supporte
 cells into runnable BonitoBook cells.
 """
 function read_ipynb(io::IO; default_language::AbstractString = "julia")
-    notebook = JSON3.read(read(io, String), Dict{String, Any})
+    notebook = JSON.parse(read(io, String); dicttype = Dict{String, Any})
     metadata = get(notebook, "metadata", Dict{String, Any}())
     language = String(get(get(metadata, "kernelspec", Dict{String, Any}()),
                           "language", default_language))

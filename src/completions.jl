@@ -3,7 +3,7 @@ using REPL
 const COMPLETION_SYMBOLS = let
     repl = REPL.REPLCompletions
     symbols = merge(repl.latex_symbols, repl.emoji_symbols)
-    Bonito.BinaryAsset(Vector{UInt8}(codeunits(JSON3.write(symbols))), "application/json")
+    Bonito.BinaryAsset(Vector{UInt8}(codeunits(JSON.json(symbols))), "application/json")
 end
 
 function julia_to_monaco_kind(completion)

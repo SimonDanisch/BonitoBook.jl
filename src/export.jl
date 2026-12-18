@@ -544,7 +544,7 @@ function export_ipynb(file::AbstractString, book::Book)
 
     # Write JSON to file
     open(file, "w") do io
-        JSON3.pretty(io, notebook)
+        JSON.json(io, notebook; pretty = true)
     end
 
     return file
