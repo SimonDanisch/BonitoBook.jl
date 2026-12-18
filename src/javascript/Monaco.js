@@ -112,19 +112,18 @@ monaco.then((m) => {
             ['[', ']'],
             ['{', '}']
         ],
+        // A Julia apostrophe can be a postfix adjoint.
         autoClosingPairs: [
             { open: '(', close: ')' },
             { open: '[', close: ']' },
             { open: '{', close: '}' },
-            { open: '"', close: '"' },
-            { open: "'", close: "'" }
+            { open: '"', close: '"' }
         ],
         surroundingPairs: [
             { open: '(', close: ')' },
             { open: '[', close: ']' },
             { open: '{', close: '}' },
-            { open: '"', close: '"' },
-            { open: "'", close: "'" }
+            { open: '"', close: '"' }
         ],
         indentationRules: {
             increaseIndentPattern: /^(\s*|.*=\s*|.*@\w*\s*)[\w\s]*(?:["'`][^"'`]*["'`])*[\w\s]*\b(if|while|for|function|macro|(mutable\s+)?struct|abstract\s+type|primitive\s+type|let|quote|try|begin|.*\)\s*do|else|elseif|catch|finally)\b(?!(?:.*\bend\b(\s*|\s*#.*$)|(?:[^\[\]]*\].*)).*)$/,
