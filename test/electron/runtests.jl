@@ -43,6 +43,7 @@ const FILES = [
     "test_plot_lifecycle.jl", # real input, multiple live plots and repeated cell replacement
     "test_eval_race.jl",     # ~20s — 30 concurrent runs, source mutation, interrupts
     "test_eval_outputs.jl",  # desktop and phone Run All with heterogeneous results
+    "test_process_runner.jl", # worker-backed WGLMakie outputs, interrupt, stop and restart
     "test_export_menu.jl",   # ~90s — saving-menu buttons + WGLMakie PNG capture
     "test_logging.jl",       # ~40s — vanishing-cell regression + 4-mode picker
     "test_file_editor.jl",   # ~30s — the files next to the cells, and the style editor

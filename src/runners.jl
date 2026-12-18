@@ -196,11 +196,17 @@ struct RunnerTask
     logging::Observable
     language::String
     cell_id::Int
+    generation::UInt
 end
 
 # Back-compat constructor: callers that don't supply a cell_id get 0.
 RunnerTask(source, result, logging, language) =
     RunnerTask(source, result, logging, language, 0)
+RunnerTask(source, result, logging, language, cell_id) =
+    RunnerTask(source, result, logging, language, cell_id, UInt(0))
+
+include("process_runner.jl")
+
 """
     AsyncRunner
 
@@ -221,6 +227,7 @@ struct AsyncRunner
     task_queue::Channel{RunnerTask}
     thread::Task
     active_cell::Base.RefValue{Union{Nothing,Task}}
+    process::ProcessExecution
     callback::Base.RefValue{Function}
     # Observable mirroring `book.logging_mode`. Lives on the runner so
     # any code path can route off it without a back-reference to Book.
@@ -248,6 +255,8 @@ end
 
 function Base.close(runner::AsyncRunner)
     close(runner.task_queue)
+    kernel = detach_kernel!(runner)
+    kernel === nothing || (@async close(kernel))
     return nothing
 end
 
@@ -313,7 +322,7 @@ Configured `AsyncRunner` instance ready for code execution.
 function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
                      callback=identity, global_logger=Observable(""),
                      logging_mode::Observable{Symbol}=Observable{Symbol}(:respect_cell),
-                     console_log=nothing)
+                     console_log=nothing, execution=:inprocess)
     language_evaluators = get_language_evaluators()
     task_queue = Channel{RunnerTask}(Inf)
     redirect_target = redirect_all_to_channel()
@@ -346,8 +355,10 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
     end
 
     active_cell = Ref{Union{Nothing,Task}}(nothing)
+    process = ProcessExecution(execution)
     taskref = spawnat(1) do
         for task in task_queue
+            task.generation == process.generation || continue
             # Update attribution before eval — bytes the cell prints
             # land in the listener above tagged with this task's id.
             # We deliberately do NOT clear these refs in `finally`:
@@ -355,11 +366,17 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
             # invokelatest returns; keeping the refs set until the
             # NEXT task starts means those late bytes stay attributed
             # to the task that produced them.
-            current_cell_id[] = task.cell_id
-            current_logging[] = task.logging
+            remote = process.mode[] === :subprocess
+            current_cell_id[] = remote ? 0 : task.cell_id
+            current_logging[] = remote ? global_logger : task.logging
             cell_task = spawnat(1) do
-                Base.invokelatest(run!, mod, language_evaluators, task)
-                println()
+                if remote
+                    book = Base.invokelatest(() -> mod.current_book())
+                    Base.invokelatest(run_remote!, book, task)
+                else
+                    Base.invokelatest(run!, mod, language_evaluators, task)
+                    println()
+                end
             end
             active_cell[] = cell_task
             try
@@ -371,7 +388,7 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
             end
         end
     end
-    return AsyncRunner(mod, project, language_evaluators, task_queue, taskref, active_cell,
+    return AsyncRunner(mod, project, language_evaluators, task_queue, taskref, active_cell, process,
                        Base.RefValue{Function}(callback), logging_mode,
                        console_log, worker_sink, current_cell_id,
                        current_logging, global_logger)
@@ -386,6 +403,11 @@ function interrupt_task!(cell)
 end
 
 function interrupt!(runner::AsyncRunner)
+    if runner.process.mode[] === :subprocess
+        kernel = runner.process.kernel
+        return @async kernel !== nothing &&
+            Malt.remote_call_fetch(Base.invokelatest, kernel.worker, interrupt_worker_cell!)
+    end
     return spawnat(() -> interrupt_task!(runner.active_cell[]), 1)
 end
 
@@ -438,14 +460,19 @@ end
 function run_sync!(runner::AsyncRunner, editor::EvalEditor)
     fetch(spawnat(1) do
         task = RunnerTask(editor.source[], editor.output, editor.logging,
-                          editor.language, editor.cell_id[])
+                          editor.language, editor.cell_id[], runner.process.generation)
         # Same attribution dance the worker loop does: point the
         # ref pair at this task before running, leave them set
         # afterwards so late chunks from the pipe reader land
         # under the right cell id.
         runner.current_cell_id[] = task.cell_id
         runner.current_logging[] = task.logging
-        Base.invokelatest(run!, runner.mod, runner.language_evaluators, task)
+        if runner.process.mode[] === :subprocess
+            book = Base.invokelatest(() -> runner.mod.current_book())
+            Base.invokelatest(run_remote!, book, task)
+        else
+            Base.invokelatest(run!, runner.mod, runner.language_evaluators, task)
+        end
     end)
     return
 end
@@ -474,7 +501,7 @@ function run!(runner::AsyncRunner, editor::EvalEditor)
         off(deregister)
     end
     put!(runner.task_queue, RunnerTask(editor.source[], editor.output, editor.logging,
-                                       editor.language, editor.cell_id[]))
+                                       editor.language, editor.cell_id[], runner.process.generation))
     return
 end
 

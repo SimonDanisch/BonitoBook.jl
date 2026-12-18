@@ -35,6 +35,8 @@ jobs:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
       - uses: julia-actions/cache@v3
+      - name: Resolve the Bonito development branch
+        run: julia --project=. -e 'using Pkg; Pkg.add(PackageSpec(url="https://github.com/SimonDanisch/Bonito.jl.git", rev="sd/whisk-page"))'
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
 
@@ -60,6 +62,7 @@ jobs:
           julia --project=. -e '
             using Pkg
             Pkg.add([
+                PackageSpec(url="https://github.com/SimonDanisch/Bonito.jl.git", rev="sd/whisk-page"),
                 # ElectronCall sd/testsuite provides real keyboard and mouse input.
                 PackageSpec(url="https://github.com/JuliaWeb/ElectronCall.jl.git",
                             rev="cfbe383946efd8b372980f3fc8db494976ac5534"),
