@@ -180079,7 +180079,7 @@ function ue(o) {
         create: async ()=>(await t.load()).language
     }), U.onLanguageEncountered(e, async ()=>{
         let i = await t.load();
-        U.setLanguageConfiguration(e, i.conf);
+        e !== "julia" && U.setLanguageConfiguration(e, i.conf);
     });
 }
 ue({
@@ -184702,10 +184702,6 @@ monaco.then((m)=>{
             {
                 open: '"',
                 close: '"'
-            },
-            {
-                open: "'",
-                close: "'"
             }
         ],
         surroundingPairs: [
@@ -184724,10 +184720,6 @@ monaco.then((m)=>{
             {
                 open: '"',
                 close: '"'
-            },
-            {
-                open: "'",
-                close: "'"
             }
         ],
         indentationRules: {

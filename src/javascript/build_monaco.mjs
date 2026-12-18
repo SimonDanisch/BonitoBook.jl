@@ -41,6 +41,13 @@ try {
     ].join('\n');
     if (quickInputSource.split(editorLayout).length !== 2) throw new Error('Review the Monaco quick input layout patch');
     writeFileSync(quickInput, quickInputSource.replace(editorLayout, viewportLayout));
+    // Monaco loads its default config on first use, after Monaco.js configures
+    // Julia. Keep the lazy tokenizer and use BonitoBook's editing rules.
+    const contribution = join(temp, 'package/esm/vs/basic-languages/_.contribution.js');
+    const contributionSource = readFileSync(contribution, 'utf8');
+    const defaultConfig = 'languages.setLanguageConfiguration(languageId, mod.conf);';
+    if (contributionSource.split(defaultConfig).length !== 2) throw new Error('Review the Julia language configuration patch');
+    writeFileSync(contribution, contributionSource.replace(defaultConfig, `if (languageId !== "julia") ${defaultConfig}`));
     const editor = join(temp, 'package/esm/vs/editor');
     const all = join(editor, 'editor.all.js');
     const main = readFileSync(join(editor, 'editor.main.js'), 'utf8');
