@@ -1,0 +1,31 @@
+È	k”Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subÇ1Ç.j“Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subÔÈ	“Èÿk”Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subÇ@Ç=j“Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subØ‘Çe’¥78480¤ðªÈ‚§payloadÈuf“³3707388142130889877Çh¥78480Úconst elem = Bonito.lookup_node("1710");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('3707388142130889877').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subÇPÇMj“Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subÇ‘Çe’¥78481³ð›_1/2 + ð›_2/2È‚§payloadÈuf“³7562680669831531164Çh¥78481Úconst elem = Bonito.lookup_node("1714");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('7562680669831531164').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2Èk”Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subÇ@Ç=j“Ù$bb3aec05-1064-470e-897b-45cf07e78dc6£subØ‘Çe’¥78482¤ðªÈ‚§payloadÈwf“´13763127298266095388Çh¥78482Úconst elem = Bonito.lookup_node("1716");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('13763127298266095388').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/8qcfr/src/components.jl:625¨msg_type¡2
