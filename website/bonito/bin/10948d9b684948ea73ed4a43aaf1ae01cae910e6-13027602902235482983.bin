@@ -1,0 +1,27 @@
+»OkîŸ$51ff364e-c949-45db-8015-2b77eff070de§root«2«/jìŸ$51ff364e-c949-45db-8015-2b77eff070de§root‘ê»Íí»±kîŸ$51ff364e-c949-45db-8015-2b77eff070de§root«2«/jìŸ$51ff364e-c949-45db-8015-2b77eff070de§root‘ê»LÇßpayload»4fìÄ⁄Ê    const button = Bonito.lookup_node("14");
+    const root = document.documentElement;
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const key = "bonitobook-theme";
+    const saved = localStorage.getItem(key);
+    if (saved === "dark" || saved === "light") {
+        root.dataset.bonitobookTheme = saved;
+        window.dispatchEvent(new Event("bonitobook-theme-change"));
+    }
+
+    function update_button() {
+        const theme = root.dataset.bonitobookTheme ?? (system.matches ? "dark" : "light");
+        button.setAttribute("aria-pressed", theme === "dark");
+    }
+    update_button();
+    system.addEventListener("change", update_button);
+    button.addEventListener("click", () => {
+        const theme = button.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+        root.dataset.bonitobookTheme = theme;
+        update_button();
+        window.dispatchEvent(new Event("bonitobook-theme-change"));
+        localStorage.setItem(key, theme);
+    });
+ŸG/home/runner/work/BonitoBook.jl/BonitoBook.jl/docs/src/components.jl:16®msg_type°2»0kîŸ$51ff364e-c949-45db-8015-2b77eff070de§root«2«/jìŸ$51ff364e-c949-45db-8015-2b77eff070de§root‘ê«ÃÇßpayload«µfìÄŸcif (typeof Bonito !== 'undefined' && Bonito.set_no_connection) {
+    Bonito.set_no_connection();
+}
+ŸL/home/runner/.julia/packages/Bonito/8qcfr/src/connection/no-connection.jl:13®msg_type°2
