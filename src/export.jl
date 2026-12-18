@@ -196,13 +196,7 @@ function export_md(file::AbstractString, book::Book)
     contents = sprint(export_md, book)
     mktempdir(dirname(target)) do staging
         temporary = joinpath(staging, basename(target))
-        flags = Base.JL_O_WRONLY | Base.JL_O_CREAT | Base.JL_O_EXCL
-        io = Base.Filesystem.open(temporary, flags, 0o600)
-        try
-            write(io, contents)
-        finally
-            close(io)
-        end
+        write(temporary, contents)
         previous = stat(target)
         if isfile(previous) && filemode(temporary) != filemode(previous)
             chmod(temporary, filemode(previous))
