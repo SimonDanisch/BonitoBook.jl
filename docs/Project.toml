@@ -13,5 +13,6 @@ Sunny = "2b4a2ac8-8f8b-43e8-abf4-3cb0c45e8736"
 WGLMakie = "276b4fcb-3e11-5398-bf8b-a0c2d153d008"
 
 [sources]
+Bonito = {url = "https://github.com/SimonDanisch/Bonito.jl.git", rev = "sd/whisk-page"}
 BonitoBook = {path = ".."}
 BonitoSites = {rev = "1bdb7f6ca4267262b4fda8a11286d45f8f79571c", url = "https://github.com/SimonDanisch/BonitoSites.jl"}
