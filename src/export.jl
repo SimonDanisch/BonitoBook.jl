@@ -196,13 +196,16 @@ function export_md(file::AbstractString, book::Book)
     contents = sprint(export_md, book)
     mktempdir(dirname(target)) do staging
         temporary = joinpath(staging, basename(target))
-        write(temporary, contents)
-        mode = isfile(target) ? filemode(target) : 0o600
+        flags = Base.JL_O_WRONLY | Base.JL_O_CREAT | Base.JL_O_EXCL
+        io = Base.Filesystem.open(temporary, flags, 0o600)
         try
-            chmod(temporary, mode)
-        catch err
-            # Whisk's filesystem supports rename, but does not implement chmod.
-            err isa Base.IOError && err.code == Base.UV_ENOSYS || rethrow()
+            write(io, contents)
+        finally
+            close(io)
+        end
+        previous = stat(target)
+        if isfile(previous) && filemode(temporary) != filemode(previous)
+            chmod(temporary, filemode(previous))
         end
         previous_hash = book.last_save_hash[]
         # Publish only a complete file and let the watcher recognize our own save.

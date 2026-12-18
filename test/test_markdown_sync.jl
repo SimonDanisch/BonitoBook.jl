@@ -6,7 +6,10 @@ using BonitoBook, Test
         code(id, source; language="julia", logging=false) =
             "```$language (editor=true, logging=$logging, output=true, id=$id)\n$source\n```\n"
         write(file, code(1, "1") * code(2, "2") * code(3, "3"))
+        chmod(file, 0o640)
+        mode = filemode(file)
         book = BonitoBook.Book(file)
+        @test filemode(file) == mode
         session = BonitoBook.Bonito.Session()
         try
             first_cell, kept, removed = book.cells
