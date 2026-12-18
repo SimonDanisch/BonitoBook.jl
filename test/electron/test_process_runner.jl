@@ -88,7 +88,7 @@ mktempdir() do directory
         check("Non-yielding cell is about to start", "document.getElementById('4-container').innerText.includes('busy')")
         sleep(0.5)
         TH.eval_js(ctx, "document.querySelector('.stop-all').click()")
-        stopped = Bonito.wait_for(() -> !BonitoBook.Malt.isrunning(kernel.worker); timeout=8) === :success
+        stopped = TH.Bonito.wait_for(() -> !BonitoBook.Malt.isrunning(kernel.worker); timeout=8) === :success
         push!(results, "Stop terminates the hung process" => stopped)
         stopped || error("Notebook process did not stop")
         run(5)
