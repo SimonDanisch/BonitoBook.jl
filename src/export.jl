@@ -194,10 +194,13 @@ function export_md(file::AbstractString, book::Book)
     target = ispath(file) ? realpath(file) : abspath(file)
     is_book_source = abspath(file) == abspath(book.file)
     contents = sprint(export_md, book)
-    mktemp(dirname(target)) do temporary, io
-        write(io, contents)
-        close(io)
-        isfile(target) && chmod(temporary, filemode(target))
+    mktempdir(dirname(target)) do staging
+        temporary = joinpath(staging, basename(target))
+        write(temporary, contents)
+        previous = stat(target)
+        if isfile(previous) && filemode(temporary) != filemode(previous)
+            chmod(temporary, filemode(previous))
+        end
         previous_hash = book.last_save_hash[]
         # Publish only a complete file and let the watcher recognize our own save.
         is_book_source && (book.last_save_hash[] = hash(codeunits(contents)))
