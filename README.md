@@ -27,6 +27,21 @@ This creates the Markdown file if needed, starts a local Julia server, and opens
 - **Share your work.** The notebook menu exports HTML, Markdown, Quarto, Jupyter, and ZIP. Use **Print, or save as PDF** for a PDF from the browser. The ZIP includes the notebook's project files and data. Static HTML can preserve browser-side interactions. Re-running code requires a Julia session.
 - **Customize the layout.** Use a [style file](docs/howto/customize-styling.md), build a [plugin](docs/howto/bonitobook-plugin.md), or turn a notebook into a [slideshow](docs/howto/slideshow-presentation.md).
 
+## Choose how cells run
+
+Select **Execution process** in Settings or open a notebook with
+`BonitoBook.book("my-notebook.md"; execution=:subprocess)`. The subprocess runs
+cells in the same project and serves live plots and widgets through Bonito.
+**Interrupt** interrupts a yielding cell and preserves the workspace. **Stop**
+ends the subprocess and clears its outputs. The next run starts a fresh Julia
+process. Use `execution=:inprocess` for a Book embedded in a Whisk app.
+
+Load `PlutoDependencyExplorer` before opening the notebook to add **Dependency
+order** to the run-mode settings. You can also pass `run_mode=:dependency_order`
+when constructing or opening a Book. Running a Julia cell also runs its
+prerequisites and dependents in dependency order. Julia variables remain in
+the current workspace between runs.
+
 ## Try an example locally
 
 ```julia

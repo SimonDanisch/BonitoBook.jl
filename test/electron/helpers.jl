@@ -28,20 +28,44 @@ function move_mouse(ctx, target)
     return x, y
 end
 
+"""
+    send_events(ctx, events, handled; timeout = 5.0)
+
+Send input `events` to the window and return once the page has handled the DOM event
+`handled` that the last of them causes, and what its listeners do synchronously (a
+click follows its mouseup in the same task; the timeout of 0 runs after both).
+
+`sendInputEvent` only queues an event. Without the wait, what a test does next can
+reach the page first: the position of a menu entry is looked up while the click that
+opens the menu is still queued, or typed text arrives before the key press sent ahead
+of it.
+"""
+function send_events(ctx, events::Vector{String}, handled::String; timeout::Real = 5.0)
+    done = main_process(ctx, """
+        await wc.executeJavaScript(`window.__input_handled = new Promise(resolve =>
+            window.addEventListener('$handled', () => setTimeout(resolve, 0, true), {capture: true, once: true})); true`);
+        for (const event of [$(join(events, ", "))]) wc.sendInputEvent(event);
+        return await Promise.race([
+            wc.executeJavaScript('window.__input_handled'),
+            new Promise(resolve => setTimeout(resolve, $(round(Int, 1000 * timeout)), false)),
+        ]);
+        """)
+    done === true || error("The page did not handle the $handled event within $timeout s")
+    return nothing
+end
+
 function click_mouse(ctx, target)
-    x, y = move_mouse(ctx, target)
-    input = input_context(ctx)
-    Input.send_input(input, "{type:'mouseDown', x:$x, y:$y, button:'left', clickCount:1}")
-    Input.send_input(input, "{type:'mouseUp', x:$x, y:$y, button:'left', clickCount:1}")
+    x, y = round.(Int, Input.resolve_point(input_context(ctx), target))
+    send_events(ctx, [
+        "{type:'mouseMove', x:$x, y:$y}",
+        "{type:'mouseDown', x:$x, y:$y, button:'left', clickCount:1}",
+        "{type:'mouseUp', x:$x, y:$y, button:'left', clickCount:1}",
+    ], "mouseup")
     return true
 end
 
 function keyboard(ctx, key; modifiers = String[])
-    input = input_context(ctx)
-    for type in ("keyDown", "keyUp")
-        event = JSON.json((; type, keyCode=key, modifiers))
-        Input.send_input(input, event)
-    end
+    send_events(ctx, [JSON.json((; type, keyCode=key, modifiers)) for type in ("keyDown", "keyUp")], "keyup")
     return nothing
 end
 

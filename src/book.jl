@@ -189,7 +189,8 @@ function import_bookfile(book_file, folder, replace_style, plugin_template=nothi
 end
 
 """
-    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false, completions=true)
+    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+         completions=true, execution=:inprocess, run_mode=:manual)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 
@@ -197,9 +198,12 @@ Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 - `replace_style::Bool`: Replace style.jl with template
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
 - `completions::Bool`: Enable Julia-backed code suggestions. Backslash symbol completion is always available.
+- `execution`: Run cells in the current Julia process (`:inprocess`) or in a dedicated process (`:subprocess`).
+- `run_mode`: Controls cell order. Extensions can add run modes.
 """
 function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-              plugin_template=nothing, plugin_module_name=nothing, completions::Bool=true)
+              plugin_template=nothing, plugin_module_name=nothing, completions::Bool=true,
+              execution=:inprocess, run_mode=:manual)
     # Ensure we have a file path
     markdown_file, folder = import_bookfile(user_file, folder, replace_style, plugin_template, plugin_module_name)
     # Load the book content
@@ -216,6 +220,8 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
         global_logger = global_logging_widget.logging,
         logging_mode = logging_mode,
         console_log = console_log,
+        execution = execution,
+        run_mode = run_mode,
     )
     monaco_theme = Observable{String}("default")
     editors = cells2editors(cells, runner, monaco_theme, folder)
@@ -224,19 +230,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
     # Assign IDs to all cells and get the next counter value
     cell_id_counter = assign_cell_ids!(editors)
 
-    # Activate the project in the parent directory (where Project.toml is)
-    # Load required packages
-    Core.eval(runner.mod, :(using BonitoBook, BonitoBook.Bonito, BonitoBook.Markdown))
-    Core.eval(runner.mod, :(include(file) = BonitoBook.book_include(
-        $(runner.mod),
-        $(markdown_file),
-        $(folder),
-        file)
-    ))
-    include_file = joinpath(folder, "include.jl")
-    if isfile(include_file)
-        @eval runner.mod include($include_file)
-    end
+    setup_workspace!(runner.mod, markdown_file, folder)
     # Set up style evaluation - use get_file_path to check custom then template
     style_path, is_custom = get_file_path(folder, "style.jl"; plugin_template=plugin_template)
     style_eval = EvalFileOnChange(style_path; module_context=runner.mod)
@@ -266,18 +260,26 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
         cell.book = book  # Set back-reference to the parent book
     end
     Core.eval(runner.mod, :(current_book() = $(book)))
-    # Add data string macro for convenient data folder access
-    Core.eval(runner.mod, :(macro data_str(path)
-        joinpath(current_book().folder, "data", path)
-    end))
     notify(style_eval.file_watcher)
     export_md(markdown_file, book)
     return book
 end
 
+function setup_workspace!(mod, file, folder)
+    Core.eval(mod, :(using BonitoBook, BonitoBook.Bonito, BonitoBook.Markdown))
+    Core.eval(mod, :(include(path) = BonitoBook.book_include($mod, $file, $folder, path)))
+    Core.eval(mod, :(macro data_str(path)
+        joinpath($folder, "data", path)
+    end))
+    include_file = joinpath(folder, "include.jl")
+    isfile(include_file) && Base._include(identity, mod, include_file)
+    return nothing
+end
+
 """
     create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                plugin=nothing, completions=true, plugin_kw_args...)
+                plugin=nothing, completions=true, execution=:inprocess, run_mode=:manual,
+                plugin_kw_args...)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP. If a
 plugin applies, return its book type. Otherwise return a standard `Book`.
@@ -289,12 +291,13 @@ plugin applies, return its book type. Otherwise return a standard `Book`.
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (default: false)
 - `plugin::Union{Nothing, Module}`: Plugin module to apply
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
+- `execution`, `run_mode`: Pass through to `Book`.
 
 **Plugin Arguments:**
 - `plugin_kw_args...`: Additional keyword arguments passed to the plugin's create_book function
 """
 function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                     plugin=nothing, completions::Bool=true, plugin_kw_args...)
+                     plugin=nothing, completions::Bool=true, execution=:inprocess, run_mode=:manual, plugin_kw_args...)
     plugin_template = nothing
     plugin_module_name = nothing
     if plugin !== nothing
@@ -311,6 +314,8 @@ function create_book(user_file::String; folder=nothing, replace_style=false, all
         replace_style=replace_style,
         all_blocks_as_cell=all_blocks_as_cell,
         completions=completions,
+        execution=execution,
+        run_mode=run_mode,
         plugin_template=plugin_template,
         plugin_module_name=plugin_module_name
     )
@@ -480,8 +485,17 @@ end
 function play_menu(session, book)
     run_all, run_all_click = toolbar_button("play", "Run all cells"; class = "run-all")
     stop_all, stop_all_click = toolbar_button("debug-stop", "Stop the running cells"; class = "stop-all")
+    interrupt, interrupt_click = toolbar_button("debug-pause", "Interrupt the current cell"; class = "interrupt-cell")
+    process = book.runner.process
+    on(session, interrupt_click) do _
+        request_interrupt!(book)
+    end
     on(session, stop_all_click) do _
-        Base.errormonitor(interrupt!(book.runner))
+        if process.mode[] === :subprocess
+            @async stop_book_process!(book)
+        else
+            request_interrupt!(book)
+        end
     end
     on(session, run_all_click) do _
         task = @async begin
@@ -492,7 +506,8 @@ function play_menu(session, book)
         end
         show_spinner!(book.spinner, task)
     end
-    return DOM.div(run_all, stop_all; class = "book-toolbar-group")
+    interrupt_visibility = map(mode -> mode === :subprocess ? "" : "display: none", process.mode)
+    return DOM.div(run_all, DOM.span(interrupt; style=interrupt_visibility), stop_all; class = "book-toolbar-group")
 end
 
 function sync_editor_sources!(session, book)
@@ -516,8 +531,41 @@ end
 
 function run_book_from_newest!(session, book)
     sync_editor_sources!(session, book)
-    for cell in book.cells
-        run!(cell.editor)
+    if book.runner.run_mode[] === :manual
+        for cell in book.cells
+            run!(cell.editor)
+        end
+    else
+        run_planned!(book, [cell.editor for cell in book.cells])
+    end
+    return nothing
+end
+
+function request_interrupt!(book)
+    runner = book.runner
+    @async try
+        if fetch(interrupt!(runner)) && runner.process.mode[] === :subprocess
+            runner.process.status[] = "Interrupt sent"
+        end
+    catch err
+        runner.process.kernel === nothing || @warn "Could not interrupt the notebook" exception=(err, catch_backtrace())
+    end
+    return nothing
+end
+
+function stop_book_process!(book)
+    runner = book.runner
+    kernel = detach_kernel!(runner)
+    try
+        for cell in book.cells
+            editor = cell.editor
+            if editor.output[] isa Bonito.RemoteAppRef
+                editor.output[] = nothing
+            end
+            editor.loading[] = false
+        end
+    finally
+        kernel === nothing || close(kernel)
     end
     return nothing
 end
@@ -941,6 +989,30 @@ function logging_mode_picker(session::Session, book::Book)
     )
 end
 
+function execution_settings(session, book)
+    process = book.runner.process
+    if !(Bonito.root_session(session).asset_server isa Bonito.ChildAssetServer)
+        return nothing
+    end
+    modes = [:inprocess, :subprocess]
+    choice = Bonito.Dropdown(modes; index=findfirst(==(process.mode[]), modes),
+        option_to_string=mode -> mode === :inprocess ? "Current Julia process" : "Separate Julia process",
+        ariaLabel="Execution process", class="execution-process")
+    on(session, choice.value) do mode
+        mode === process.mode[] && return
+        previous = process.mode[]
+        if previous === :inprocess
+            interrupt!(book.runner)
+            process.generation += 1
+        end
+        process.mode[] = mode
+        previous === :subprocess && (@async stop_book_process!(book))
+    end
+    return DOM.div(DOM.div("Execution process"; class="logmode-picker-title"), choice,
+                   DOM.div(process.status; class="execution-status", ariaLive="polite");
+                   class="logmode-picker")
+end
+
 """
     book_outline() -> (button, panel)
 
@@ -955,6 +1027,17 @@ function book_outline()
     button, _ = SmallButton("list-tree"; class = "book-outline-button", ariaLabel="Outline")
     setup = js"$(Monaco).then(Monaco => Monaco.setup_outline($(button), $(panel), $(list)))"
     return Tooltip(button, "Outline"; position = "bottom"), DOM.div(panel, setup)
+end
+
+"Show the run mode selector when a loaded extension provides another run mode."
+function run_mode_settings(session, book)
+    length(RUN_MODES) > 1 || return nothing
+    run_mode = book.runner.run_mode
+    modes = sort!(collect(keys(RUN_MODES)); by=mode -> (mode != :manual, RUN_MODES[mode]))
+    choice = Bonito.Dropdown(modes; index=findfirst(==(run_mode[]), modes),
+        option_to_string=mode -> RUN_MODES[mode], ariaLabel="Run mode")
+    on(mode -> run_mode[] = mode, session, choice.value)
+    return DOM.div(DOM.div("Run mode"; class="logmode-picker-title"), choice; class="logmode-picker")
 end
 
 """
@@ -1000,7 +1083,8 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     on(toggle_files, session, files_item_click)
     on(_ -> show_dialog!(file_dialog), session, open_click)
 
-    settings_popup = PopUp(logging_mode_picker(session, book); show = false)
+    settings_popup = PopUp(DOM.div(execution_settings(session, book), run_mode_settings(session, book),
+                                   logging_mode_picker(session, book)); show = false)
     settings_item, settings_click = menu_item("Settings…", "settings"; class = "open-settings")
     on(session, settings_click) do _
         settings_popup.show[] = true
@@ -1020,13 +1104,13 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     return DOM.div(left, right, outline_panel, file_dialog, settings_popup; class = "book-main-menu")
 end
 
-function completion_channel(session, cell_module)
+function completion_channel(session, runner)
     inbox = Observable{Any}([])
     outbox = Observable{Any}([])
     on(session, outbox) do (id, data)
-        try
+        @async try
             text = data["text"]
-            completions = get_completions(text, lastindex(text), cell_module)
+            completions = notebook_completions(runner, text)
             inbox[] = [id, completions]
         catch e
             @error "Error getting completions: $e"
@@ -1038,7 +1122,7 @@ function completion_channel(session, cell_module)
 end
 
 function setup_completions(session, book::Book)
-    inbox, outbox = book.completions ? completion_channel(session, book.runner.mod) : (nothing, nothing)
+    inbox, outbox = book.completions ? completion_channel(session, book.runner) : (nothing, nothing)
     symbols_url = Bonito.url(session, COMPLETION_SYMBOLS)
     return js"""
         $(Monaco).then(async Monaco => {
@@ -1212,7 +1296,7 @@ end
 """
     book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1",
          port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing,
-         completions=true, plugin_args...)
+         completions=true, execution=:inprocess, run_mode=:manual, plugin_args...)
 
 Serve an interactive notebook and return the Bonito server.
 
@@ -1226,6 +1310,7 @@ Serve an interactive notebook and return the Bonito server.
 - `proxy_url::String`: Proxy URL
 - `openbrowser::Bool`: Open browser automatically
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
+- `execution`, `run_mode`: Pass through to `Book`.
 - `plugin_args...`: Pass through to the plugin's `create_book` method.
 """
 function book(path::AbstractString;
@@ -1238,11 +1323,13 @@ function book(path::AbstractString;
     proxy_url="",
     openbrowser=true,
     completions::Bool=true,
+    execution=:inprocess,
+    run_mode=:manual,
     plugin_args...
 )
     name = splitext(basename(path))[1]
     app = App(title=name) do
-        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, completions, plugin_args...)
+        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, completions, execution, run_mode, plugin_args...)
     end
     server = get_server(url, port, proxy_url)
     route!(server, "/$(name)" => app)
