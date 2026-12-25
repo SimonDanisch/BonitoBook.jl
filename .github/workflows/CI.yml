@@ -74,7 +74,7 @@ jobs:
         env:
           BONITOBOOK_SCREENSHOTS: ${{ runner.temp }}/bonitobook-screenshots
         run: xvfb-run -a -s '-screen 0 1600x1200x24' julia --project=. --threads=2 test/electron/runtests.jl
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: bonitobook-screenshots

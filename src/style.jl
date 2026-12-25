@@ -784,6 +784,7 @@ function generate_style(book;
             "overflow" => "hidden",
             "position" => "relative"
         ),
+        CSS(".cell-output.hide-horizontal", "visibility" => "hidden"),
         CSS(
             ".show-horizontal",
             "display" => "block",
