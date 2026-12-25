@@ -190,7 +190,7 @@ end
 
 """
     Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-         completions=true, execution=:inprocess)
+         completions=true, execution=:inprocess, run_mode=:manual)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 
@@ -199,10 +199,11 @@ Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
 - `completions::Bool`: Enable Julia-backed code suggestions. Backslash symbol completion is always available.
 - `execution`: Run cells in the current Julia process (`:inprocess`) or in a dedicated process (`:subprocess`).
+- `run_mode`: Controls cell order. Extensions can add run modes.
 """
 function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
               plugin_template=nothing, plugin_module_name=nothing, completions::Bool=true,
-              execution=:inprocess)
+              execution=:inprocess, run_mode=:manual)
     # Ensure we have a file path
     markdown_file, folder = import_bookfile(user_file, folder, replace_style, plugin_template, plugin_module_name)
     # Load the book content
@@ -220,6 +221,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
         logging_mode = logging_mode,
         console_log = console_log,
         execution = execution,
+        run_mode = run_mode,
     )
     monaco_theme = Observable{String}("default")
     editors = cells2editors(cells, runner, monaco_theme, folder)
@@ -276,7 +278,7 @@ end
 
 """
     create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                plugin=nothing, completions=true, execution=:inprocess,
+                plugin=nothing, completions=true, execution=:inprocess, run_mode=:manual,
                 plugin_kw_args...)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP. If a
@@ -289,13 +291,13 @@ plugin applies, return its book type. Otherwise return a standard `Book`.
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (default: false)
 - `plugin::Union{Nothing, Module}`: Plugin module to apply
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
-- `execution`: Pass through to `Book`.
+- `execution`, `run_mode`: Pass through to `Book`.
 
 **Plugin Arguments:**
 - `plugin_kw_args...`: Additional keyword arguments passed to the plugin's create_book function
 """
 function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                     plugin=nothing, completions::Bool=true, execution=:inprocess, plugin_kw_args...)
+                     plugin=nothing, completions::Bool=true, execution=:inprocess, run_mode=:manual, plugin_kw_args...)
     plugin_template = nothing
     plugin_module_name = nothing
     if plugin !== nothing
@@ -313,6 +315,7 @@ function create_book(user_file::String; folder=nothing, replace_style=false, all
         all_blocks_as_cell=all_blocks_as_cell,
         completions=completions,
         execution=execution,
+        run_mode=run_mode,
         plugin_template=plugin_template,
         plugin_module_name=plugin_module_name
     )
@@ -528,8 +531,12 @@ end
 
 function run_book_from_newest!(session, book)
     sync_editor_sources!(session, book)
-    for cell in book.cells
-        run!(cell.editor)
+    if book.runner.run_mode[] === :manual
+        for cell in book.cells
+            run!(cell.editor)
+        end
+    else
+        run_planned!(book, [cell.editor for cell in book.cells])
     end
     return nothing
 end
@@ -1022,6 +1029,17 @@ function book_outline()
     return Tooltip(button, "Outline"; position = "bottom"), DOM.div(panel, setup)
 end
 
+"Show the run mode selector when a loaded extension provides another run mode."
+function run_mode_settings(session, book)
+    length(RUN_MODES) > 1 || return nothing
+    run_mode = book.runner.run_mode
+    modes = sort!(collect(keys(RUN_MODES)); by=mode -> (mode != :manual, RUN_MODES[mode]))
+    choice = Bonito.Dropdown(modes; index=findfirst(==(run_mode[]), modes),
+        option_to_string=mode -> RUN_MODES[mode], ariaLabel="Run mode")
+    on(mode -> run_mode[] = mode, session, choice.value)
+    return DOM.div(DOM.div("Run mode"; class="logmode-picker-title"), choice; class="logmode-picker")
+end
+
 """
     book_toolbar(session, book, file_editor) -> DOM
 
@@ -1065,7 +1083,8 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
     on(toggle_files, session, files_item_click)
     on(_ -> show_dialog!(file_dialog), session, open_click)
 
-    settings_popup = PopUp(DOM.div(execution_settings(session, book), logging_mode_picker(session, book)); show = false)
+    settings_popup = PopUp(DOM.div(execution_settings(session, book), run_mode_settings(session, book),
+                                   logging_mode_picker(session, book)); show = false)
     settings_item, settings_click = menu_item("Settings…", "settings"; class = "open-settings")
     on(session, settings_click) do _
         settings_popup.show[] = true
@@ -1277,7 +1296,7 @@ end
 """
     book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1",
          port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing,
-         completions=true, execution=:inprocess, plugin_args...)
+         completions=true, execution=:inprocess, run_mode=:manual, plugin_args...)
 
 Serve an interactive notebook and return the Bonito server.
 
@@ -1291,7 +1310,7 @@ Serve an interactive notebook and return the Bonito server.
 - `proxy_url::String`: Proxy URL
 - `openbrowser::Bool`: Open browser automatically
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
-- `execution`: Pass through to `Book`.
+- `execution`, `run_mode`: Pass through to `Book`.
 - `plugin_args...`: Pass through to the plugin's `create_book` method.
 """
 function book(path::AbstractString;
@@ -1305,11 +1324,12 @@ function book(path::AbstractString;
     openbrowser=true,
     completions::Bool=true,
     execution=:inprocess,
+    run_mode=:manual,
     plugin_args...
 )
     name = splitext(basename(path))[1]
     app = App(title=name) do
-        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, completions, execution, plugin_args...)
+        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, completions, execution, run_mode, plugin_args...)
     end
     server = get_server(url, port, proxy_url)
     route!(server, "/$(name)" => app)

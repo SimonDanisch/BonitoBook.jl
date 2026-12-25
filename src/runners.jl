@@ -207,6 +207,11 @@ RunnerTask(source, result, logging, language, cell_id) =
 
 include("process_runner.jl")
 
+const RUN_MODES = Dict(:manual => "Manual")
+register_run_mode!(mode::Symbol, label::String) = (RUN_MODES[mode] = label; nothing)
+
+function run_plan end
+
 """
     AsyncRunner
 
@@ -228,6 +233,7 @@ struct AsyncRunner
     thread::Task
     active_cell::Base.RefValue{Union{Nothing,Task}}
     process::ProcessExecution
+    run_mode::Observable{Symbol}
     callback::Base.RefValue{Function}
     # Observable mirroring `book.logging_mode`. Lives on the runner so
     # any code path can route off it without a back-reference to Book.
@@ -322,7 +328,9 @@ Configured `AsyncRunner` instance ready for code execution.
 function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
                      callback=identity, global_logger=Observable(""),
                      logging_mode::Observable{Symbol}=Observable{Symbol}(:respect_cell),
-                     console_log=nothing, execution=:inprocess)
+                     console_log=nothing, execution=:inprocess, run_mode=:manual)
+    haskey(RUN_MODES, run_mode) ||
+        throw(ArgumentError("Unknown run mode $run_mode. Load the extension that provides it before opening the notebook."))
     language_evaluators = get_language_evaluators()
     task_queue = Channel{RunnerTask}(Inf)
     redirect_target = redirect_all_to_channel()
@@ -388,7 +396,7 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
             end
         end
     end
-    return AsyncRunner(mod, project, language_evaluators, task_queue, taskref, active_cell, process,
+    return AsyncRunner(mod, project, language_evaluators, task_queue, taskref, active_cell, process, Observable(run_mode),
                        Base.RefValue{Function}(callback), logging_mode,
                        console_log, worker_sink, current_cell_id,
                        current_logging, global_logger)
@@ -477,7 +485,7 @@ function run_sync!(runner::AsyncRunner, editor::EvalEditor)
     return
 end
 
-function run!(runner::AsyncRunner, editor::EvalEditor)
+function enqueue_cell!(runner::AsyncRunner, editor::EvalEditor)
     editor.loading[] = true
     # We used to force `editor.show_logging[] = true` here and then
     # `Timer(2.5)` it back to false after the run completed. That
@@ -504,6 +512,33 @@ function run!(runner::AsyncRunner, editor::EvalEditor)
                                        editor.language, editor.cell_id[], runner.process.generation))
     return
 end
+
+function run!(runner::AsyncRunner, editor::EvalEditor)
+    if runner.run_mode[] === :manual || editor.language != "julia"
+        return enqueue_cell!(runner, editor)
+    end
+    book = Base.invokelatest(() -> runner.mod.current_book())
+    return run_planned!(book, [editor])
+end
+
+function run_planned!(book, editors)
+    runner = book.runner
+    try
+        ordered = Base.invokelatest(run_plan, Val(runner.run_mode[]), book, editors)
+        for editor in ordered
+            run_planned_cell!(editor.runner, editor)
+        end
+    catch err
+        for editor in editors
+            editor.output[] = InteractiveError(err, catch_backtrace(), book)
+            editor.loading[] = false
+        end
+    end
+    return nothing
+end
+
+run_planned_cell!(runner::AsyncRunner, editor) = enqueue_cell!(runner, editor)
+run_planned_cell!(runner::MarkdownRunner, editor) = run!(runner, editor)
 
 function language_evaluator(evaluators, language)
     evaluator = get(evaluators, language, nothing)

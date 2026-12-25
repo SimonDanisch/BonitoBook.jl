@@ -33,11 +33,13 @@ Bonito = {url = "https://github.com/SimonDanisch/Bonito.jl.git", rev = "sd/whisk
 AlgebraOfGraphics = "cbdf2221-f076-402e-a563-3d30da359d67"
 CondaPkg = "992eb4ea-22a4-4c89-a5bb-47a3300528ab"
 Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
+PlutoDependencyExplorer = "72656b73-756c-7461-726b-72656b6b696b"
 PythonCall = "6099a3de-0909-46bc-b1f4-468b9a2dfc0d"
 
 [extensions]
 BonitoBookAlgebraOfGraphicsExt = "AlgebraOfGraphics"
 BonitoBookMakieExt = "Makie"
+BonitoBookPlutoDependencyExplorerExt = "PlutoDependencyExplorer"
 BonitoBookPythonCallExt = ["PythonCall", "CondaPkg"]
 
 [compat]
@@ -57,6 +59,7 @@ Malt = "1.5"
 Markdown = "1"
 Observables = "0.5.5"
 Pkg = "1"
+PlutoDependencyExplorer = "1"
 PythonCall = "0.9.25"
 REPL = "1"
 TOML = "1"
@@ -68,7 +71,8 @@ p7zip_jll = "17"
 
 [extras]
 Hyperscript = "47d2ed2b-36de-50cf-bf87-49c2cf4b8b91"
+PlutoDependencyExplorer = "72656b73-756c-7461-726b-72656b6b696b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "Hyperscript"]
+test = ["Test", "Hyperscript", "PlutoDependencyExplorer"]
