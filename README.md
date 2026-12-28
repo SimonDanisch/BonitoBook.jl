@@ -12,7 +12,7 @@ Use **Julia 1.11 or later**. In the Julia REPL, run
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/SimonDanisch/BonitoBook.jl")
+Pkg.add("BonitoBook")
 
 using BonitoBook
 BonitoBook.book("my-notebook.md")
