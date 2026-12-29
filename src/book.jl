@@ -52,6 +52,9 @@ mutable struct Book <: AbstractBook
     # inline `terminal_output` still gets the same chunks in parallel,
     # so the only thing `logging_mode` actually changes is visibility.
     console_log::Observable{Vector{LogEntry}}
+    # What a plugin returned for this book, `nothing` for the plain notebook.
+    # `generate_style` uses it to include the plugin's style.
+    plugin_book::Union{Nothing, AbstractBook}
 end
 
 # ── meta.toml helpers ────────────────────────────────────────────────────────
@@ -119,7 +122,7 @@ end
 # Include book structure management functions
 include("book_structure.jl")
 
-function import_bookfile(book_file, folder, replace_style, plugin_template=nothing, plugin_module_name=nothing)
+function import_bookfile(book_file, folder)
     if !isfile(book_file)
         write(
             book_file,"""
@@ -139,48 +142,9 @@ function import_bookfile(book_file, folder, replace_style, plugin_template=nothi
     # Set book.file to point to the .md file where content should be saved
     if ext == ".md" || ext == ".ipynb"
         if isnothing(folder)
-            folder = create_book_structure(book_file; replace_style=replace_style)
-            if !isnothing(plugin_module_name)
-                wrapper_file = joinpath(folder, "book.jl")
-                if !isfile(wrapper_file)
-                    write(wrapper_file, """
-                    module AutoPluginBook
-                    using BonitoBook
-                    using $(plugin_module_name)
-                    create_book(book::BonitoBook.Book; kwargs...) = $(plugin_module_name).create_book(book; kwargs...)
-                    end
-                    """)
-                end
-            end
+            folder = create_book_structure(book_file)
         elseif !isdir(folder)
             error("Provided folder $folder does not exist")
-        else
-            if !isnothing(plugin_module_name)
-                wrapper_file = joinpath(folder, "book.jl")
-                if !isfile(wrapper_file)
-                    write(wrapper_file, """
-                    module AutoPluginBook
-                    using BonitoBook
-                    using $(plugin_module_name)
-                    create_book(book::BonitoBook.Book; kwargs...) = $(plugin_module_name).create_book(book; kwargs...)
-                    end
-                    """)
-                end
-            end
-            # Detect if the provided folder is a plugin template (read-only).
-            # If it contains a book.jl that references a plugin, create an
-            # instance folder instead so we don't mutate the plugin.
-            if is_plugin_template(folder)
-                instance_folder = create_book_structure(book_file; replace_style=replace_style)
-                # Copy the book.jl reference so the instance inherits the plugin
-                plugin_book_jl = joinpath(folder, "book.jl")
-                instance_book_jl = joinpath(instance_folder, "book.jl")
-                if isfile(plugin_book_jl) && !isfile(instance_book_jl)
-                    _cp(plugin_book_jl, instance_book_jl)
-                end
-                @info "Created instance folder $instance_folder (inheriting from plugin $folder)"
-                folder = instance_folder
-            end
         end
         return book_file, folder
     else
@@ -189,23 +153,21 @@ function import_bookfile(book_file, folder, replace_style, plugin_template=nothi
 end
 
 """
-    Book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
+    Book(file; folder=nothing, all_blocks_as_cell=false,
          completions=true, execution=:inprocess, run_mode=:manual)
 
 Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 
 - `folder`: Notebook configuration and data folder. Defaults to a folder beside the Markdown file.
-- `replace_style::Bool`: Replace style.jl with template
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
 - `completions::Bool`: Enable Julia-backed code suggestions. Backslash symbol completion is always available.
 - `execution`: Run cells in the current Julia process (`:inprocess`) or in a dedicated process (`:subprocess`).
 - `run_mode`: Controls cell order. Extensions can add run modes.
 """
-function Book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-              plugin_template=nothing, plugin_module_name=nothing, completions::Bool=true,
+function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, completions::Bool=true,
               execution=:inprocess, run_mode=:manual)
     # Ensure we have a file path
-    markdown_file, folder = import_bookfile(user_file, folder, replace_style, plugin_template, plugin_module_name)
+    markdown_file, folder = import_bookfile(user_file, folder)
     # Load the book content
     cells = load_book(markdown_file; all_blocks_as_cell=all_blocks_as_cell)
     global_logging_widget = LoggingWidget()
@@ -232,7 +194,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
 
     setup_workspace!(runner.mod, markdown_file, folder)
     # Set up style evaluation - use get_file_path to check custom then template
-    style_path, is_custom = get_file_path(folder, "style.jl"; plugin_template=plugin_template)
+    style_path, is_custom = get_file_path(folder, "style.jl")
     style_eval = EvalFileOnChange(style_path; module_context=runner.mod)
     # Load main styling implementation
     spinner = BookSpinner()
@@ -255,6 +217,7 @@ function Book(user_file::String; folder=nothing, replace_style=false, all_blocks
         global_logging_widget, style_eval, spinner, current_cell, theme_preference, monaco_theme,
         Observable(14.0), completions,
         cell_id_counter, Ref(UInt64(0)), nothing, all_blocks_as_cell, false, logging_mode, console_log,
+        nothing,
     )
     for cell in book.cells
         cell.book = book  # Set back-reference to the parent book
@@ -277,80 +240,131 @@ function setup_workspace!(mod, file, folder)
 end
 
 """
-    create_book(file; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                plugin=nothing, completions=true, execution=:inprocess, run_mode=:manual,
-                plugin_kw_args...)
+    plugin_style(shown::AbstractBook, book::Book; kwargs...)
 
-Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP. If a
-plugin applies, return its book type. Otherwise return a standard `Book`.
+The stylesheet of `book` when a plugin shows it as `shown`. `kwargs` are the
+options of `generate_style` that the notebook's `style.jl` sets. A plugin adds
+a method for its type to bring its own defaults and CSS:
 
-**Book Constructor Arguments:**
+    function BonitoBook.plugin_style(::MyBook, book::BonitoBook.Book; kwargs...)
+        return Styles(BonitoBook.notebook_style(book; editor_width = "80vw", kwargs...), my_css)
+    end
+"""
+plugin_style(::AbstractBook, book::Book; kwargs...) = notebook_style(book; kwargs...)
+
+"""
+    generate_style(book::Book; editor_font_size=14, ...)
+
+Generate the stylesheet of the notebook. `style.jl` calls it with
+`current_book()`. When a plugin shows the notebook, the result includes the
+plugin's style. Set `editor_font_size` to change the font size of the code
+editor in pixels; the template `style.jl` lists all options.
+"""
+generate_style(book::Book; kwargs...) = plugin_style(something(book.plugin_book, book), book; kwargs...)
+
+"""
+    evaluate_plugin(file)
+
+Evaluate a notebook folder's `book.jl` and return the plugin it evaluates to.
+The file gets a module of its own, with `BonitoBook` and `Bonito` loaded, so
+what it defines stays out of the module the notebook's cells run in.
+"""
+function evaluate_plugin(file::AbstractString)
+    mod = Module(:BookPlugin)
+    Core.eval(mod, :(using BonitoBook, BonitoBook.Bonito))
+    return Base.include(mod, file)
+end
+
+"""
+    FolderPlugin(folder)
+
+The plugin of a notebook folder: what its `book.jl` evaluates to, or `identity`
+without that file. `current_plugin!` evaluates the file again only after it
+changed, so a page reload does not define the plugin's types a second time.
+"""
+mutable struct FolderPlugin
+    file::String
+    mtime::Float64
+    plugin::Any
+end
+
+FolderPlugin(folder::AbstractString) = FolderPlugin(joinpath(folder, "book.jl"), -1.0, identity)
+
+function current_plugin!(folder_plugin::FolderPlugin)
+    # `mtime` is 0 for a file that does not exist
+    modified = mtime(folder_plugin.file)
+    if modified != folder_plugin.mtime
+        folder_plugin.plugin = modified == 0 ? identity : evaluate_plugin(folder_plugin.file)
+        folder_plugin.mtime = modified
+    end
+    return folder_plugin.plugin
+end
+
+book_plugin(::Book, plugin) = plugin
+book_plugin(book::Book, ::Nothing) = current_plugin!(FolderPlugin(book.folder))
+
+const PLUGIN_FORM = """
+A plugin is a function that takes the `Book` and returns what to show, for example
+
+    plugin = SlideshowBook
+    plugin = book -> SlideshowBook(book; branding_text = "Lab meeting")
+
+`book.jl` in the notebook's folder evaluates to such a function:
+
+    book -> SlideshowBook(book; branding_text = "Lab meeting")
+
+See https://bonitobook.org/website/howto/bonitobook-plugin/."""
+
+plugin_function(plugin) = plugin
+plugin_function(plugin::Module) = error("Got the module `$(plugin)` as plugin.\n" * PLUGIN_FORM)
+
+shown_book(shown::AbstractBook) = shown
+shown_book(shown) = error("A plugin has to return an `AbstractBook`, got a `$(typeof(shown))`.\n" * PLUGIN_FORM)
+
+"""
+    apply_plugin(plugin, book::Book)
+
+Call `plugin` with `book` and return what the notebook is shown as.
+"""
+function apply_plugin(plugin, book::Book)
+    # the plugin may come from a `book.jl` that was evaluated just now
+    shown = shown_book(Base.invokelatest(plugin_function(plugin), book))
+    if shown !== book
+        book.plugin_book = shown
+        # `style.jl` was evaluated for the plain notebook, evaluate it with the plugin's style
+        notify(book.style_eval.file_watcher)
+    end
+    return shown
+end
+
+"""
+    create_book(file; folder=nothing, all_blocks_as_cell=false, plugin=nothing,
+                completions=true, execution=:inprocess, run_mode=:manual)
+
+Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP, and
+return what it is shown as: the `Book`, or what a plugin makes of it.
+
+A plugin is a function that takes the `Book` and returns an `AbstractBook`,
+such as `SlideshowBook`. Which one applies is decided in this order:
+
+1. `plugin`, for this call only. Nothing is written to the notebook's folder.
+2. `book.jl` in the notebook's folder, a file that evaluates to a plugin. It
+   makes a notebook always open the same way.
+3. No plugin: the plain notebook.
+
+`plugin = identity` opens the plain notebook even if the folder has a `book.jl`.
+
 - `file::String`: Path to a Markdown notebook, Jupyter notebook, or BonitoBook ZIP
 - `folder::Union{Nothing, String}`: Folder for .book-name-bbook structure (default: auto-create next to .md file)
-- `replace_style::Bool`: Replace style.jl with template (default: false)
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (default: false)
-- `plugin::Union{Nothing, Module}`: Plugin module to apply
+- `plugin`: Function of the `Book`, see above
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
 - `execution`, `run_mode`: Pass through to `Book`.
-
-**Plugin Arguments:**
-- `plugin_kw_args...`: Additional keyword arguments passed to the plugin's create_book function
 """
-function create_book(user_file::String; folder=nothing, replace_style=false, all_blocks_as_cell=false,
-                     plugin=nothing, completions::Bool=true, execution=:inprocess, run_mode=:manual, plugin_kw_args...)
-    plugin_template = nothing
-    plugin_module_name = nothing
-    if plugin !== nothing
-        if !(plugin isa Module)
-            error("`plugin` must be a Module, got $(typeof(plugin))")
-        end
-        plugin_template = plugin_template_path(plugin)
-        plugin_module_name = plugin_fullname(plugin)
-    end
-    # Create basic Book instance with explicit Book constructor arguments
-    book = Book(
-        user_file;
-        folder=folder,
-        replace_style=replace_style,
-        all_blocks_as_cell=all_blocks_as_cell,
-        completions=completions,
-        execution=execution,
-        run_mode=run_mode,
-        plugin_template=plugin_template,
-        plugin_module_name=plugin_module_name
-    )
-    if plugin isa Module
-        if !isdefined(plugin, :create_book)
-            error("Plugin module $(plugin_fullname(plugin)) must define create_book(book::BonitoBook.Book; kwargs...)")
-        end
-        create_book_method = getfield(plugin, :create_book)
-        if !hasmethod(create_book_method, (BonitoBook.Book,))
-            error("Plugin module $(plugin_fullname(plugin)) create_book must accept BonitoBook.Book as first argument")
-        end
-        return Base.invokelatest(() -> create_book_method(book; plugin_kw_args...))
-    end
-    # Check for plugin extension
-    extension = joinpath(book.folder, "book.jl")
-    if isfile(extension)
-        @info "Loading book extension: $extension"
-        mod = Base._include(identity, book.runner.mod, extension)
-        if !(mod isa Module)
-            error("book.jl did not return a module")
-        end
-        return Base.invokelatest() do
-            if !isdefined(mod, :create_book)
-                error("The module in book.jl must define a create_book(book::Book; kwargs...) function")
-            end
-            create_book_method = getfield(mod, :create_book)
-            if !hasmethod(create_book_method, (BonitoBook.Book,))
-                error("The create_book function in book.jl must accept a BonitoBook.Book as first argument")
-            end
-            # Forward only plugin-specific kwargs to the plugin
-            return create_book_method(book; plugin_kw_args...)
-        end
-    end
-    # No plugin found, return basic Book
-    return book
+function create_book(user_file::String; folder=nothing, all_blocks_as_cell=false, plugin=nothing,
+                     completions::Bool=true, execution=:inprocess, run_mode=:manual)
+    book = Book(user_file; folder, all_blocks_as_cell, completions, execution, run_mode)
+    return apply_plugin(book_plugin(book, plugin), book)
 end
 
 "Get the tabbed file editor widget."
@@ -1052,10 +1066,7 @@ function book_toolbar(session::Session, book::Book, file_editor::TabbedFileEdito
 
     # the style of the book is a Julia file: it opens in the file editor, and saving it restyles the page
     function edit_style(_)
-        style_path = initialize_file_for_editing(
-            book.folder, "style.jl";
-            plugin_template = get_plugin_template_path(book.folder),
-        )
+        style_path = initialize_file_for_editing(book.folder, "style.jl")
         update_filepath!(book.style_eval, style_path)
         open_file!(file_editor, style_path)
     end
@@ -1294,16 +1305,18 @@ end
 
 
 """
-    book(path; replace_style=false, all_blocks_as_cell=false, url="127.0.0.1",
-         port=8773, proxy_url="", openbrowser=true, folder=nothing, plugin=nothing,
-         completions=true, execution=:inprocess, run_mode=:manual, plugin_args...)
+    book(path; all_blocks_as_cell=false, url="127.0.0.1", port=8773, proxy_url="",
+         openbrowser=true, folder=nothing, plugin=nothing, completions=true,
+         execution=:inprocess, run_mode=:manual)
 
 Serve an interactive notebook and return the Bonito server.
 
 - `path::AbstractString`: Path to a Markdown notebook, a Jupyter notebook, or a BonitoBook ZIP archive.
 - `folder::Union{Nothing, AbstractString}`: Folder for .book-name-bbook structure (default: auto-create next to .md file)
-- `plugin::Union{Nothing, Module}`: Plugin module to apply
-- `replace_style::Bool`: Replace style.jl with template
+- `plugin`: Function that takes the `Book` and returns what to show, for example
+  `plugin = SlideshowBook`. It applies to this call only. Without it, the
+  notebook opens with the plugin its folder's `book.jl` evaluates to, or as a
+  plain notebook. `plugin = identity` forces the plain notebook.
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells (and not just ```julia (editor=true, logging=false, output=true)`)
 - `url::String`: Server URL
 - `port::Int`: Server port
@@ -1311,10 +1324,8 @@ Serve an interactive notebook and return the Bonito server.
 - `openbrowser::Bool`: Open browser automatically
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
 - `execution`, `run_mode`: Pass through to `Book`.
-- `plugin_args...`: Pass through to the plugin's `create_book` method.
 """
 function book(path::AbstractString;
-    replace_style=false,
     all_blocks_as_cell=false,
     url="127.0.0.1",
     folder=nothing,
@@ -1325,11 +1336,14 @@ function book(path::AbstractString;
     completions::Bool=true,
     execution=:inprocess,
     run_mode=:manual,
-    plugin_args...
 )
     name = splitext(basename(path))[1]
+    # Import once, and keep the plugin of the folder's `book.jl` across page loads
+    notebook, folder = import_bookfile(String(path), folder)
+    folder_plugin = FolderPlugin(folder)
     app = App(title=name) do
-        return create_book(path; replace_style, all_blocks_as_cell, folder, plugin, completions, execution, run_mode, plugin_args...)
+        chosen = isnothing(plugin) ? current_plugin!(folder_plugin) : plugin
+        return create_book(notebook; all_blocks_as_cell, folder, plugin=chosen, completions, execution, run_mode)
     end
     server = get_server(url, port, proxy_url)
     route!(server, "/$(name)" => app)

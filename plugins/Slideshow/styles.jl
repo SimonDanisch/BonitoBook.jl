@@ -512,13 +512,9 @@ slideshow_styles = Styles(
 
 )
 
-"""
-    generate_style(book; kwargs...)
-
-Generate slideshow styles by composing BonitoBook base styles with slideshow-specific styling.
-"""
-function generate_style(book; kwargs...)
-    base_style = BonitoBook.generate_style(book;
+# The style of a slideshow: the notebook's style with other defaults, and the slides' own CSS.
+function BonitoBook.plugin_style(::SlideshowBook, book::BonitoBook.Book; kwargs...)
+    base_style = BonitoBook.notebook_style(book;
         light_theme=true,
         editor_width="80vw",
         editor_max_width="1600px",

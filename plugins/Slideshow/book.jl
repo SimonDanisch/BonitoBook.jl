@@ -3,10 +3,15 @@ module SlideshowBooks
 using Bonito
 using BonitoBook
 
-include("styles.jl")
+"""
+    SlideshowBook(book; branding_text="", branding_logo=nothing, footer_text="")
 
-# Slideshow Book - demonstrates presentation-style navigation through markdown content
+Show a notebook as slides. A horizontal rule (`---`) in a Markdown cell starts
+a new slide. `branding_text` and the image file `branding_logo` appear in a
+corner of every slide, `footer_text` at the bottom.
 
+    BonitoBook.book("talk.md"; plugin = SlideshowBook)
+"""
 struct SlideshowBook <: BonitoBook.AbstractBook
     book::BonitoBook.Book
     branding_text::String
@@ -14,33 +19,17 @@ struct SlideshowBook <: BonitoBook.AbstractBook
     footer_text::String
 
     function SlideshowBook(book::BonitoBook.Book; branding_text="", branding_logo=nothing, footer_text="")
+        # A click on a slide should not open its Markdown source
+        for cell in book.cells
+            if cell.language == "markdown"
+                cell.editor.markdown_focus_edit[] = false
+            end
+        end
         return new(book, branding_text, branding_logo, footer_text)
     end
 end
 
-"""
-    create_book(book::BonitoBook.Book; branding_text="", branding_logo=nothing, footer_text="", kwargs...)
-
-Create a SlideshowBook instance from a BonitoBook.Book.
-"""
-function create_book(book::BonitoBook.Book; branding_text="", branding_logo=nothing, footer_text="", kwargs...)
-    # Default branding for the bundled example
-    if isempty(branding_text) && isnothing(branding_logo) && isempty(footer_text)
-        logo_path = joinpath(dirname(@__FILE__), "logo.svg")
-        branding_text = "Makie.jl"
-        branding_logo = isfile(logo_path) ? logo_path : nothing
-        footer_text = "Interactive Data Visualization"
-    end
-
-    # Disable markdown click-to-edit for all markdown cells in slideshow mode
-    for cell in book.cells
-        if cell.language == "markdown"
-            cell.editor.markdown_focus_edit[] = false
-        end
-    end
-
-    return SlideshowBook(book; branding_text, branding_logo, footer_text)
-end
+include("styles.jl")
 
 function Bonito.jsrender(session::Session, slideshow::SlideshowBook)
     book = slideshow.book
@@ -251,6 +240,6 @@ function Bonito.jsrender(session::Session, slideshow::SlideshowBook)
     return Bonito.jsrender(session, presentation_wrapper)
 end
 
-export SlideshowBook, create_book, generate_style
+export SlideshowBook
 
 end

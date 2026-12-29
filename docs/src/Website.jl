@@ -13,8 +13,8 @@ end
 
 const LOGO = Asset(asset_path("bonitobook-logo.svg"))
 
-function notebook(path; replace_style=false)
-    inline = BonitoBook.InlineBook(path; replace_style)
+function notebook(path)
+    inline = BonitoBook.InlineBook(path)
     book = inline.book
     while !(book isa BonitoBook.Book) && hasproperty(book, :book)
         book = book.book

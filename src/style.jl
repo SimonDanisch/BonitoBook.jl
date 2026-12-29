@@ -1,10 +1,10 @@
 """
-    generate_style(book; editor_font_size=14, ...)
+    notebook_style(book::Book; editor_font_size=14, ...)
 
-Generate the notebook stylesheet. Set `editor_font_size` to change the font
-size of the code editor in pixels.
+The stylesheet of the plain notebook, with the options `generate_style` lists.
+A plugin builds its own style on it, see `plugin_style`.
 """
-function generate_style(book;
+function notebook_style(book;
         light_theme = nothing,
         editor_font_size::Real = 14,
         # All layout/theme parameters with defaults...

@@ -1,7 +1,7 @@
 # Slideshow Plugin
 
-Presentation-style plugin for BonitoBook with:
-- slide navigation via `---` separators
+`SlideshowBook` shows a notebook as slides:
+- a horizontal rule (`---`) in a Markdown cell starts a new slide
 - progress bar and keyboard navigation
 - slideshow-focused styling
 - hidden new-cell controls in presentation mode
@@ -11,11 +11,13 @@ Presentation-style plugin for BonitoBook with:
 ```julia
 using BonitoBook
 
-book = BonitoBook.create_book("slides.md"; plugin=BonitoBook.SlideshowBooks)
+BonitoBook.book("slides.md"; plugin = SlideshowBook)
 ```
 
-Or run the server:
+To make a notebook always open as slides, put this into its `.slides-bbook/book.jl`:
 
 ```julia
-BonitoBook.book("slides.md"; plugin=BonitoBook.SlideshowBooks)
+book -> SlideshowBook(book; branding_text = "Lab meeting")
 ```
+
+See [Create a slideshow](https://bonitobook.org/website/howto/slideshow-presentation/).

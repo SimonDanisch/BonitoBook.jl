@@ -4,21 +4,16 @@ This release adds notebook layout plugins, support for custom language evaluator
 
 ## 1. Plugin System: Transform Your Notebooks
 
-A plugin is a Julia module that defines a custom book type and how Bonito renders it.
+A plugin is a function that takes the notebook and returns a custom book type, which defines how Bonito renders it.
 
 ### Creating a Plugin
 
-Plugins live in `.name-bbook/book.jl` or a shared `.bbook/book.jl`:
+A notebook's plugin lives in `.name-bbook/book.jl` or a shared `.bbook/book.jl`. The file evaluates to the plugin:
 
 ```julia
-module MyPlugin
-using Bonito, BonitoBook
-
 struct MyBook <: BonitoBook.AbstractBook
     book::BonitoBook.Book
 end
-# Plugin initialization with custom kwargs
-create_book(book::BonitoBook.Book; kwargs...) = MyBook(book)
 
 function Bonito.jsrender(session::Session, my_book::MyBook)
     # Custom rendering logic
@@ -27,7 +22,9 @@ function Bonito.jsrender(session::Session, my_book::MyBook)
     elements = BonitoBook.standard_setup!(session, my_book.book)
     return Bonito.jsrender(session, DOM.div(elements, container))
 end
-end # module
+
+# the plugin: a function that takes the book
+MyBook
 ```
 
 See the [plugin guide](https://bonitobook.org/website/howto/bonitobook-plugin/).

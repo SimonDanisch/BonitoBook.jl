@@ -79,7 +79,6 @@ include("export.jl")
 include("import.jl")
 include("completions.jl")
 include("interact.jl")
-include("plugin_templates.jl")
 
 """
     current_book(session::Session)
@@ -90,16 +89,15 @@ function current_book(session::Session)
     return get(session.metadata, :current_book, nothing)
 end
 
-# Include plugins as submodules
+# The plugins that come with BonitoBook
 include("../plugins/Slideshow/book.jl")
+using .SlideshowBooks: SlideshowBook
 
 export Book, Collapsible, Components, LoggingWidget, export_zip, import_zip, InteractiveError
 export InlineBook, current_book
 export LanguageEval, JuliaEval, eval_code, get_language_evaluators
 export ALL_LANGUAGES
-export SlideshowBooks
-export PluginInfo, discover_plugins, get_plugin_info, list_plugins
-export create_book_from_plugin, initialize_plugin_template
+export SlideshowBook
 
 function _MakieModule end
 

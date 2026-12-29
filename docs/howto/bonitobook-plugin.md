@@ -1,46 +1,85 @@
-# Write a notebook plugin
+# Show a notebook with a plugin
 
-A plugin wraps a regular notebook and defines how to render it. Cells, data, and code still belong to the underlying `BonitoBook.Book`.
+A plugin shows the same Markdown notebook in a different way: as slides, as a book with a table of contents, or in a layout you write yourself. The notebook file stays the same.
 
-## Add a layout to a notebook
+A plugin is a function that takes the notebook's `Book` and returns what to show. BonitoBook comes with one, `SlideshowBook`.
 
-For `notes.md`, put the following in `.notes-bbook/book.jl`. The loader also looks for `.bbook/book.jl` when you share a configuration folder across notebooks.
+## Use a plugin
 
 ```julia
-module NotesLayout
+using BonitoBook
 
-using Bonito, BonitoBook
+BonitoBook.book("notes.md"; plugin = SlideshowBook)
+```
 
+The plugin applies to this call. Nothing is written to the notebook's folder, and `BonitoBook.book("notes.md")` opens the plain notebook again.
+
+To pass arguments, wrap the plugin in a function:
+
+```julia
+BonitoBook.book("notes.md"; plugin = book -> SlideshowBook(book; branding_text = "Lab meeting"))
+```
+
+## Always open a notebook with a plugin
+
+Every notebook has a configuration folder next to it, `.notes-bbook/` for `notes.md`. BonitoBook creates it when you open the notebook for the first time. Put a file named `book.jl` into that folder. It evaluates to the plugin:
+
+```julia
+book -> SlideshowBook(book; branding_text = "Lab meeting")
+```
+
+From now on `BonitoBook.book("notes.md")` opens the slides. To get the plain notebook, for example to edit it, use `BonitoBook.book("notes.md"; plugin = identity)`.
+
+`book.jl` is ordinary Julia code with `BonitoBook` and `Bonito` loaded. BonitoBook evaluates it when the notebook opens, and again after you change the file. A folder named `.bbook/` holds the configuration for all notebooks next to it, and its `book.jl` works the same way.
+
+## Reuse the layout of an example
+
+The [book layout](https://bonitobook.org/website/examples/book-example/) and the [draggable cells](https://bonitobook.org/website/examples/draggable_example/) examples are each a plugin in a single file. To use one for your own notebook `notes.md`:
+
+1. Open the notebook once, so that `.notes-bbook/` exists: `BonitoBook.book("notes.md")`.
+2. Download the example's `book.jl` into `.notes-bbook/`:
+   - [book layout](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/examples/.book-example-bbook/book.jl), a table of contents next to the evaluated notebook
+   - [draggable cells](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/examples/.draggable_example-bbook/book.jl), cells you position freely
+3. Open the notebook again.
+
+The last line of the file is the plugin. Change it to set arguments, for example `book -> RealBooks.RealBook(book; title = "My notes", author = "Me")`.
+
+## Write a plugin
+
+A plugin returns a subtype of `BonitoBook.AbstractBook`, and `Bonito.jsrender` decides how it looks. Put this into `.notes-bbook/book.jl`:
+
+```julia
 struct NotesBook <: BonitoBook.AbstractBook
     book::BonitoBook.Book
     title::String
 end
 
-function create_book(book::BonitoBook.Book; title="Lab notes", kwargs...)
-    return NotesBook(book, title)
-end
-
-function Bonito.jsrender(session::Session, layout::NotesBook)
-    setup = BonitoBook.standard_setup!(session, layout.book)
-    content = DOM.main(DOM.h1(layout.title), layout.book.cells...; class="lab-notes")
+function Bonito.jsrender(session::Session, notes::NotesBook)
+    # the style of the notebook, code completion, and saving
+    setup = BonitoBook.standard_setup!(session, notes.book)
+    content = DOM.main(DOM.h1(notes.title), notes.book.cells...; class = "lab-notes")
     return Bonito.jsrender(session, DOM.div(setup, content))
 end
 
+# the plugin
+book -> NotesBook(book, "Lab notes")
+```
+
+`notes.book.cells` are the cells of the notebook, ready to render. Cells, data, and code still belong to the `Book`.
+
+A plugin you use for many notebooks can live in a package. Its notebooks then need only the one line in `book.jl`, or `plugin = ...` when you open them.
+
+## Style a plugin
+
+The notebook's `style.jl` applies with every plugin, see the [styling guide](https://bonitobook.org/website/howto/customize-styling/). A plugin brings its own CSS and defaults with one method:
+
+```julia
+function BonitoBook.plugin_style(::NotesBook, book::BonitoBook.Book; kwargs...)
+    css = Styles(CSS(".lab-notes", "max-width" => "60rem", "margin" => "0 auto"))
+    return Styles(BonitoBook.notebook_style(book; editor_width = "100%", kwargs...), css)
 end
 ```
 
-Open the file with `BonitoBook.book("notes.md"; title="Experiment 1")`. BonitoBook creates the underlying book, then passes it and the plugin's keyword arguments to the layout module's `create_book` function.
-
-To select an existing plugin explicitly, pass its module as `plugin`.
-
-```julia
-using BonitoBook
-
-BonitoBook.book("slides.md"; plugin=BonitoBook.SlideshowBooks, branding_text="Lab meeting")
-```
-
-## Style or reuse the layout
-
-Keep the theme in `style.jl` and scope layout rules to the wrapper class, such as `.lab-notes`. Start with [the styling guide](https://bonitobook.org/website/howto/customize-styling/). To copy a packaged plugin's styles and assets into a notebook, use [plugin templates](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/plugin_template_system.md).
+`kwargs` are the options that the notebook's `style.jl` passes to `generate_style`. Pass them after your own defaults, so that the notebook's settings win.
 
 [Slideshow](https://bonitobook.org/website/examples/slideshow_example/) · [Draggable cells](https://bonitobook.org/website/examples/draggable_example/) · [Book layout](https://bonitobook.org/website/examples/book-example/)

@@ -27,14 +27,13 @@ function run_all!(book::Book)
 end
 
 """
-    InlineBook(path; replace_style=false)
+    InlineBook(path; plugin=nothing)
 
 Open the notebook, run its cells, and render their results when embedded in a
-Bonito page. Use `replace_style=true` to replace the notebook's local style
-with its template.
+Bonito page. `plugin` works as in `book`.
 """
-function InlineBook(path::String; replace_style::Bool = false)
-    book = create_book(path; replace_style=replace_style)
+function InlineBook(path::String; plugin = nothing)
+    book = create_book(path; plugin)
     run_all!(book)
     return InlineBook(book)
 end

@@ -63,7 +63,6 @@ function start_watch_loop!(efo::EvalFileOnChange)
                 @error "Error watching file $(efo.filepath): $(string(e))" exception = (e, catch_backtrace())
             end
         end
-        println("DONE WATCHING")
     end
 end
 

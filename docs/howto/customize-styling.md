@@ -46,6 +46,10 @@ Styles(base, extra)
 
 Render your component with `class="analysis-summary"`. Scope rules this way so style changes apply only where you use that class.
 
+## Style a notebook that a plugin shows
+
+The same `style.jl` applies when a [plugin](https://bonitobook.org/website/howto/bonitobook-plugin/) shows the notebook, for example as slides. `generate_style(current_book(), ...)` then includes the plugin's own style. The options you set win over the plugin's defaults, and your own rules are added after the plugin's.
+
 ## Update an older style file
 
 Copy the existing `style.jl` before editing. Start with `generate_style(current_book())` and reapply the overrides you still need. Keep notebook data and custom plugin files in the configuration folder.

@@ -1,7 +1,6 @@
-module AutoPluginBook
-using BonitoBook
-using BonitoBook.SlideshowBooks
-
-create_book(book::BonitoBook.Book; kwargs...) = BonitoBook.SlideshowBooks.create_book(book; kwargs...)
-
-end
+# This notebook always opens as a slideshow.
+book -> SlideshowBook(book;
+    branding_text = "Makie.jl",
+    branding_logo = joinpath(@__DIR__, "logo.svg"),
+    footer_text = "Interactive Data Visualization",
+)
