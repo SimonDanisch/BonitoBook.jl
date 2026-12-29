@@ -1,4 +1,11 @@
 
+"""
+    AbstractBook
+
+What a notebook is shown as: the `Book` itself, or what a plugin returns for
+it. A plugin defines a subtype that holds the `Book`, and a `Bonito.jsrender`
+method for it.
+"""
 abstract type AbstractBook end
 
 """
@@ -1143,6 +1150,14 @@ function setup_completions(session, book::Book)
     """
 end
 
+"""
+    standard_setup!(session::Session, book::Book)
+
+Connect `book` to the page of `session` and return what every way of showing a
+notebook needs: the notebook's style, code completion, and the scripts that
+follow the theme of the browser and the order of the cells. A plugin puts the
+result into what its `Bonito.jsrender` returns, next to `book.cells`.
+"""
 function standard_setup!(session::Session, book::Book)
     book.session = session
     session.metadata[:current_book] = book

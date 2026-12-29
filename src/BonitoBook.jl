@@ -14,7 +14,13 @@ using Observables
 using TOML
 import BonitoWidgets
 
-# Global constant defining all supported languages
+"""
+    ALL_LANGUAGES
+
+The languages a cell can be written in. Each entry has the icon of the
+language, whether it works without extra packages, what to tell the user
+otherwise, and the package extension that brings its evaluator.
+"""
 const ALL_LANGUAGES = Dict(
     "julia" => (icon = "julia-logo", always_available = true, activation_help = "", extension_module = nothing),
     "markdown" => (icon = "markdown", always_available = true, activation_help = "", extension_module = nothing),
@@ -98,6 +104,8 @@ export InlineBook, current_book
 export LanguageEval, JuliaEval, eval_code, get_language_evaluators
 export ALL_LANGUAGES
 export SlideshowBook
+# Called with the module name, as in `BonitoBook.book("notebook.md")`
+public book, create_book, generate_style, AbstractBook, plugin_style, notebook_style, standard_setup!
 
 function _MakieModule end
 

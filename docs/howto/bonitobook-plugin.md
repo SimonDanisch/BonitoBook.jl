@@ -55,7 +55,7 @@ struct NotesBook <: BonitoBook.AbstractBook
 end
 
 function Bonito.jsrender(session::Session, notes::NotesBook)
-    # the style of the notebook, code completion, and saving
+    # the style of the notebook and code completion
     setup = BonitoBook.standard_setup!(session, notes.book)
     content = DOM.main(DOM.h1(notes.title), notes.book.cells...; class = "lab-notes")
     return Bonito.jsrender(session, DOM.div(setup, content))
