@@ -45,7 +45,8 @@ The [book layout](https://bonitobook.org/website/examples/book-example/) and the
    # the book layout: a table of contents next to the evaluated notebook
    example = joinpath(pkgdir(BonitoBook), "docs", "examples", ".book-example-bbook", "book.jl")
    # the draggable cells: use ".draggable_example-bbook" instead
-   cp(example, joinpath(".notes-bbook", "book.jl"))
+   # (`cp` would keep the file read-only, as the files of a package are)
+   write(joinpath(".notes-bbook", "book.jl"), read(example))
    ```
 3. Open the notebook again.
 

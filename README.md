@@ -51,19 +51,29 @@ the current workspace between runs.
 ```julia
 using BonitoBook
 
-example = joinpath(pkgdir(BonitoBook), "docs", "examples", "intro.md")
-notebook = "bonitobook-intro.md"
-isfile(notebook) || write(notebook, read(example))
-BonitoBook.book(notebook)
+name = "intro"  # or "slideshow_example", "draggable_example", "book-example", "sunny"
+examples = joinpath(pkgdir(BonitoBook), "docs", "examples")
+# Copy the notebook and the files of its configuration folder, unless they exist
+for (dir, _, files) in walkdir(examples), file in files
+    path = relpath(joinpath(dir, file), examples)
+    if path == "$name.md" || startswith(path, ".$name-bbook")
+        mkpath(dirname(path))
+        isfile(path) || write(path, read(joinpath(dir, file)))
+    end
+end
+BonitoBook.book("$name.md")
 ```
 
-To run every cell in that notebook, install and load `WGLMakie`, `PythonCall`, and `CondaPkg` in the same project. The [examples directory](docs/examples) also contains a [Makie slideshow](docs/examples/slideshow_example.md), a [draggable layout](docs/examples/draggable_example.md), and a [Sunny.jl notebook](docs/examples/sunny.md).
+This copies the notebook and its configuration folder, here `.intro-bbook/`, into the current directory. Files that already exist are kept. The folder is part of an example: for the [Makie slideshow](docs/examples/slideshow_example.md) it holds the `book.jl` that makes the notebook open as slides. The other examples are a [draggable layout](docs/examples/draggable_example.md), a [book layout](docs/examples/book-example.md), and a [Sunny.jl notebook](docs/examples/sunny.md).
+
+To run every cell, install the packages the example loads in the same project: `WGLMakie` for all of them, `PythonCall` and `CondaPkg` for the intro, `Distributions` for the slideshow, and `Sunny` for the Sunny.jl notebook. Load `PythonCall` and `CondaPkg` before you open the intro.
 
 ## Export Markdown with rendered outputs
 
 The Markdown menu item saves editable notebook source. To make a report with
-outputs, evaluate the cells you want to include, then run this in a Julia cell
-in the same notebook.
+outputs, open the notebook with `execution=:inprocess`, evaluate the cells you
+want to include, then run this in a Julia cell in the same notebook. The export
+needs the values of the cells, which a separate Julia process keeps to itself.
 
 ```julia
 BonitoBook.export_md_with_results("report.md", current_book())

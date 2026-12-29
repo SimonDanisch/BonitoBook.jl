@@ -444,11 +444,9 @@ df(x) = 2*x - 4
 
 # Find minimum starting from different points
 starting_points = [0.0, 5.0, -2.0]
-results = []
-
-for x0 in starting_points
-    x_min, iters, hist = gradient_descent(f, df, x0)
-    push!(results, (x0, x_min, f(x_min), iters))
+results = map(starting_points) do x0
+    x_min, steps, _ = gradient_descent(f, df, x0)
+    (x0, x_min, f(x_min), steps)
 end
 
 DOM.div(
