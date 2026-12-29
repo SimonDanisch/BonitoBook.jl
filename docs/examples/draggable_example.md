@@ -20,5 +20,5 @@ fig
 ```
 ```julia (editor=true, logging=false, output=true, id=3)
 # Interactive drawing canvas - also draggable!
-DraggableBooks.DrawingWidget(200, 200)
+DrawingWidget(200, 200)
 ```
