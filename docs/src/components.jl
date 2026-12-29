@@ -3,6 +3,7 @@
 using BonitoBook
 using BonitoBook: Styles, CSS, DOM
 
+const REPOSITORY = "https://github.com/SimonDanisch/BonitoBook.jl"
 const SITE_STYLES = Asset(asset_path("site.css"))
 const SITE_FONT = Styles(CSS("@font-face",
     "font-family" => "'Source Sans 3'",
@@ -70,8 +71,21 @@ function NavBar(items::Vector{Pair{String,String}}, current)
 
     return DOM.nav(
         nav_items...,
+        DOM.a("GitHub"; href=REPOSITORY, class="nav-item"),
         ariaLabel="Documentation",
         class="bonitobook-navbar"
+    )
+end
+
+# Footer with the license and the link to the source
+function Footer()
+    return DOM.footer(
+        DOM.div(
+            DOM.span("BonitoBook is open source under the ", DOM.a("MIT license"; href="$REPOSITORY/blob/main/LICENSE"), "."),
+            DOM.a("Source on GitHub"; href=REPOSITORY),
+            class="footer-content"
+        ),
+        class="bonitobook-footer"
     )
 end
 
@@ -106,6 +120,7 @@ function Page(content, current)
             content,
             class="main-content"
         ),
+        Footer(),
         class="bonitobook-page"
     )
 end

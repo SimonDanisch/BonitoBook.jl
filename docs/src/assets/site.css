@@ -25,11 +25,16 @@ body { margin: 0; }
     --gutter: clamp(1.25rem, 4vw, 2.5rem);
     --site-width: 1320px;
     --reading: "Source Sans 3", "Segoe UI", sans-serif;
+    /* header, content and footer in a column: the footer is at the lower edge of a short page */
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     background: var(--page);
     color: var(--ink);
     font: 1.125rem/1.5 var(--reading);
 }
+
+.main-content { flex: 1 0 auto; }
 
 .bonitobook-page :is(a, video, .site-theme-toggle):focus-visible {
     outline: 2px solid var(--accent);
@@ -107,6 +112,37 @@ body { margin: 0; }
 }
 
 .nav-item:is([aria-current="page"], :hover) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .22em;
+}
+
+.bonitobook-footer {
+    margin-top: 2rem;
+    background: var(--surface);
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: .95rem;
+}
+
+.footer-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    max-width: var(--site-width);
+    padding: 1.1rem var(--gutter);
+    margin-inline: auto;
+}
+
+.bonitobook-footer a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.bonitobook-footer a:hover {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: .22em;
@@ -203,7 +239,8 @@ body { margin: 0; }
 
 .section-content,
 .feature-card p,
-.example-description {
+.example-description,
+.blog-description {
     color: var(--muted);
 }
 
@@ -284,14 +321,33 @@ body { margin: 0; }
 
 .blog-card { padding: 24px; }
 
-.blog-card a { color: var(--accent); }
-.bonitobook-page .blog-card .date { color: var(--muted); }
+.blog-title {
+    margin: 0 0 12px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.blog-title a { color: var(--accent); }
+.blog-description { margin: 0 0 20px; }
+
+.blog-card :is(img, video) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 20px;
+    border-radius: 4px;
+}
 
 .post-date {
-    margin-bottom: 1rem;
+    display: block;
     color: var(--muted);
-    text-align: center;
     font-variant-numeric: tabular-nums;
+}
+
+.blog-post-content > .post-date {
+    margin-bottom: 1rem;
+    text-align: center;
 }
 
 .example-notebook {
@@ -305,12 +361,18 @@ body { margin: 0; }
     max-width: 62rem;
 }
 
-/* the slideshow pins its branding to the window: keep it below the site header */
-.example-notebook .presentation-themed-slideshow .slideshow-branding {
-    top: calc(var(--header-height) + 1rem);
+/* the slides are a card of the site; their branding, footer and progress bar stay inside it */
+.example-notebook .slideshow-container {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: clip;
 }
 
-.example-notebook .markdown-body [id],
+/* the page goes on below the slides: the last one ends with its content, not with the window */
+.example-notebook .slideshow-content { --last-slide-space: 0px; }
+
+/* a link to a heading scrolls it below the header; a slide has a scroll margin of its own */
+.example-notebook .markdown-body [id]:not(.slide-start),
 .getting-started-inline {
     scroll-margin-top: calc(var(--header-height) + 1rem);
 }
@@ -320,9 +382,11 @@ body { margin: 0; }
     max-height: calc(100dvh - var(--header-height) - 2rem);
 }
 
+/* the canvas is a card of the site, as high as its cells */
 .example-notebook .draggable-canvas {
-    width: 100%;
-    overflow: auto;
+    --canvas-height: 0px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
 }
 
 .bonitobook-page .cell-output canvas[data-jp-suppress-context-menu] {
@@ -353,16 +417,6 @@ body { margin: 0; }
 
 @media (max-width: 840px) {
     .example-notebook .real-book-container .book-toc-sidebar { max-height: none; }
-    .example-notebook .presentation-themed-slideshow { position: relative; }
-
-    .example-notebook .presentation-themed-slideshow .slideshow-branding {
-        position: absolute;
-        top: 1rem;
-        right: 1rem;
-    }
-
-    .example-notebook .slideshow-content { padding-inline: clamp(1rem, 5vw, 2.5rem); }
-    .example-notebook .slideshow-content h1 { font-size: clamp(2rem, 7vw, 3.5rem); }
 }
 
 @media (max-width: 768px) {
@@ -371,7 +425,9 @@ body { margin: 0; }
 }
 
 @media (max-width: 560px) {
+    /* the header scrolls away with the page: nothing has to stay below it */
     .bonitobook-header { position: relative; }
+    .example-notebook { --header-height: 0px; }
     .header-content { gap: .3rem; }
     .header-actions { display: contents; }
     .bonitobook-navbar {

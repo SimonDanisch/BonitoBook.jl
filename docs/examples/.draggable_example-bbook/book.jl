@@ -4,115 +4,72 @@ module DraggableBooks
 
 using BonitoBook, BonitoBook.Bonito
 
-# Draggable Canvas Book - demonstrates freely positionable CellEditors
-
+# Shows the cells of a notebook as cards on a canvas, where they can be dragged around
 struct DraggableBook <: BonitoBook.AbstractBook
     book::BonitoBook.Book
 end
 
-function make_draggable_cell(cell_editor, initial_x::Int, initial_y::Int)
-    # Create drag handle
-    drag_handle = DOM.div(class="drag-handle")
-    # Wrap the cell editor in a draggable container
-    draggable_cell = DOM.div(
-        drag_handle,
-        cell_editor;
-        class="draggable-cell",
-        style=Styles(
-            "left" => "$(initial_x)px",
-            "top" => "$(initial_y)px"
-        )
-    )
-    # Add drag behavior with JavaScript - only responds to drag handle
+# A cell with a handle to drag it by. The cell keeps its place in the layout of
+# the canvas and is shown as far from it as it was dragged.
+function draggable_cell(cell)
+    handle = DOM.div(class="canvas-handle")
+    # Text spans the canvas, code with its output is a card
+    kind = cell.language == "markdown" ? "canvas-text" : "canvas-card"
     drag_js = js"""
         (function() {
-            const cell = $(draggable_cell);
-            const handle = $(drag_handle);
-            let isDragging = false;
-            let startX, startY, initialX, initialY;
+            const handle = $(handle);
+            const cell = handle.parentElement;
+            // How far the cell is dragged from its place in the layout
+            let moved = {x: 0, y: 0};
+            // Where the pointer took hold of the cell, less `moved`
+            let grabbed = null;
 
-            function onMouseDown(e) {
-                // Only allow dragging when clicking the drag handle
-                if (e.target !== handle && !handle.contains(e.target)) return;
+            // The canvas reaches below its lowest cell
+            function fit_canvas(canvas) {
+                const cells = Array.from(canvas.querySelectorAll('.draggable-cell'));
+                const lowest = Math.max(...cells.map((c) => c.getBoundingClientRect().bottom));
+                canvas.style.setProperty('--lowest-cell', (lowest - canvas.getBoundingClientRect().top) + 'px');
+            }
 
-                isDragging = true;
-                cell.classList.add('dragging');
-                handle.classList.add('dragging');
-
-                startX = e.clientX;
-                startY = e.clientY;
-
-                // Get current position more reliably
-                const rect = cell.getBoundingClientRect();
-                const containerRect = cell.parentElement.getBoundingClientRect();
-                initialX = rect.left - containerRect.left;
-                initialY = rect.top - containerRect.top;
-
+            handle.addEventListener('pointerdown', (e) => {
+                grabbed = {x: e.clientX - moved.x, y: e.clientY - moved.y};
+                handle.setPointerCapture(e.pointerId);
+                cell.classList.add('moving');
                 e.preventDefault();
-                e.stopPropagation();
+            });
+
+            handle.addEventListener('pointermove', (e) => {
+                if (!grabbed) return;
+                const canvas = cell.closest('.draggable-canvas');
+                // The cell stays between the left and the right edge of the canvas and below its upper edge
+                const left = cell.offsetLeft - moved.x;
+                const top = cell.offsetTop - moved.y;
+                const right = Math.max(0, canvas.clientWidth - left - cell.offsetWidth);
+                moved = {
+                    x: Math.max(-left, Math.min(e.clientX - grabbed.x, right)),
+                    y: Math.max(handle.offsetHeight - top, e.clientY - grabbed.y),
+                };
+                cell.style.left = moved.x + 'px';
+                cell.style.top = moved.y + 'px';
+                fit_canvas(canvas);
+            });
+
+            function release() {
+                grabbed = null;
+                cell.classList.remove('moving');
             }
-
-            function onMouseMove(e) {
-                if (!isDragging) return;
-
-                const deltaX = e.clientX - startX;
-                const deltaY = e.clientY - startY;
-
-                const newX = Math.max(0, initialX + deltaX);
-                const newY = Math.max(20, initialY + deltaY); // Ensure handle stays visible
-
-                cell.style.left = newX + 'px';
-                cell.style.top = newY + 'px';
-            }
-
-            function onMouseUp() {
-                if (isDragging) {
-                    isDragging = false;
-                    cell.classList.remove('dragging');
-                    handle.classList.remove('dragging');
-                }
-            }
-
-            // Only attach mousedown to the handle
-            handle.addEventListener('mousedown', onMouseDown);
-            document.addEventListener('mousemove', onMouseMove);
-            document.addEventListener('mouseup', onMouseUp);
+            handle.addEventListener('pointerup', release);
+            handle.addEventListener('pointercancel', release);
         })();
     """
-
-    return DOM.div(draggable_cell, drag_js)
+    return DOM.div(handle, cell, drag_js; class="draggable-cell $kind")
 end
 
 function Bonito.jsrender(session::Session, canvas::DraggableBook)
     book = canvas.book
-    # Create initial positions for cells in a rough grid
-    cols = 2
-    cell_width = 500
-    cell_height = 620
-    margin = 50
-
-    draggable_cells = []
-    for (i, cell) in enumerate(book.cells)
-        row = div(i-1, cols)
-        col = (i-1) % cols
-
-        x = margin + col * (cell_width + margin)
-        y = margin + row * (cell_height + margin)
-
-        draggable_cell = make_draggable_cell(cell, x, y)
-        push!(draggable_cells, draggable_cell)
-    end
-
-    # Canvas with grid background and draggable cells
-    canvas_workspace = DOM.div(
-        # Grid background
-        DOM.div(class="canvas-grid"),
-        # All draggable cells
-        draggable_cells...;
-        class="draggable-canvas"
-    )
+    workspace = DOM.div(map(draggable_cell, book.cells)...; class="draggable-canvas")
     elements = BonitoBook.standard_setup!(session, book)
-    return Bonito.jsrender(session, DOM.div(elements, canvas_workspace))
+    return Bonito.jsrender(session, DOM.div(elements, workspace))
 end
 
 # The style of the layout: the notebook's style and the CSS below
@@ -122,28 +79,56 @@ end
 
 # The CSS of the draggable canvas
 draggable_styles() = Styles(
-    # Canvas workspace - full screen with absolute positioning
+    # The cells flow in rows, in one column on a narrow screen. The canvas is as
+    # high as they need, also after they were dragged (`--lowest-cell`), and
+    # fills the window unless the hosting page sets `--canvas-height`.
     CSS(
         ".draggable-canvas",
+        "--canvas-padding" => "clamp(1rem, 3vw, 2.5rem)",
         "position" => "relative",
-        "width" => "100vw",
-        "height" => "100vh",
+        "display" => "flex",
+        "flex-wrap" => "wrap",
+        # rows are as high as their cells, also on a canvas that is higher
+        "align-items" => "flex-start",
+        "align-content" => "flex-start",
+        "gap" => "3rem 2rem",
+        # room for the handles of the first row
+        "padding" => "calc(var(--canvas-padding) + 1rem) var(--canvas-padding) var(--canvas-padding)",
+        "min-height" => "max(var(--canvas-height, 100vh), calc(var(--lowest-cell, 0px) + var(--canvas-padding)))",
         "background-color" => "var(--bg-primary)",
-        "overflow" => "hidden"
+        # a grid of dots to see the canvas by
+        "background-image" => "radial-gradient(circle, var(--border-secondary) 1px, transparent 1px)",
+        "background-size" => "20px 20px"
     ),
 
-    # Draggable cell wrapper
+    # A cell on the canvas. Its background covers the dots.
     CSS(
         ".draggable-cell",
-        "position" => "absolute",
+        "position" => "relative",
         "z-index" => "10",
-        "transition" => "box-shadow 0.2s ease",
-        "border-radius" => "8px"
+        "max-width" => "100%",
+        "padding" => "0.5rem",
+        "border-radius" => "8px",
+        "background-color" => "var(--bg-primary)",
+        "box-shadow" => "0 0 0 1px var(--border-primary)",
+        "transition" => "box-shadow 0.2s ease"
+    ),
+    CSS(".canvas-card", "width" => "31rem"),
+    CSS(".canvas-text", "width" => "100%"),
+    CSS(
+        ".draggable-cell:hover",
+        "box-shadow" => "0 0 0 1px var(--border-primary), var(--shadow-soft)",
+        "z-index" => "20"
+    ),
+    CSS(
+        ".draggable-cell.moving",
+        "box-shadow" => "0 0 0 1px var(--border-primary), 0 12px 35px var(--shadow-color-soft)",
+        "z-index" => "30"
     ),
 
-    # Drag handle for cells
+    # The handle a cell is dragged by, above the cell
     CSS(
-        ".drag-handle",
+        ".canvas-handle",
         "position" => "absolute",
         "top" => "-15px",
         "left" => "50%",
@@ -153,6 +138,8 @@ draggable_styles() = Styles(
         "background-color" => "var(--accent-blue)",
         "border-radius" => "10px 10px 3px 3px",
         "cursor" => "grab",
+        # a finger on the handle drags the cell and does not scroll the page
+        "touch-action" => "none",
         "display" => "flex",
         "align-items" => "center",
         "justify-content" => "center",
@@ -160,71 +147,19 @@ draggable_styles() = Styles(
         "transition" => "opacity 0.2s ease",
         "z-index" => "100"
     ),
-
+    CSS(".canvas-handle:hover", "opacity" => "1"),
     CSS(
-        ".drag-handle:hover",
-        "opacity" => "1",
-        "cursor" => "grab"
-    ),
-
-    CSS(
-        ".drag-handle:active, .drag-handle.dragging",
+        ".moving .canvas-handle",
         "cursor" => "grabbing",
         "opacity" => "1"
     ),
-
     CSS(
-        ".drag-handle::before",
+        ".canvas-handle::before",
         "content" => "\"⋮⋮\"",
-        "color" => "white",
+        "color" => "var(--bg-primary)",
         "font-size" => "12px",
         "line-height" => "1",
         "letter-spacing" => "2px"
-    ),
-
-    # Draggable cell hover/active states
-    CSS(
-        ".draggable-cell:hover",
-        "box-shadow" => "0 8px 25px rgba(0, 0, 0, 0.15)",
-        "z-index" => "20"
-    ),
-
-    CSS(
-        ".draggable-cell.dragging",
-        "box-shadow" => "0 12px 35px rgba(0, 0, 0, 0.25)",
-        "z-index" => "30",
-        "cursor" => "grabbing"
-    ),
-
-    # Grid background for visual reference
-    CSS(
-        ".canvas-grid",
-        "position" => "absolute",
-        "top" => "0",
-        "left" => "0",
-        "width" => "100%",
-        "height" => "100%",
-        "opacity" => "0.1",
-        "background-image" => "radial-gradient(circle, var(--border-primary) 1px, transparent 1px)",
-        "background-size" => "20px 20px",
-        "pointer-events" => "none",
-        "z-index" => "1"
-    ),
-
-    # Cell editor overrides for canvas mode
-    CSS(
-        ".draggable-canvas .cell-editor-container",
-        "position" => "relative",
-        "max-width" => "none",
-        "width" => "auto"
-    ),
-    CSS(
-        "body",
-        "margin" => "0px",
-    ),
-    CSS("pre",
-        "margin-block" => "5px 0px",
-        "font-family" => "'Consolas', 'Monaco', 'Courier New', monospace"
     ),
 )
 

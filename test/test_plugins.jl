@@ -34,8 +34,9 @@ using Test, Bonito, BonitoBook
             css = style_css(slides.book)
             @test occursin(slide_rule, css)
             @test occursin("--editor-width: 80vw", css)
-            # slides are light in every browser: the dark colors never apply
-            @test occursin("@media (max-width: 0px)", css)
+            # slides follow the theme of the browser, as the plain notebook does
+            @test occursin("@media (prefers-color-scheme: dark)", css)
+            @test !occursin("@media (max-width: 0px)", css)
             @test occursin("slideshow-container", rendered(dir, slides))
             # nothing is written, so the notebook stays a plain notebook
             @test !isfile(joinpath(folder, "book.jl"))

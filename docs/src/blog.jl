@@ -15,6 +15,33 @@ function all_posts()
     return sort!(entries; by=x -> x[2].date, rev=true)
 end
 
+# The date of a post as the site shows it, such as "10 Oct 2025"
+post_date(entry) = DOM.time(Dates.format(entry.date, "d u Y");
+    datetime=Dates.format(entry.date, "yyyy-mm-dd"), class="post-date")
+
+# The picture or video of a post
+function post_media(entry)
+    isempty(entry.image) && return nothing
+    if endswith(entry.image, ".mp4")
+        return DOM.video(src=Asset(entry.image), autoplay=true, loop=true, muted=true, playsinline=true)
+    end
+    return DOM.img(src=Asset(entry.image), alt="")
+end
+
+# The card of a post on the blog page
+function BlogCard(entry)
+    link = Bonito.Link(replace(entry.link, "./" => "/"))
+    media = post_media(entry)
+    return DOM.article(
+        DOM.h2(DOM.a(entry.title; href=link), class="blog-title"),
+        DOM.p(entry.description, class="blog-description"),
+        # a click on the picture opens the post too; the keyboard has the title for that
+        isnothing(media) ? nothing : DOM.a(media; href=link, tabindex="-1", ariaHidden="true"),
+        post_date(entry);
+        class="blog-card"
+    )
+end
+
 function add_blogposts!(routes)
     entries = all_posts()
     for (dir, entry) in entries
@@ -24,15 +51,11 @@ function add_blogposts!(routes)
             post_file = joinpath(dir, "post.md")
             book = notebook(post_file)
 
-            # Add metadata header
-            human_date = Dates.format(entry.date, "e, d u Y")
-            date_div = DOM.div(human_date; class="post-date")
-
             # Bluesky comments if available
             bsky = isempty(entry.bsky_link) ? nothing : BonitoSites.BlueSkyComment(entry.bsky_link)
 
             content = DOM.div(
-                date_div,
+                post_date(entry),
                 book,
                 bsky,
                 class="blog-post-content example-notebook"
@@ -61,13 +84,8 @@ function blog()
         href="../rss.xml"
     )
 
-    entries = all_posts()
-    blog_cards = map(entries) do (dir, entry)
-        DOM.div(entry; class = "blog-card")
-    end
-
     blog_list = DOM.div(
-        blog_cards;
+        [BlogCard(entry) for (_, entry) in all_posts()];
         class="blog-list"
     )
 

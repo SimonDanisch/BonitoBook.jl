@@ -26,7 +26,7 @@ Now `BonitoBook.book("slides.md")` opens the slides. `branding_text` and the ima
 
 ## Customize and share
 
-The notebook's `style.jl` applies to the slides as well: colors, fonts, and your own CSS rules. See the [styling guide](https://bonitobook.org/website/howto/customize-styling/).
+The slides use the notebook's colors, in the light and in the dark theme. The notebook's `style.jl` applies to the slides as well: colors, fonts, and your own CSS rules. See the [styling guide](https://bonitobook.org/website/howto/customize-styling/).
 
 Run your cells before presenting or exporting. A static export contains their evaluated output. Keep the notebook open in a Julia session when you need to re-run code or use Julia callbacks during the talk.
 
