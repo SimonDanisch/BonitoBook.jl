@@ -258,7 +258,7 @@ realbook_styles() = Styles(
         "width" => "100%",
         "display" => "flex",
         "flex-direction" => "column",
-        "align-items" => "center",
+        "align-items" => "stretch",
         "background-color" => "var(--bg-primary)"
     ),
     CSS(

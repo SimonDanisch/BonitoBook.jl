@@ -53,12 +53,12 @@ det_A = det(A)  # Built-in determinant function
 x = A \ b       # Built-in linear solver
 
 DOM.div(
-    DOM.div("Original matrix A:", style="font-weight: bold; color: #2c3e50; margin-bottom: 8px;"),
-    DOM.pre(string(A), style="background-color: #f8f9fa; padding: 8px; border-radius: 4px; margin-bottom: 12px;"),
-    DOM.div("Determinant of A:", style="font-weight: bold; color: #2c3e50; margin-bottom: 8px;"),
-    DOM.pre(string(det_A), style="background-color: #f8f9fa; padding: 8px; border-radius: 4px; margin-bottom: 12px;"),
-    DOM.div("Solution x = A\\b:", style="font-weight: bold; color: #2c3e50; margin-bottom: 8px;"),
-    DOM.pre(string(x), style="background-color: #f0f8ff; padding: 8px; border-radius: 4px; border-left: 4px solid #3498db;"),
+    DOM.div("Original matrix A:", style="font-weight: bold; color: var(--text-primary); margin-bottom: 8px;"),
+    DOM.pre(string(A), style="background-color: var(--bg-secondary); padding: 8px; border-radius: 4px; margin-bottom: 12px;"),
+    DOM.div("Determinant of A:", style="font-weight: bold; color: var(--text-primary); margin-bottom: 8px;"),
+    DOM.pre(string(det_A), style="background-color: var(--bg-secondary); padding: 8px; border-radius: 4px; margin-bottom: 12px;"),
+    DOM.div("Solution x = A\\b:", style="font-weight: bold; color: var(--text-primary); margin-bottom: 8px;"),
+    DOM.pre(string(x), style="background-color: var(--bg-secondary); padding: 8px; border-radius: 4px; border-left: 4px solid var(--accent-blue);"),
     style="font-family: monospace;"
 )
 ```
@@ -132,7 +132,7 @@ end
 DOM.div(
     fig,
     DOM.h4("Numerical Comparison", Styles(
-        "color" => "#2c3e50",
+        "color" => "var(--text-primary)",
         "margin" => "20px 0 12px 0"
     )),
     Bonito.Table(tab)
@@ -208,12 +208,12 @@ df(x) = 3*x^2 - 2
 root, iters, converged = newton_raphson(f, df, 2.0)
 
 DOM.div(
-    DOM.h4("Newton-Raphson Results", style="color: #2c3e50; margin-bottom: 12px;"),
-    DOM.div("Root found: ", DOM.code("$root", style="background-color: #f0f8ff; padding: 2px 4px; border-radius: 3px;")),
-    DOM.div("Iterations: ", DOM.code("$iters", style="background-color: #f0f8ff; padding: 2px 4px; border-radius: 3px;")),
-    DOM.div("Converged: ", DOM.code("$converged", style="background-color: #f0f8ff; padding: 2px 4px; border-radius: 3px;")),
-    DOM.div("Verification f(root) = ", DOM.code("$(f(root))", style="background-color: #f0f8ff; padding: 2px 4px; border-radius: 3px;")),
-    style="background-color: #f8f9fa; padding: 12px; border-radius: 6px; border-left: 4px solid #28a745;"
+    DOM.h4("Newton-Raphson Results", style="color: var(--text-primary); margin-bottom: 12px;"),
+    DOM.div("Root found: ", DOM.code("$root", style="background-color: var(--bg-secondary); padding: 2px 4px; border-radius: 3px;")),
+    DOM.div("Iterations: ", DOM.code("$iters", style="background-color: var(--bg-secondary); padding: 2px 4px; border-radius: 3px;")),
+    DOM.div("Converged: ", DOM.code("$converged", style="background-color: var(--bg-secondary); padding: 2px 4px; border-radius: 3px;")),
+    DOM.div("Verification f(root) = ", DOM.code("$(f(root))", style="background-color: var(--bg-secondary); padding: 2px 4px; border-radius: 3px;")),
+    style="background-color: var(--bg-secondary); padding: 12px; border-radius: 6px; border-left: 4px solid #28a745;"
 )
 ```
 ### Integration Techniques
@@ -258,25 +258,25 @@ for n in subdivisions
 end
 
 DOM.div(
-    DOM.h4("Trapezoidal Rule Convergence", style="color: #2c3e50; margin-bottom: 12px;"),
+    DOM.h4("Trapezoidal Rule Convergence", style="color: var(--text-primary); margin-bottom: 12px;"),
     DOM.table(
         DOM.thead(
             DOM.tr(
-                DOM.th("Subdivisions (n)", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("Numerical Result", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("Absolute Error", style="padding: 8px; background-color: #2c3e50; color: white;")
+                DOM.th("Subdivisions (n)", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("Numerical Result", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("Absolute Error", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;")
             )
         ),
         DOM.tbody([
             DOM.tr(
-                DOM.td(string(result[1]), style="padding: 8px; border: 1px solid #ddd;"),
-                DOM.td(string(round(result[2], digits=6)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;"),
-                DOM.td(string(round(result[3], sigdigits=3)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;")
+                DOM.td(string(result[1]), style="padding: 8px; border: 1px solid var(--border-primary);"),
+                DOM.td(string(round(result[2], digits=6)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;"),
+                DOM.td(string(round(result[3], sigdigits=3)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;")
             ) for result in results
         ]...),
         style="border-collapse: collapse; margin: 16px 0;"
     ),
-    DOM.p("Exact result: ∫₀^π sin(x) dx = 2", style="margin-top: 12px; font-style: italic; color: #666;")
+    DOM.p("Exact result: ∫₀^π sin(x) dx = 2", style="margin-top: 12px; font-style: italic; color: var(--text-secondary);")
 )
 ```
 ---
@@ -324,7 +324,7 @@ function simple_stats(data, name)
     std_val = sqrt(variance_val)
 
     DOM.div(
-        DOM.h5("$name Distribution", style="color: #2c3e50; margin-bottom: 8px;"),
+        DOM.h5("$name Distribution", style="color: var(--text-primary); margin-bottom: 8px;"),
         DOM.table(
             DOM.tr(DOM.td("Sample Size:", style="font-weight: bold; padding: 4px;"), DOM.td("$n", style="padding: 4px;")),
             DOM.tr(DOM.td("Mean:", style="font-weight: bold; padding: 4px;"), DOM.td("$(round(mean_val, digits=3))", style="padding: 4px;")),
@@ -335,7 +335,7 @@ function simple_stats(data, name)
             DOM.tr(DOM.td("Max:", style="font-weight: bold; padding: 4px;"), DOM.td("$(round(maximum(data), digits=3))", style="padding: 4px;")),
             style="border-collapse: collapse; width: 100%;"
         ),
-        style="background-color: #f8f9fa; padding: 12px; border-radius: 6px; margin-bottom: 16px; border-left: 4px solid #17a2b8;"
+        style="background-color: var(--bg-secondary); padding: 12px; border-radius: 6px; margin-bottom: 16px; border-left: 4px solid #17a2b8;"
     )
 end
 
@@ -354,14 +354,14 @@ hist!(ax3, uniform_data, bins = 15, color = (:green, 0.7))
 
 # Display statistical summaries with visualization
 DOM.div(
-    DOM.h4("Statistical Analysis Example", style="color: #2c3e50; margin-bottom: 16px;"),
+    DOM.h4("Statistical Analysis Example", style="color: var(--text-primary); margin-bottom: 16px;"),
     fig,
-    DOM.h4("Statistical Summaries", style="color: #2c3e50; margin: 20px 0 16px 0;"),
+    DOM.h4("Statistical Summaries", style="color: var(--text-primary); margin: 20px 0 16px 0;"),
     simple_stats(normal_data, "Normal-like"),
     simple_stats(exponential_data, "Exponential-like"),
     simple_stats(uniform_data, "Uniform"),
     DOM.p("This example demonstrates basic statistical calculations using only built-in Julia functions.",
-          style="margin-top: 20px; font-style: italic; color: #666;")
+          style="margin-top: 20px; font-style: italic; color: var(--text-secondary);")
 )
 ```
 ### Data Visualization Example
@@ -397,12 +397,12 @@ y_line = [mean_y + correlation * sqrt(sum((y_data .- mean_y).^2) / sum((x_data .
 lines!(ax, x_line, y_line, color = :red, linewidth = 2, linestyle = :dash)
 
 DOM.div(
-    DOM.h4("Simple Data Visualization", style="color: #2c3e50; margin-bottom: 16px;"),
+    DOM.h4("Simple Data Visualization", style="color: var(--text-primary); margin-bottom: 16px;"),
     fig,
     DOM.p("Correlation coefficient: $(round(correlation, digits=3))",
-          style="margin-top: 12px; font-weight: bold; color: #2c3e50;"),
+          style="margin-top: 12px; font-weight: bold; color: var(--text-primary);"),
     DOM.p("Data shows relationship y ≈ x + noise with correlation analysis.",
-          style="margin-top: 8px; font-style: italic; color: #666;")
+          style="margin-top: 8px; font-style: italic; color: var(--text-secondary);")
 )
 ```
 ---
@@ -452,27 +452,27 @@ for x0 in starting_points
 end
 
 DOM.div(
-    DOM.h4("Gradient Descent Results", style="color: #2c3e50; margin-bottom: 16px;"),
+    DOM.h4("Gradient Descent Results", style="color: var(--text-primary); margin-bottom: 16px;"),
     DOM.table(
         DOM.thead(
             DOM.tr(
-                DOM.th("Starting Point", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("Minimum x", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("f(x_min)", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("Iterations", style="padding: 8px; background-color: #2c3e50; color: white;")
+                DOM.th("Starting Point", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("Minimum x", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("f(x_min)", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("Iterations", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;")
             )
         ),
         DOM.tbody([
             DOM.tr(
-                DOM.td(string(result[1]), style="padding: 8px; border: 1px solid #ddd;"),
-                DOM.td(string(round(result[2], digits=4)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;"),
-                DOM.td(string(round(result[3], digits=4)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;"),
-                DOM.td(string(result[4]), style="padding: 8px; border: 1px solid #ddd;")
+                DOM.td(string(result[1]), style="padding: 8px; border: 1px solid var(--border-primary);"),
+                DOM.td(string(round(result[2], digits=4)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;"),
+                DOM.td(string(round(result[3], digits=4)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;"),
+                DOM.td(string(result[4]), style="padding: 8px; border: 1px solid var(--border-primary);")
             ) for result in results
         ]...),
         style="border-collapse: collapse; margin: 16px 0;"
     ),
-    DOM.p("Analytical minimum: x = 2, f(2) = 1", style="margin-top: 12px; font-style: italic; color: #666;")
+    DOM.p("Analytical minimum: x = 2, f(2) = 1", style="margin-top: 12px; font-style: italic; color: var(--text-secondary);")
 )
 ```
 ### Monte Carlo Methods
@@ -525,28 +525,28 @@ end
 
 # Display results
 DOM.div(
-    DOM.h4("Monte Carlo Integration: ∫₀^π sin(x) dx", style="color: #2c3e50; margin-bottom: 16px;"),
+    DOM.h4("Monte Carlo Integration: ∫₀^π sin(x) dx", style="color: var(--text-primary); margin-bottom: 16px;"),
     DOM.table(
         DOM.thead(
             DOM.tr(
-                DOM.th("Sample Size", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("Estimate", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("Error Est.", style="padding: 8px; background-color: #2c3e50; color: white;"),
-                DOM.th("True Error", style="padding: 8px; background-color: #2c3e50; color: white;")
+                DOM.th("Sample Size", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("Estimate", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("Error Est.", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;"),
+                DOM.th("True Error", style="padding: 8px; background-color: var(--bg-secondary); color: var(--text-primary); font-weight: 600;")
             )
         ),
         DOM.tbody([
             DOM.tr(
-                DOM.td(string(r[1]), style="padding: 8px; border: 1px solid #ddd;"),
-                DOM.td(string(round(r[2], digits=4)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;"),
-                DOM.td(string(round(r[3], digits=4)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;"),
-                DOM.td(string(round(r[4], digits=4)), style="padding: 8px; border: 1px solid #ddd; font-family: monospace;")
+                DOM.td(string(r[1]), style="padding: 8px; border: 1px solid var(--border-primary);"),
+                DOM.td(string(round(r[2], digits=4)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;"),
+                DOM.td(string(round(r[3], digits=4)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;"),
+                DOM.td(string(round(r[4], digits=4)), style="padding: 8px; border: 1px solid var(--border-primary); font-family: monospace;")
             ) for r in results
         ]...),
         style="border-collapse: collapse; margin: 16px 0;"
     ),
-    DOM.p("Exact value: 2.0", style="margin-top: 12px; font-style: italic; color: #666;"),
-    DOM.p("Note: Error generally decreases as 1/√n with sample size n.", style="margin-top: 8px; font-style: italic; color: #666;")
+    DOM.p("Exact value: 2.0", style="margin-top: 12px; font-style: italic; color: var(--text-secondary);"),
+    DOM.p("Note: Error generally decreases as 1/√n with sample size n.", style="margin-top: 8px; font-style: italic; color: var(--text-secondary);")
 )
 ```
 ---

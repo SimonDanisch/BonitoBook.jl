@@ -12,14 +12,15 @@ body { margin: 0; }
 .bonitobook-page * { box-sizing: border-box; }
 
 .bonitobook-page {
-    --page: light-dark(#f8fbff, #101927);
-    --surface: light-dark(#edf4fe, #17263b);
-    --card: light-dark(#fff, #152135);
-    --ink: light-dark(#111d33, #f0f6ff);
-    --muted: light-dark(#43536b, #b6c6dd);
-    --rule: light-dark(#cbd9ed, #384b64);
-    --accent: light-dark(#1358ae, #8bc4ff);
-    --action-text: light-dark(#fff, #102135);
+    /* the colors of the default notebook style, see `generate_style` */
+    --page: light-dark(#ffffff, #1e1e1e);
+    --surface: light-dark(#f6f8fa, #27272a);
+    --card: light-dark(#ffffff, #1e1e1e);
+    --ink: light-dark(#1f2328, rgb(220, 220, 224));
+    --muted: light-dark(#59636e, rgb(155, 158, 168));
+    --rule: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
+    --accent: light-dark(#0366d6, #4daafc);
+    --action-text: light-dark(#ffffff, #1e1e1e);
     --header-height: 72px;
     --gutter: clamp(1.25rem, 4vw, 2.5rem);
     --site-width: 1320px;
@@ -183,7 +184,7 @@ body { margin: 0; }
     justify-self: center;
     aspect-ratio: 1850 / 1450;
     object-fit: contain;
-    background: #20232a;
+    background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: 4px;
 }
