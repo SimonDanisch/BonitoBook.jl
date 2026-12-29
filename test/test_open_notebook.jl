@@ -30,10 +30,13 @@ using Test, Logging, Bonito, BonitoBook
             file = joinpath(shared, "notes.md")
             write(file, "# Notes\n")
             folder = mkpath(joinpath(shared, ".bbook"))
-            write(joinpath(folder, "style.jl"), "BonitoBook.generate_style(current_book())\n")
+            write(joinpath(folder, "style.jl"), "style = BonitoBook.generate_style(current_book())\nstyle\n")
             book = @test_logs min_level = Logging.Warn BonitoBook.Book(file)
             @test book.folder == folder
             @test isfile(joinpath(folder, "meta.toml"))
+            @test book.style_eval.last_valid_output[] isa Styles
+            # style.jl has a module of its own: the cells do not see its variables
+            @test !isdefined(book.runner.mod, :style)
         end
 
         @testset "a style.jl that fails" begin

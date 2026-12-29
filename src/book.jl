@@ -208,7 +208,10 @@ function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, compl
     setup_workspace!(runner.mod, markdown_file, folder)
     # Set up style evaluation - use get_file_path to check custom then template
     style_path, is_custom = get_file_path(folder, "style.jl")
-    style_eval = EvalFileOnChange(style_path; module_context=runner.mod)
+    # `style.jl` has a module of its own, so its variables and those of the cells do not collide
+    style_module = Module(:BookStyle)
+    Core.eval(style_module, :(using BonitoBook, BonitoBook.Bonito, BonitoBook.Markdown))
+    style_eval = EvalFileOnChange(style_path; module_context=style_module)
     # Load main styling implementation
     spinner = BookSpinner()
     current_cell = Observable{Union{CellEditor,Nothing}}(nothing)
@@ -236,11 +239,12 @@ function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, compl
         cell.book = book  # Set back-reference to the parent book
     end
     Core.eval(runner.mod, :(current_book() = $(book)))
+    Core.eval(style_module, :(current_book() = $(book)))
     notify(style_eval.file_watcher)
     if !(style_eval.last_valid_output[] isa Styles)
         # The notebook's `style.jl` failed or does not end with a `Styles`
         @warn "$(style_path) did not evaluate to a `Styles`. The notebook uses the default style until it does."
-        style_eval.last_valid_output[] = Base.include(runner.mod, first(get_file_path(nothing, "style.jl")))
+        style_eval.last_valid_output[] = Base.include(style_module, first(get_file_path(nothing, "style.jl")))
     end
     export_md(markdown_file, book)
     return book
