@@ -438,12 +438,12 @@ function download_file_js(session, file)
             if (!response.ok) throw new Error('Download failed: ' + response.status);
             url = URL.createObjectURL(await response.blob());
         }
+        // The link stays out of the page: there its click would count as a click
+        // outside of every open menu, which closes on that.
         const a = document.createElement('a');
         a.href = url;
         a.download = $(basename(file));
-        document.body.appendChild(a);
         a.click();
-        a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
     })();
     """
