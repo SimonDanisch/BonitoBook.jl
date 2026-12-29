@@ -10,7 +10,6 @@ Use the default theme as a starting point. The last expression in the file suppl
 using BonitoBook
 
 BonitoBook.generate_style(current_book();
-    light_theme = nothing,
     editor_width = "84ch",
     editor_font_size = 16,
     page_padding = "1.25rem",

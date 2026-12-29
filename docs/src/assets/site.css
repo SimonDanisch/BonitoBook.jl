@@ -1,6 +1,6 @@
 html {
     color-scheme: light dark;
-    background: light-dark(#f8fbff, #101927);
+    background: light-dark(#ffffff, #1e1e1e);
 }
 
 html[data-bonitobook-theme="light"] { color-scheme: light; }
@@ -268,7 +268,7 @@ body { margin: 0; }
 .blog-content {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     max-width: 800px;
     margin-inline: auto;
     padding: var(--gutter);
@@ -298,6 +298,16 @@ body { margin: 0; }
     max-width: var(--site-width);
     margin-inline: auto;
     padding: var(--gutter);
+}
+
+/* a plain notebook reads best in a column; the plugin layouts use the full width */
+.example-notebook:not(:has(.real-book-container, .presentation-themed-slideshow, .draggable-canvas)) {
+    max-width: 62rem;
+}
+
+/* the slideshow pins its branding to the window: keep it below the site header */
+.example-notebook .presentation-themed-slideshow .slideshow-branding {
+    top: calc(var(--header-height) + 1rem);
 }
 
 .example-notebook .markdown-body [id],
@@ -336,7 +346,8 @@ body { margin: 0; }
     min-width: 0 !important;
 }
 
-.getting-started-inline :is(.hover-buttons, .new-cell-menu) {
+/* the published notebooks are read, not edited */
+:is(.getting-started-inline, .example-notebook) :is(.hover-buttons, .new-cell-menu) {
     display: none !important;
 }
 

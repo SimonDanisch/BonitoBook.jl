@@ -87,7 +87,7 @@ function check_or_create_meta(bbook_folder::String)
     meta_path = joinpath(bbook_folder, "meta.toml")
     template_meta = joinpath(get_template_path(), "meta.toml")
 
-    if !isfile(meta_path) || has_old_structure(bbook_folder)
+    if has_old_structure(bbook_folder)
         # Old structure detected - recommend deletion and fresh start
         @warn """
         ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -102,8 +102,8 @@ function check_or_create_meta(bbook_folder::String)
            - Backup your style.jl file
            - Delete the entire $bbook_folder folder
            - Restart BonitoBook (it will create new structure)
-           - Use Claude Code or the styling guide to port your changes
-             to the new style.jl format
+           - Use the styling guide to port your changes to the new
+             style.jl format
 
         2. If you haven't customized anything:
            - Simply delete the entire $bbook_folder folder
@@ -123,6 +123,7 @@ function check_or_create_meta(bbook_folder::String)
         return false
     end
 
+    isfile(meta_path) || _cp(template_meta, meta_path)
     return true
 end
 

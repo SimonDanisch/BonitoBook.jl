@@ -21,7 +21,9 @@ For a fixed local port, use `BonitoBook.book("my-notebook.md"; port=8774, openbr
 
 The Julia editor completes LaTeX names such as `\alpha` and emoji names such as `\:smile:` in the browser. Type a name and press Tab or Enter to accept a suggestion. Use `BonitoBook.book("my-notebook.md"; completions=false)` to disable suggestions that query Julia, for example when running Julia on one thread with Whisk. If you embed the notebook as an app, pass `completions=false` to `Book`.
 
-Open an existing Markdown file the same way. Passing a Jupyter `.ipynb` imports it as Markdown, and passing a ZIP exported from BonitoBook imports the notebook and accompanying files.
+Open an existing Markdown file the same way. Passing a Jupyter `.ipynb` imports it into a Markdown notebook next to it and leaves the `.ipynb` as it is. Passing a ZIP exported from BonitoBook imports the notebook and accompanying files.
+
+In the Markdown file, a cell is a code block whose first line names the language and the cell's settings, such as `julia (editor=true, logging=false, output=true)`. A plain `julia` code block is shown as code and does not run. To turn every code block of a file you wrote by hand into a cell, open it with `BonitoBook.book("my-notebook.md"; all_blocks_as_cell=true)`.
 
 ## Plotting with Makie
 
@@ -95,7 +97,7 @@ Markdown cells also render LaTeX. Put an equation inside a fenced `latex` block.
 ## Editing and sharing
 
 - The files panel opens Markdown, Julia, and configuration files in tabs. The console collects execution logs.
-- Start a Julia cell with `]add` for package commands or `?` for help. For example, `]add WGLMakie` installs the plotting backend into your active project.
+- Start a Julia cell with `]add` for package commands or `?` for help. For example, `]add WGLMakie` installs the plotting backend into your active project. If Pkg asks for a restart afterwards, press **Stop**: the cells run in a Julia process of their own, and the next run starts a fresh one.
 - For a custom theme, edit `style.jl` in the notebook's configuration folder. The style file returns a Bonito `Styles` value.
 - Open the toolbar menu to export a rendered HTML copy, editable Markdown, a Jupyter notebook, a Quarto document, or a ZIP with the project files and data. Choose **Print, or save as PDF** to open the browser's print dialog.
 - To include evaluated outputs in Markdown, run the cells you want to share, then run `BonitoBook.export_md_with_results("report.md", current_book())` in a Julia cell in the same notebook. Keep the browser open for WGLMakie image capture and share the linked assets alongside the report.

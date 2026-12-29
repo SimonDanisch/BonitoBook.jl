@@ -76,8 +76,7 @@ function MonacoEditor(
         :hideCursorInOverviewRuler => true,
         :mouseWheelScrollSensitivity => 0,
         :fastScrollSensitivity => 0,
-        :wordWrap => "bounded",
-        :wordWrapColumn => 80,
+        :wordWrap => "on",
         # Auto-indentation and formatting options
         :autoIndent => "full",
         :formatOnType => true,

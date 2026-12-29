@@ -579,7 +579,7 @@ As computational power continues to grow and new mathematical insights emerge, t
 
 ## References
 
-[^smith2023]: Smith, J., Johnson, M., & Brown, K. (2023). *Advances in Computational Mathematics: A Modern Perspective*. Academic Press, pp. 45-67.
+Smith, J., Johnson, M., & Brown, K. (2023). *Advances in Computational Mathematics: A Modern Perspective*. Academic Press, pp. 45-67.
 
 **Bibliography:**
 

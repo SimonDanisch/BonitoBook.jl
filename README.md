@@ -18,7 +18,7 @@ using BonitoBook
 BonitoBook.book("my-notebook.md")
 ```
 
-This creates the Markdown file if needed, starts a local Julia server, and opens the notebook in your browser. You can also pass an existing `.md`, a Jupyter `.ipynb` to import, or a ZIP exported from BonitoBook. Use `openbrowser = false` to print the local URL and open it yourself.
+This creates the Markdown file if needed, starts a local Julia server, and opens the notebook in your browser. You can also pass an existing `.md`, a Jupyter `.ipynb` to import into a `.md` next to it, or a ZIP exported from BonitoBook. Use `openbrowser = false` to print the local URL and open it yourself.
 
 ## Work with a notebook
 
@@ -29,12 +29,16 @@ This creates the Markdown file if needed, starts a local Julia server, and opens
 
 ## Choose how cells run
 
-Select **Execution process** in Settings or open a notebook with
-`BonitoBook.book("my-notebook.md"; execution=:subprocess)`. The subprocess runs
-cells in the same project and serves live plots and widgets through Bonito.
+`BonitoBook.book` runs the cells in a Julia process of their own. It is started
+in the same project and serves live plots and widgets through Bonito.
 **Interrupt** interrupts a yielding cell and preserves the workspace. **Stop**
-ends the subprocess and clears its outputs. The next run starts a fresh Julia
-process. Use `execution=:inprocess` for a Book embedded in a Whisk app.
+ends the process and clears its outputs. The next run starts a fresh Julia
+process, which also picks up packages you installed in the meantime.
+
+To run the cells in the current Julia process, where they see what you loaded
+in the REPL, select **Execution process** in Settings or open the notebook with
+`BonitoBook.book("my-notebook.md"; execution=:inprocess)`. A `Book` you embed
+in an app of your own, such as a Whisk app, runs in the current process.
 
 Load `PlutoDependencyExplorer` before opening the notebook to add **Dependency
 order** to the run-mode settings. You can also pass `run_mode=:dependency_order`

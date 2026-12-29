@@ -34,12 +34,15 @@ using Test, Bonito, BonitoBook
             css = style_css(slides.book)
             @test occursin(slide_rule, css)
             @test occursin("--editor-width: 80vw", css)
+            # slides are light in every browser: the dark colors never apply
+            @test occursin("@media (max-width: 0px)", css)
             @test occursin("slideshow-container", rendered(dir, slides))
             # nothing is written, so the notebook stays a plain notebook
             @test !isfile(joinpath(folder, "book.jl"))
             plain = BonitoBook.create_book(file)
             @test plain isa Book
             @test !occursin(slide_rule, style_css(plain))
+            @test !occursin("@media (max-width: 0px)", style_css(plain))
 
             branded = BonitoBook.create_book(file; plugin = book -> SlideshowBook(book; branding_text = "Lab"))
             @test branded.branding_text == "Lab"
@@ -124,6 +127,11 @@ using Test, Bonito, BonitoBook
             @test_throws "A plugin is a function" BonitoBook.create_book(file; plugin = BonitoBook)
             @test_throws "has to return an `AbstractBook`" BonitoBook.create_book(file; plugin = book -> 1)
             @test_throws MethodError BonitoBook.create_book(file; plugin = identity, branding_text = "Lab")
+            @test_throws "A plugin is a function" BonitoBook.create_book(file; plugin = "SlideshowBook")
+            @test_throws "branding_logo" BonitoBook.create_book(file; plugin = book -> SlideshowBook(book; branding_logo = "missing.svg"))
+            # a book.jl that does not end with the plugin
+            write(joinpath(folder, "book.jl"), "book -> SlideshowBook(book)\nlabel = \"slides\"\nnothing\n")
+            @test_throws "A plugin is a function" BonitoBook.create_book(file)
         end
 
         @testset "the book.jl of the examples" begin

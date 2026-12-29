@@ -106,6 +106,7 @@ export ALL_LANGUAGES
 export SlideshowBook
 # Called with the module name, as in `BonitoBook.book("notebook.md")`
 public book, create_book, generate_style, AbstractBook, plugin_style, notebook_style, standard_setup!
+public export_md_with_results
 
 function _MakieModule end
 

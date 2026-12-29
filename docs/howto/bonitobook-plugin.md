@@ -30,19 +30,26 @@ book -> SlideshowBook(book; branding_text = "Lab meeting")
 
 From now on `BonitoBook.book("notes.md")` opens the slides. To get the plain notebook, for example to edit it, use `BonitoBook.book("notes.md"; plugin = identity)`.
 
-`book.jl` is ordinary Julia code with `BonitoBook` and `Bonito` loaded. BonitoBook evaluates it when the notebook opens, and again after you change the file. A folder named `.bbook/` holds the configuration for all notebooks next to it, and its `book.jl` works the same way.
+`book.jl` is ordinary Julia code with `BonitoBook` and `Bonito` loaded, and its last expression is the plugin. BonitoBook evaluates it when the notebook opens, and again after you change the file. A folder named `.bbook/` holds the configuration for all notebooks next to it, and its `book.jl` works the same way.
 
 ## Reuse the layout of an example
 
 The [book layout](https://bonitobook.org/website/examples/book-example/) and the [draggable cells](https://bonitobook.org/website/examples/draggable_example/) examples are each a plugin in a single file. To use one for your own notebook `notes.md`:
 
 1. Open the notebook once, so that `.notes-bbook/` exists: `BonitoBook.book("notes.md")`.
-2. Download the example's `book.jl` into `.notes-bbook/`:
-   - [book layout](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/examples/.book-example-bbook/book.jl), a table of contents next to the evaluated notebook
-   - [draggable cells](https://github.com/SimonDanisch/BonitoBook.jl/blob/main/docs/examples/.draggable_example-bbook/book.jl), cells you position freely
+2. Copy the example's `book.jl` into that folder. The examples come with the package:
+
+   ```julia
+   using BonitoBook
+
+   # the book layout: a table of contents next to the evaluated notebook
+   example = joinpath(pkgdir(BonitoBook), "docs", "examples", ".book-example-bbook", "book.jl")
+   # the draggable cells: use ".draggable_example-bbook" instead
+   cp(example, joinpath(".notes-bbook", "book.jl"))
+   ```
 3. Open the notebook again.
 
-The last line of the file is the plugin. Change it to set arguments, for example `book -> RealBooks.RealBook(book; title = "My notes", author = "Me")`.
+The last line of the copied file is the plugin. Change it to set arguments, for example `book -> RealBooks.RealBook(book; author = "Me")`.
 
 ## Write a plugin
 
@@ -67,13 +74,13 @@ book -> NotesBook(book, "Lab notes")
 
 `notes.book.cells` are the cells of the notebook, ready to render. Cells, data, and code still belong to the `Book`.
 
-`book.jl` has a module of its own, so the notebook's cells do not see what it defines. Code that the cells should use goes into `include.jl` in the same folder. BonitoBook loads that file into the notebook before its cells run.
+`book.jl` has a module of its own, so the notebook's cells do not see what it defines. If you wrap your code in a `module` there, load the packages with `using BonitoBook, BonitoBook.Bonito`, which works without Bonito in your project. Code that the cells should use goes into `include.jl` in the same folder. BonitoBook loads that file into the notebook before its cells run.
 
 A plugin you use for many notebooks can live in a package. Its notebooks then need only the one line in `book.jl`, or `plugin = ...` when you open them.
 
 ## Style a plugin
 
-The notebook's `style.jl` applies with every plugin, see the [styling guide](https://bonitobook.org/website/howto/customize-styling/). A plugin brings its own CSS and defaults with one method:
+The notebook's `style.jl` applies with every plugin, see the [styling guide](https://bonitobook.org/website/howto/customize-styling/). A plugin brings its own CSS and defaults with one method. In `book.jl`, put it above the last line:
 
 ```julia
 function BonitoBook.plugin_style(::NotesBook, book::BonitoBook.Book; kwargs...)

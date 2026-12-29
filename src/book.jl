@@ -130,7 +130,23 @@ end
 include("book_structure.jl")
 
 function import_bookfile(book_file, folder)
-    if !isfile(book_file)
+    name, ext = splitext(book_file)
+    ext in (".md", ".ipynb", ".zip") || error("File $book_file is not a markdown, zip or ipynb file: $(ext)")
+    if ext == ".zip"
+        isfile(book_file) || error("There is no ZIP file $book_file")
+        @info "Detected ZIP file, importing..."
+        # Import the ZIP file and get the extracted book file path
+        return import_zip(book_file)
+    end
+    if ext == ".ipynb"
+        isfile(book_file) || error("There is no Jupyter notebook $book_file")
+        # The Jupyter notebook is imported into a Markdown notebook next to it, see `Book`
+        markdown_file = name * ".md"
+        if isfile(markdown_file)
+            @info "Opening $(markdown_file), the Markdown notebook next to $(basename(book_file))"
+            book_file = markdown_file
+        end
+    elseif !isfile(book_file)
         write(
             book_file,"""
             # New Book
@@ -139,24 +155,12 @@ function import_bookfile(book_file, folder)
             """
         )
     end
-    name, ext = splitext(book_file)
-    if ext == ".zip"
-        @info "Detected ZIP file, importing..."
-        # Import the ZIP file and get the extracted book file path
-        return import_zip(book_file)
+    if isnothing(folder)
+        folder = create_book_structure(book_file)
+    elseif !isdir(folder)
+        error("Provided folder $folder does not exist")
     end
-
-    # Set book.file to point to the .md file where content should be saved
-    if ext == ".md" || ext == ".ipynb"
-        if isnothing(folder)
-            folder = create_book_structure(book_file)
-        elseif !isdir(folder)
-            error("Provided folder $folder does not exist")
-        end
-        return book_file, folder
-    else
-        error("File $book_file is not a markdown, zip or ipynb file: $(ext)")
-    end
+    return book_file, folder
 end
 
 """
@@ -168,15 +172,17 @@ Open a Markdown notebook or import a Jupyter notebook or BonitoBook ZIP.
 - `folder`: Notebook configuration and data folder. Defaults to a folder beside the Markdown file.
 - `all_blocks_as_cell::Bool`: Treat all code blocks as cells
 - `completions::Bool`: Enable Julia-backed code suggestions. Backslash symbol completion is always available.
-- `execution`: Run cells in the current Julia process (`:inprocess`) or in a dedicated process (`:subprocess`).
+- `execution`: Run cells in the current Julia process (`:inprocess`) or in a dedicated process (`:subprocess`). `BonitoBook.book` uses `:subprocess` unless told otherwise.
 - `run_mode`: Controls cell order. Extensions can add run modes.
 """
 function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, completions::Bool=true,
               execution=:inprocess, run_mode=:manual)
-    # Ensure we have a file path
-    markdown_file, folder = import_bookfile(user_file, folder)
+    source_file, folder = import_bookfile(user_file, folder)
     # Load the book content
-    cells = load_book(markdown_file; all_blocks_as_cell=all_blocks_as_cell)
+    cells = load_book(source_file; all_blocks_as_cell=all_blocks_as_cell)
+    # The notebook is saved as Markdown. A Jupyter notebook stays as it is, its
+    # Markdown notebook is written next to it.
+    markdown_file = splitext(source_file)[1] * ".md"
     global_logging_widget = LoggingWidget()
     # Attributed console history (cell_id, html, time per chunk).
     # Owned by the book, mirrored into the runner so the worker can
@@ -231,6 +237,11 @@ function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, compl
     end
     Core.eval(runner.mod, :(current_book() = $(book)))
     notify(style_eval.file_watcher)
+    if !(style_eval.last_valid_output[] isa Styles)
+        # The notebook's `style.jl` failed or does not end with a `Styles`
+        @warn "$(style_path) did not evaluate to a `Styles`. The notebook uses the default style until it does."
+        style_eval.last_valid_output[] = Base.include(runner.mod, first(get_file_path(nothing, "style.jl")))
+    end
     export_md(markdown_file, book)
     return book
 end
@@ -265,7 +276,8 @@ plugin_style(::AbstractBook, book::Book; kwargs...) = notebook_style(book; kwarg
 Generate the stylesheet of the notebook. `style.jl` calls it with
 `current_book()`. When a plugin shows the notebook, the result includes the
 plugin's style. Set `editor_font_size` to change the font size of the code
-editor in pixels; the template `style.jl` lists all options.
+editor in pixels. **Edit the style** in the notebook's menu creates a `style.jl`
+that lists all options.
 """
 generate_style(book::Book; kwargs...) = plugin_style(something(book.plugin_book, book), book; kwargs...)
 
@@ -316,14 +328,12 @@ A plugin is a function that takes the `Book` and returns what to show, for examp
     plugin = SlideshowBook
     plugin = book -> SlideshowBook(book; branding_text = "Lab meeting")
 
-`book.jl` in the notebook's folder evaluates to such a function:
+`book.jl` in the notebook's folder evaluates to such a function, so it is the
+last expression of the file:
 
     book -> SlideshowBook(book; branding_text = "Lab meeting")
 
 See https://bonitobook.org/website/howto/bonitobook-plugin/."""
-
-plugin_function(plugin) = plugin
-plugin_function(plugin::Module) = error("Got the module `$(plugin)` as plugin.\n" * PLUGIN_FORM)
 
 shown_book(shown::AbstractBook) = shown
 shown_book(shown) = error("A plugin has to return an `AbstractBook`, got a `$(typeof(shown))`.\n" * PLUGIN_FORM)
@@ -335,7 +345,10 @@ Call `plugin` with `book` and return what the notebook is shown as.
 """
 function apply_plugin(plugin, book::Book)
     # the plugin may come from a `book.jl` that was evaluated just now
-    shown = shown_book(Base.invokelatest(plugin_function(plugin), book))
+    Base.invokelatest(applicable, plugin, book) || error(
+        "Got `$(repr(plugin))` as plugin, which cannot be called with the `Book`.\n" * PLUGIN_FORM
+    )
+    shown = shown_book(Base.invokelatest(plugin, book))
     if shown !== book
         book.plugin_book = shown
         # `style.jl` was evaluated for the plain notebook, evaluate it with the plugin's style
@@ -1225,6 +1238,7 @@ function standard_setup!(session::Session, book::Book)
     on(session.on_close) do closed
         if closed
             close(book.runner)
+            book.style_eval.close[] = true
             if !isnothing(book.file_watcher)
                 book.file_watcher.close[] = true
             end
@@ -1243,7 +1257,8 @@ function standard_setup!(session::Session, book::Book)
             "font-style" => "normal"
         )
     )
-    return [codicon, style, completions, register_book, theme_tracking, logmode_tracking]
+    # `book.style_eval` shows the error of a `style.jl` that fails
+    return [codicon, style, book.style_eval, completions, register_book, theme_tracking, logmode_tracking]
 end
 
 function Bonito.jsrender(session::Session, book::Book)
@@ -1315,6 +1330,8 @@ function get_server(url, port, proxy_url)
         return Bonito.Server(url, port; proxy_url=proxy_url)
     end
     server.proxy_url = proxy_url
+    # `close(server)` stops a notebook, opening one again starts the server again
+    Bonito.HTTPServer.isrunning(server) || Bonito.HTTPServer.start(server)
     return server
 end
 
@@ -1322,7 +1339,7 @@ end
 """
     book(path; all_blocks_as_cell=false, url="127.0.0.1", port=8773, proxy_url="",
          openbrowser=true, folder=nothing, plugin=nothing, completions=true,
-         execution=:inprocess, run_mode=:manual)
+         execution=:subprocess, run_mode=:manual)
 
 Serve an interactive notebook and return the Bonito server.
 
@@ -1338,7 +1355,11 @@ Serve an interactive notebook and return the Bonito server.
 - `proxy_url::String`: Proxy URL
 - `openbrowser::Bool`: Open browser automatically
 - `completions::Bool`: Enable Julia-backed code suggestions (default: true).
-- `execution`, `run_mode`: Pass through to `Book`.
+- `execution`: `:subprocess` runs the cells in a Julia process of their own,
+  started in the same project. **Stop** ends that process, and the next run
+  starts a fresh one, for example after installing packages. `:inprocess` runs
+  the cells in the current Julia process.
+- `run_mode`: Pass through to `Book`.
 """
 function book(path::AbstractString;
     all_blocks_as_cell=false,
@@ -1349,7 +1370,7 @@ function book(path::AbstractString;
     proxy_url="",
     openbrowser=true,
     completions::Bool=true,
-    execution=:inprocess,
+    execution=:subprocess,
     run_mode=:manual,
 )
     name = splitext(basename(path))[1]

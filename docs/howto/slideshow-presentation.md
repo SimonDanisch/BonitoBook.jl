@@ -22,7 +22,7 @@ Use the left and right arrow keys outside the cell editor to move between slides
 book -> SlideshowBook(book; branding_text = "Lab meeting", footer_text = "December 2026")
 ```
 
-Now `BonitoBook.book("slides.md")` opens the slides. `branding_text` and the image file `branding_logo` appear on every slide, `footer_text` at the bottom. To edit the notebook, open it plain with `BonitoBook.book("slides.md"; plugin = identity)`.
+Now `BonitoBook.book("slides.md")` opens the slides. `branding_text` and the image file `branding_logo` appear on every slide, `footer_text` at the bottom. Name a logo that lies next to `book.jl` with `branding_logo = joinpath(@__DIR__, "logo.svg")`. To edit the notebook, open it plain with `BonitoBook.book("slides.md"; plugin = identity)`.
 
 ## Customize and share
 

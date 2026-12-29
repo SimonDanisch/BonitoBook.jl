@@ -785,6 +785,7 @@ function notebook_style(book;
             "position" => "relative"
         ),
         CSS(".cell-output.hide-horizontal", "visibility" => "hidden"),
+        CSS(".cell-logging.hide-horizontal", "visibility" => "hidden"),
         CSS(
             ".show-horizontal",
             "display" => "block",

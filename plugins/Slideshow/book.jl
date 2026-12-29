@@ -19,6 +19,10 @@ struct SlideshowBook <: BonitoBook.AbstractBook
     footer_text::String
 
     function SlideshowBook(book::BonitoBook.Book; branding_text="", branding_logo=nothing, footer_text="")
+        isnothing(branding_logo) || isfile(branding_logo) || error(
+            "SlideshowBook: there is no file $(repr(branding_logo)) for `branding_logo`. " *
+            "In `book.jl`, name it relative to that file: `joinpath(@__DIR__, \"logo.svg\")`."
+        )
         # A click on a slide should not open its Markdown source
         for cell in book.cells
             if cell.language == "markdown"
@@ -65,6 +69,18 @@ function Bonito.jsrender(session::Session, slideshow::SlideshowBook)
                 const progress_bar = slideshow_container.querySelector('.progress-bar');
                 const content_container = slideshow_container.querySelector('.slideshow-content');
 
+                // The element after `el`. A rule that ends its cell starts the slide at the next cell.
+                function following(el) {
+                    if (el.nextElementSibling) {
+                        return el.nextElementSibling;
+                    }
+                    let cell = el;
+                    while (cell.parentElement && cell.parentElement !== content_container) {
+                        cell = cell.parentElement;
+                    }
+                    return cell.nextElementSibling;
+                }
+
                 function find_slide_elements() {
                     const hr_elements = content_container.querySelectorAll('hr');
                     slide_elements = [];
@@ -81,7 +97,7 @@ function Bonito.jsrender(session::Session, slideshow::SlideshowBook)
                     }
 
                     hr_elements.forEach(function(hr) {
-                        let next_element = hr.nextElementSibling;
+                        let next_element = following(hr);
                         while (next_element && (
                             next_element.style.display === 'none' ||
                             next_element.offsetHeight === 0 ||
@@ -89,7 +105,7 @@ function Bonito.jsrender(session::Session, slideshow::SlideshowBook)
                             next_element.tagName === 'STYLE' ||
                             (next_element.textContent && next_element.textContent.trim() === '')
                         )) {
-                            next_element = next_element.nextElementSibling;
+                            next_element = following(next_element);
                         }
 
                         if (next_element && next_element.offsetHeight > 0) {
@@ -121,7 +137,7 @@ function Bonito.jsrender(session::Session, slideshow::SlideshowBook)
 
                     const target_element = slide_elements[current_slide - 1];
                     if (target_element) {
-                        target_element.style.scrollMarginTop = "40px";
+                        target_element.style.scrollMarginTop = "calc(var(--header-height, 0px) + 40px)";
                         target_element.scrollIntoView({
                             behavior: 'smooth',
                             block: 'start',

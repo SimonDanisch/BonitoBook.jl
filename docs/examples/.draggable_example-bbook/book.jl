@@ -88,7 +88,7 @@ function Bonito.jsrender(session::Session, canvas::DraggableBook)
     # Create initial positions for cells in a rough grid
     cols = 2
     cell_width = 500
-    cell_height = 500
+    cell_height = 620
     margin = 50
 
     draggable_cells = []
