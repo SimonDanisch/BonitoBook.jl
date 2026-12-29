@@ -16,6 +16,7 @@ mktempdir() do directory
         "println(\"waiting\"); sleep(60); 99",
         "println(\"busy\"); sleep(0.35); deadline = time() + 40; while time() < deadline end; 99",
         "getpid()",
+        "current_book()",
     ]
     body = join(TH.julia_cell(source; id, show_logging=true) for (id, source) in enumerate(sources))
     file = TH.write_book(directory, "process-runner"; body)
@@ -76,6 +77,18 @@ mktempdir() do directory
         TH.eval_js(ctx, "document.getElementById('$(extra.uuid)-container').querySelector('[title=\"Delete cell\"]').click()")
         check("Deleting the second plot leaves the first", "$canvases === 1 && !document.getElementById('$(extra.uuid)-container')")
         move_slider(4)
+
+        run(6)
+        check("A cell is told where the Book is", "$(output(6)).textContent.includes('execution = :inprocess')")
+        check("The trace of an error ends with the cell",
+              "$(output(6)).textContent.includes('top-level scope') && !$(output(6)).textContent.includes('evaluate_remote_cell')")
+        report = try
+            BonitoBook.export_md_with_results(joinpath(directory, "report.md"), book)
+            "exported"
+        catch err
+            sprint(showerror, err)
+        end
+        push!(results, "A report says that the values are in the other process" => occursin("execution = :inprocess", report))
 
         run(3)
         check("Sleeping cell starts", "document.getElementById('3-container').innerText.includes('waiting')")

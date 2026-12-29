@@ -61,6 +61,14 @@ function initialize_workspace!(file, folder, address, prefix, compression)
     return nothing
 end
 
+# The frames of an error down to the code of the cell, without the frames of
+# the evaluation around it
+function cell_backtrace(backtrace)
+    frames = stacktrace(backtrace)
+    cell = findlast(frame -> frame.func === Symbol("top-level scope"), frames)
+    return isnothing(cell) ? frames : frames[1:cell]
+end
+
 function evaluate_remote_cell!(source, language, cell_id)
     workspace = WORKER_WORKSPACE[]
     workspace.cell_id[] = cell_id
@@ -73,7 +81,7 @@ function evaluate_remote_cell!(source, language, cell_id)
             Bonito.register_app!(workspace.bridge, id, App(() -> book_display(value)))
             return (id=id, error=nothing)
         catch err
-            return (id=nothing, error=sprint(showerror, err, catch_backtrace()))
+            return (id=nothing, error=sprint(showerror, err, cell_backtrace(catch_backtrace())))
         end
     end
     workspace.active[] = task

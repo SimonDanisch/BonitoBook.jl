@@ -15,6 +15,9 @@ struct InteractiveError
     book::Book
 end
 
+# As text an error is its message: a report shows that instead of the fields, which include the whole book
+Base.show(io::IO, ::MIME"text/plain", interactive_error::InteractiveError) = showerror(io, interactive_error.error)
+
 """
     process_stacktrace(stacktrace::Vector, filtered::Bool = true)
 
@@ -183,14 +186,9 @@ function Bonito.jsrender(session::Session, interactive_error::InteractiveError)
     error_widget = DOM.div(
         # Error header
         DOM.div(
-            DOM.h4(
-                "Error: $(typeof(interactive_error.error))",
-                style = "color: #dc3545; margin: 0 0 8px 0; font-size: 1.1em;"
-            ),
-            DOM.pre(
-                error_msg,
-                style = "background-color: #f8d7da; color: #721c24; padding: 12px; border-radius: 6px; margin: 8px 0; font-family: monospace; white-space: pre-wrap; word-wrap: break-word;"
-            ),
+            # colors and spacing are in the stylesheet, where they follow the theme
+            DOM.h4("Error: $(typeof(interactive_error.error))"),
+            DOM.pre(error_msg),
             style = "margin-bottom: 16px;"
         ),
         # Collapsible stacktrace

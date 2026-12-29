@@ -95,6 +95,20 @@ function current_book(session::Session)
     return get(session.metadata, :current_book, nothing)
 end
 
+"""
+    current_book()
+
+The `Book` of the notebook, in a cell and in the notebook's `style.jl`. A cell
+that runs in a separate Julia process (`execution = :subprocess`, the default
+of `BonitoBook.book`) has no `Book`, which stays in the process that serves the
+notebook.
+"""
+current_book() = error(
+    "`current_book()` has no notebook here: the `Book` is in the Julia process that serves the notebook, " *
+    "and this code runs in another one. To use it in a cell, open the notebook with " *
+    "`BonitoBook.book(file; execution = :inprocess)`."
+)
+
 # The plugins that come with BonitoBook
 include("../plugins/Slideshow/book.jl")
 using .SlideshowBooks: SlideshowBook

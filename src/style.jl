@@ -223,9 +223,18 @@ function notebook_style(book;
                 "overscroll-behavior" => "none"
             ),
             # The widgets of BonitoWidgets (menus, the tabs of the file editor)
-            # take the colors of the book, whichever theme it has.
+            # and of Bonito (tables, buttons, text fields) take the colors of the
+            # book, whichever theme it has. Bonito's own colors follow the color
+            # scheme of the browser only, hence the selector that outweighs them.
             CSS(
                 ":root:root",
+                "accent-color" => "var(--accent-blue)",
+                "--bonito-widget-bg" => "var(--bg-primary)",
+                "--bonito-widget-fg" => "var(--text-primary)",
+                "--bonito-widget-border" => "var(--border-secondary)",
+                "--bonito-widget-hover-bg" => "var(--hover-bg)",
+                "--bonito-widget-muted-bg" => "var(--bg-secondary)",
+                "--bonito-widget-accent" => "var(--accent-blue)",
                 "--bw-bg" => "var(--bg-secondary)",
                 "--bw-bg-panel" => "var(--bg-primary)",
                 "--bw-bg-bar" => "var(--bg-secondary)",
@@ -252,8 +261,49 @@ function notebook_style(book;
         base_styles
     )
 
+    # Bonito's colors for ANSI output (logs, error messages), which it sets by the
+    # color scheme of the browser: repeated here, so they follow the theme too.
+    ansi_light = (
+        "--ansi-black" => "#000000",
+        "--ansi-red" => "#cd3131",
+        "--ansi-green" => "#00bc00",
+        "--ansi-yellow" => "#949800",
+        "--ansi-blue" => "#0451a5",
+        "--ansi-magenta" => "#bc05bc",
+        "--ansi-cyan" => "#0598bc",
+        "--ansi-white" => "#555555",
+        "--ansi-bright-black" => "#686868",
+        "--ansi-bright-red" => "#ff5555",
+        "--ansi-bright-green" => "#55ff55",
+        "--ansi-bright-yellow" => "#ffff55",
+        "--ansi-bright-blue" => "#5555ff",
+        "--ansi-bright-magenta" => "#ff55ff",
+        "--ansi-bright-cyan" => "#55ffff",
+        "--ansi-bright-white" => "#ffffff",
+    )
+    ansi_dark = (
+        "--ansi-black" => "#000000",
+        "--ansi-red" => "#f44747",
+        "--ansi-green" => "#4ec9b0",
+        "--ansi-yellow" => "#dcdcaa",
+        "--ansi-blue" => "#569cd6",
+        "--ansi-magenta" => "#c678dd",
+        "--ansi-cyan" => "#56b6c2",
+        "--ansi-white" => "#d4d4d4",
+        "--ansi-bright-black" => "#808080",
+        "--ansi-bright-red" => "#ff6b6b",
+        "--ansi-bright-green" => "#6bffb8",
+        "--ansi-bright-yellow" => "#ffffa0",
+        "--ansi-bright-blue" => "#7cc3ff",
+        "--ansi-bright-magenta" => "#ff8cff",
+        "--ansi-bright-cyan" => "#8cffff",
+        "--ansi-bright-white" => "#ffffff",
+    )
+
     # Automatic colors can be overridden by the page hosting the notebook.
+    # `color-scheme` is what the browser draws its own controls and scrollbars in.
     light_colors = (
+        "color-scheme" => "light",
         "--bg-primary" => bg_primary_light,
         "--bg-secondary" => bg_secondary_light,
         "--text-primary" => text_primary_light,
@@ -274,8 +324,14 @@ function notebook_style(book;
         "--scrollbar-track" => scrollbar_track_light,
         "--scrollbar-thumb" => scrollbar_thumb_light,
         "--scrollbar-thumb-hover" => scrollbar_thumb_hover_light,
+        "--error-bg" => "#f8d7da",
+        "--error-text" => "#721c24",
+        "--error-frame-bg" => "rgba(0, 0, 0, 0.05)",
+        "--error-frame-hover-bg" => "rgba(0, 0, 0, 0.08)",
+        ansi_light...,
     )
     dark_colors = (
+        "color-scheme" => "dark",
         "--bg-primary" => bg_primary_dark,
         "--bg-secondary" => bg_secondary_dark,
         "--text-primary" => text_primary_dark,
@@ -296,6 +352,11 @@ function notebook_style(book;
         "--scrollbar-track" => scrollbar_track_dark,
         "--scrollbar-thumb" => scrollbar_thumb_dark,
         "--scrollbar-thumb-hover" => scrollbar_thumb_hover_dark,
+        "--error-bg" => "rgba(220, 53, 69, 0.1)",
+        "--error-text" => "#ffccd5",
+        "--error-frame-bg" => "rgba(255, 255, 255, 0.05)",
+        "--error-frame-hover-bg" => "rgba(255, 255, 255, 0.08)",
+        ansi_dark...,
     )
     page_theme = light_theme === nothing ? Styles(
         CSS(":root[data-bonitobook-theme='light']", light_colors...),
@@ -2028,8 +2089,10 @@ function notebook_style(book;
             "font-weight" => "600"
         ),
 
+        # The message of an error. `.cell-error` is the error of a cell that ran
+        # in a separate Julia process, which arrives as text.
         CSS(
-            ".interactive-error-widget pre",
+            ".interactive-error-widget pre, .cell-error",
             "font-family" => "SFMono-Regular, Consolas, Liberation Mono, Menlo, Courier, monospace",
             "font-size" => "var(--font-size-sm)",
             "line-height" => "1.4",
@@ -2038,27 +2101,9 @@ function notebook_style(book;
             "margin" => "var(--spacing-sm) 0",
             "padding" => "var(--spacing-md)",
             "border-radius" => "var(--spacing-xs)",
-            "border" => "1px solid rgba(220, 53, 69, 0.2)"
-        ),
-
-        # Light theme error styling
-        CSS(
-            light_media_query,
-            CSS(
-                ".interactive-error-widget pre",
-                "background-color" => "#f8d7da",
-                "color" => "#721c24"
-            )
-        ),
-
-        # Dark theme error styling
-        CSS(
-            dark_media_query,
-            CSS(
-                ".interactive-error-widget pre",
-                "background-color" => "rgba(220, 53, 69, 0.1)",
-                "color" => "#ffccd5"
-            )
+            "border" => "1px solid rgba(220, 53, 69, 0.2)",
+            "background-color" => "var(--error-bg)",
+            "color" => "var(--error-text)"
         ),
 
         # Stacktrace frame styling
@@ -2071,33 +2116,13 @@ function notebook_style(book;
             "font-size" => "var(--font-size-xs)",
             "line-height" => "1.4",
             "border-radius" => "0 4px 4px 0",
+            "background-color" => "var(--error-frame-bg)",
             "transition" => "background-color 0.2s ease"
         ),
 
-        # Light theme stacktrace frame
         CSS(
-            light_media_query,
-            CSS(
-                ".interactive-error-widget .collapsible-content > div > div",
-                "background-color" => "rgba(0, 0, 0, 0.05)"
-            ),
-            CSS(
-                ".interactive-error-widget .collapsible-content > div > div:hover",
-                "background-color" => "rgba(0, 0, 0, 0.08)"
-            )
-        ),
-
-        # Dark theme stacktrace frame
-        CSS(
-            dark_media_query,
-            CSS(
-                ".interactive-error-widget .collapsible-content > div > div",
-                "background-color" => "rgba(255, 255, 255, 0.05)"
-            ),
-            CSS(
-                ".interactive-error-widget .collapsible-content > div > div:hover",
-                "background-color" => "rgba(255, 255, 255, 0.08)"
-            )
+            ".interactive-error-widget .collapsible-content > div > div:hover",
+            "background-color" => "var(--error-frame-hover-bg)"
         ),
 
         # Clickable file link styling

@@ -122,6 +122,8 @@ try
         max_allowed = max(5, N_INTERLEAVE ÷ 5)
         record("JS error budget during interleave ($(n_errs_interleave) <= $max_allowed)",
                @TH.test_true (n_errs_interleave <= max_allowed))
+        # Over budget: say which errors, a count alone does not tell the race from a new bug
+        n_errs_interleave <= max_allowed || foreach(println, "        " .* unique(TH.js_errors(ctx)))
     end
 
     TH.section("Phase 4: original cell still works") do

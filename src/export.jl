@@ -305,6 +305,14 @@ function cell_output_to_file(output_dir::String, cell_id::Int, value)
     return "cell_$(cell_id).txt"
 end
 
+# The output of a cell that ran in a separate Julia process: its value stays in that process
+function cell_output_to_file(::String, ::Int, ::Bonito.RemoteAppRef)
+    error(
+        "An export with results needs the values of the cells, which are in the notebook's separate Julia process. " *
+        "Open the notebook with `BonitoBook.book(file; execution = :inprocess)` to export it."
+    )
+end
+
 function _capture_output_png_from_browser(output_dir::String, cell_editor::CellEditor; timeout::Real = 5.0)
     msg = capture_output!(cell_editor.editor; format = "png", timeout = timeout)
     # See note in `capture_output!`: the JS→Julia bridge may deliver
