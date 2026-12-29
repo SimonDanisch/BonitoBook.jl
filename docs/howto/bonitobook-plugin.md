@@ -67,6 +67,8 @@ book -> NotesBook(book, "Lab notes")
 
 `notes.book.cells` are the cells of the notebook, ready to render. Cells, data, and code still belong to the `Book`.
 
+`book.jl` has a module of its own, so the notebook's cells do not see what it defines. Code that the cells should use goes into `include.jl` in the same folder. BonitoBook loads that file into the notebook before its cells run.
+
 A plugin you use for many notebooks can live in a package. Its notebooks then need only the one line in `book.jl`, or `plugin = ...` when you open them.
 
 ## Style a plugin
