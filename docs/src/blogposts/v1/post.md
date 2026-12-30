@@ -32,13 +32,32 @@ The [book layout](https://bonitobook.org/website/examples/book-example/) and [dr
 
 `BonitoBook.book` runs the cells in a Julia process of their own, started in the same project. **Interrupt** interrupts a cell that yields and keeps the workspace. **Stop** ends the process, also when a cell hangs. The next run starts a fresh process, which picks up packages you installed in the meantime. Pass `execution = :inprocess` to run the cells in the current process, where they see what you loaded in the REPL.
 
+## A site from several notebooks
+
+`BonitoBook.notebook_site` makes one page per notebook, with a list of the pages and links to the previous and next one:
+
+```julia
+using BonitoBook, BonitoBook.Bonito
+
+routes = BonitoBook.notebook_site(["intro.md", "methods.md", "results.md"]; title = "My book")
+
+# look at it
+server = Bonito.Server("127.0.0.1", 8080)
+route!(server, routes)
+
+# or write static files
+BonitoBook.export_site("build", routes)
+```
+
+The static export fails if a cell throws, so a broken notebook does not end up on the site. See the [guide](https://bonitobook.org/website/howto/notebook-site/).
+
 ## Also new
 
 - **Dependency order.** Load `PlutoDependencyExplorer` before you open a notebook and pass `run_mode = :dependency_order`, or select the run mode in the settings. Running a Julia cell then also runs the cells it depends on and the cells that depend on it.
 - **Jupyter import.** Open a Jupyter `.ipynb` with `BonitoBook.book`. It is imported into a `.md` next to it, and the `.ipynb` is not changed.
 - **External edits.** Save the `.md` in a text editor and the open notebook shows the change.
 - **Phones.** The page scrolls by touch, and the buttons of the selected cell are a bar at the bottom of the screen.
-- **Reports.** `BonitoBook.export_md_with_results` writes Markdown that includes the cells' outputs, see the [README](https://github.com/SimonDanisch/BonitoBook.jl#export-markdown-with-rendered-outputs).
+- **Reports.** `BonitoBook.export_md_with_results` writes Markdown that includes the cells' outputs. The [README](https://github.com/SimonDanisch/BonitoBook.jl#export-markdown-with-rendered-outputs) explains how to call it.
 - **Editor.** LaTeX and emoji names complete in the browser, and `editor_font_size` in `style.jl` sets the size of the code.
 
 ## Upgrading

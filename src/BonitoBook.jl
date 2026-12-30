@@ -82,6 +82,7 @@ include("book.jl")
 include("error-display.jl")
 include("runners.jl")
 include("export.jl")
+include("site.jl")
 include("import.jl")
 include("completions.jl")
 include("interact.jl")
@@ -121,6 +122,7 @@ export SlideshowBook
 # Called with the module name, as in `BonitoBook.book("notebook.md")`
 public book, create_book, generate_style, AbstractBook, plugin_style, notebook_style, standard_setup!
 public export_md_with_results
+public run_all!, notebook_site, export_site, site_page, NotebookSite, SitePage
 
 function _MakieModule end
 

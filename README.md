@@ -68,6 +68,25 @@ This copies the notebook and its configuration folder, here `.intro-bbook/`, int
 
 To run every cell, install the packages the example loads in the same project: `WGLMakie` for all of them, `PythonCall` and `CondaPkg` for the intro, `Distributions` for the slideshow, and `Sunny` for the Sunny.jl notebook. Load `PythonCall` and `CondaPkg` before you open the intro.
 
+## Build a site from several notebooks
+
+`BonitoBook.notebook_site` makes one page per notebook, with a list of the pages and links to the previous and next one. Serve the pages with Bonito, or write them as static files:
+
+```julia
+using BonitoBook, BonitoBook.Bonito
+
+routes = BonitoBook.notebook_site(["intro.md", "methods.md", "results.md"]; title = "My book")
+
+# serve the pages
+server = Bonito.Server("127.0.0.1", 8080)
+route!(server, routes)
+
+# or write static files
+BonitoBook.export_site("build", routes)
+```
+
+`export_site` fails if a cell throws. The [guide](https://bonitobook.org/website/howto/notebook-site/) covers folders, titles, plugins and your own layout.
+
 ## Export Markdown with rendered outputs
 
 The Markdown menu item saves editable notebook source. To make a report with

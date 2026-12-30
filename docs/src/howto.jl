@@ -2,6 +2,7 @@ const GUIDES = [
     ("customize-styling", "Customize notebook styling", "Change theme colors, typography, and layout in style.jl."),
     ("slideshow-presentation", "Create a slideshow", "Split a Markdown notebook into slides and present it in the browser."),
     ("bonitobook-plugin", "Show a notebook with a plugin", "Use a plugin, reuse the layout of an example, or write your own."),
+    ("notebook-site", "Build a site from several notebooks", "Turn a list of notebooks into linked pages, served or as static files."),
     ("language-evaluator", "Add a language evaluator", "Connect a language runtime to notebook cells.")
 ]
 
