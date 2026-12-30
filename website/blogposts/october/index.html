@@ -321,8 +321,8 @@ html .noUi-marker {
 html .noUi-value {
   color: var(--bonito-widget-fg, inherit);
 }
-</style><link rel="icon" href="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><link href="../../bonito/css/site9852927932177573951.css" rel="stylesheet" type="text/css" /><script src="../../bonito/js/Monaco.bundled17715891796770862502.js" type="module"></script></head><body><script type="module">Bonito.init_session("073f5191-4240-45af-8599-576119bf86a8", Bonito.fetch_binary('../../bonito/bin/77f9fa9d2b4e7481cf8c90c73f9fdbe55654ef95-18130727317866069089.bin'), "root", false);
-</script><div id="073f5191-4240-45af-8599-576119bf86a8" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><a class="header-title" href="../../" data-jscall-id="4"><img alt="" height="32" class="brand-mark" data-jscall-id="5" src="../../bonito/svg/bonitobook-logo393187969052760531.svg" width="32" /><span data-jscall-id="6">BonitoBook</span></a><div class="header-actions" data-jscall-id="7"><nav class="bonitobook-navbar" data-jscall-id="8" aria-label="Documentation"><a class="nav-item" href="../../" data-jscall-id="9" aria-current="false">Home</a><a class="nav-item" href="../../examples" data-jscall-id="10" aria-current="false">Examples</a><a class="nav-item" href="../../howto" data-jscall-id="11" aria-current="false">Guides</a><a class="nav-item" href="../../blog" data-jscall-id="12" aria-current="page">Blog</a></nav><div data-jscall-id="13"><button aria-pressed="false" class="site-theme-toggle" data-jscall-id="14" type="button">Dark mode</button></div></div></div></header><main class="main-content" data-jscall-id="15"><div class="blog-post-content example-notebook" data-jscall-id="16"><div class="post-date" data-jscall-id="17">Fri, 10 Oct 2025</div><div data-jscall-id="18"><div style="display:contents" data-jscall-id="20"><div class="bonito-fragment" id="929a0548-47c3-42ac-a238-876730614f03" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="21"><style data-jscall-id="22"></style><style data-jscall-id="23">:root {
+</style><link rel="icon" href="../../bonito/svg/bonitobook-logo393187969052760531.svg" /><link href="../../bonito/css/site2279525853485712830.css" rel="stylesheet" type="text/css" /><script src="../../bonito/js/Monaco.bundled17715891796770862502.js" type="module"></script></head><body><script type="module">Bonito.init_session("b2594bdb-4d86-4217-928d-5a00c25340f6", Bonito.fetch_binary('../../bonito/bin/0f4b1eee6ead26b76c928ce500dc7c976a61b647-5933810530543100565.bin'), "root", false);
+</script><div id="b2594bdb-4d86-4217-928d-5a00c25340f6" data-jscall-id="root"><div class="bonitobook-page" data-jscall-id="1"><header class="bonitobook-header" data-jscall-id="2"><div class="header-content" data-jscall-id="3"><a class="header-title" href="../../" data-jscall-id="4"><img alt="" height="32" class="brand-mark" data-jscall-id="5" src="../../bonito/svg/bonitobook-logo393187969052760531.svg" width="32" /><span data-jscall-id="6">BonitoBook</span></a><div class="header-actions" data-jscall-id="7"><nav class="bonitobook-navbar" data-jscall-id="8" aria-label="Documentation"><a class="nav-item" href="../../" data-jscall-id="9" aria-current="false">Home</a><a class="nav-item" href="../../examples" data-jscall-id="10" aria-current="false">Examples</a><a class="nav-item" href="../../howto" data-jscall-id="11" aria-current="false">Guides</a><a class="nav-item" href="../../blog" data-jscall-id="12" aria-current="page">Blog</a><a class="nav-item" href="https://github.com/SimonDanisch/BonitoBook.jl" data-jscall-id="13">GitHub</a></nav><div data-jscall-id="14"><button aria-pressed="false" class="site-theme-toggle" data-jscall-id="15" type="button">Dark mode</button></div></div></div></header><main class="main-content" data-jscall-id="16"><div class="blog-post-content example-notebook" data-jscall-id="17"><time datetime="2025-10-10" class="post-date" data-jscall-id="18">10 Oct 2025</time><div data-jscall-id="19"><div style="display:contents" data-jscall-id="21"><div class="bonito-fragment" id="781a100d-d8fa-4786-9bf8-8ecc80930ea3" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="22"><style data-jscall-id="23"></style><style data-jscall-id="24">:root {
   --editor-width: 90ch;
   --editor-min-width: 25rem;
   --editor-max-width: 95vw;
@@ -389,6 +389,13 @@ body {
   overscroll-behavior: none;
 }
 :root:root {
+  accent-color: var(--accent-blue);
+  --bonito-widget-bg: var(--bg-primary);
+  --bonito-widget-fg: var(--text-primary);
+  --bonito-widget-border: var(--border-secondary);
+  --bonito-widget-hover-bg: var(--hover-bg);
+  --bonito-widget-muted-bg: var(--bg-secondary);
+  --bonito-widget-accent: var(--accent-blue);
   --bw-bg: var(--bg-secondary);
   --bw-bg-panel: var(--bg-primary);
   --bw-bg-bar: var(--bg-secondary);
@@ -413,6 +420,7 @@ mjx-container[jax='CHTML'][display='true'] {
 }
 @media (prefers-color-scheme: light) {
   :root {
+    color-scheme: light;
     --bg-primary: #ffffff;
     --bg-secondary: #f6f8fa;
     --text-primary: #1f2328;
@@ -433,23 +441,34 @@ mjx-container[jax='CHTML'][display='true'] {
     --scrollbar-track: #f1f1f1;
     --scrollbar-thumb: #c1c1c1;
     --scrollbar-thumb-hover: #a8a8a8;
+    --error-bg: #f8d7da;
+    --error-text: #721c24;
+    --error-frame-bg: rgba(0, 0, 0, 0.05);
+    --error-frame-hover-bg: rgba(0, 0, 0, 0.08);
+    --ansi-black: #000000;
+    --ansi-red: #cd3131;
+    --ansi-green: #00bc00;
+    --ansi-yellow: #949800;
+    --ansi-blue: #0451a5;
+    --ansi-magenta: #bc05bc;
+    --ansi-cyan: #0598bc;
+    --ansi-white: #555555;
+    --ansi-bright-black: #686868;
+    --ansi-bright-red: #ff5555;
+    --ansi-bright-green: #55ff55;
+    --ansi-bright-yellow: #ffff55;
+    --ansi-bright-blue: #5555ff;
+    --ansi-bright-magenta: #ff55ff;
+    --ansi-bright-cyan: #55ffff;
+    --ansi-bright-white: #ffffff;
   }
   .bonitobook-dropdown {
     background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 5"><path fill="%23666" d="M2 0L0 2h4zm0 5L0 3h4z"/></svg>');
   }
-  .interactive-error-widget pre {
-    background-color: #f8d7da;
-    color: #721c24;
-  }
-  .interactive-error-widget .collapsible-content > div > div {
-    background-color: rgba(0, 0, 0, 0.05);
-  }
-  .interactive-error-widget .collapsible-content > div > div:hover {
-    background-color: rgba(0, 0, 0, 0.08);
-  }
 }
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --bg-primary: #1e1e1e;
     --bg-secondary: #27272a;
     --text-primary: rgb(220, 220, 224);
@@ -470,6 +489,26 @@ mjx-container[jax='CHTML'][display='true'] {
     --scrollbar-track: #2d2d2d;
     --scrollbar-thumb: #555555;
     --scrollbar-thumb-hover: #777777;
+    --error-bg: rgba(220, 53, 69, 0.1);
+    --error-text: #ffccd5;
+    --error-frame-bg: rgba(255, 255, 255, 0.05);
+    --error-frame-hover-bg: rgba(255, 255, 255, 0.08);
+    --ansi-black: #000000;
+    --ansi-red: #f44747;
+    --ansi-green: #4ec9b0;
+    --ansi-yellow: #dcdcaa;
+    --ansi-blue: #569cd6;
+    --ansi-magenta: #c678dd;
+    --ansi-cyan: #56b6c2;
+    --ansi-white: #d4d4d4;
+    --ansi-bright-black: #808080;
+    --ansi-bright-red: #ff6b6b;
+    --ansi-bright-green: #6bffb8;
+    --ansi-bright-yellow: #ffffa0;
+    --ansi-bright-blue: #7cc3ff;
+    --ansi-bright-magenta: #ff8cff;
+    --ansi-bright-cyan: #8cffff;
+    --ansi-bright-white: #ffffff;
   }
   img[src*='python-logo'], img[src*='julia-logo'] {
     filter: brightness(1.3) contrast(1.1);
@@ -477,18 +516,9 @@ mjx-container[jax='CHTML'][display='true'] {
   .bonitobook-dropdown {
     background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 5"><path fill="%23ccc" d="M2 0L0 2h4zm0 5L0 3h4z"/></svg>');
   }
-  .interactive-error-widget pre {
-    background-color: rgba(220, 53, 69, 0.1);
-    color: #ffccd5;
-  }
-  .interactive-error-widget .collapsible-content > div > div {
-    background-color: rgba(255, 255, 255, 0.05);
-  }
-  .interactive-error-widget .collapsible-content > div > div:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-  }
 }
 :root[data-bonitobook-theme='light'] {
+  color-scheme: light;
   --bg-primary: #ffffff;
   --bg-secondary: #f6f8fa;
   --text-primary: #1f2328;
@@ -509,8 +539,29 @@ mjx-container[jax='CHTML'][display='true'] {
   --scrollbar-track: #f1f1f1;
   --scrollbar-thumb: #c1c1c1;
   --scrollbar-thumb-hover: #a8a8a8;
+  --error-bg: #f8d7da;
+  --error-text: #721c24;
+  --error-frame-bg: rgba(0, 0, 0, 0.05);
+  --error-frame-hover-bg: rgba(0, 0, 0, 0.08);
+  --ansi-black: #000000;
+  --ansi-red: #cd3131;
+  --ansi-green: #00bc00;
+  --ansi-yellow: #949800;
+  --ansi-blue: #0451a5;
+  --ansi-magenta: #bc05bc;
+  --ansi-cyan: #0598bc;
+  --ansi-white: #555555;
+  --ansi-bright-black: #686868;
+  --ansi-bright-red: #ff5555;
+  --ansi-bright-green: #55ff55;
+  --ansi-bright-yellow: #ffff55;
+  --ansi-bright-blue: #5555ff;
+  --ansi-bright-magenta: #ff55ff;
+  --ansi-bright-cyan: #55ffff;
+  --ansi-bright-white: #ffffff;
 }
 :root[data-bonitobook-theme='dark'] {
+  color-scheme: dark;
   --bg-primary: #1e1e1e;
   --bg-secondary: #27272a;
   --text-primary: rgb(220, 220, 224);
@@ -531,6 +582,26 @@ mjx-container[jax='CHTML'][display='true'] {
   --scrollbar-track: #2d2d2d;
   --scrollbar-thumb: #555555;
   --scrollbar-thumb-hover: #777777;
+  --error-bg: rgba(220, 53, 69, 0.1);
+  --error-text: #ffccd5;
+  --error-frame-bg: rgba(255, 255, 255, 0.05);
+  --error-frame-hover-bg: rgba(255, 255, 255, 0.08);
+  --ansi-black: #000000;
+  --ansi-red: #f44747;
+  --ansi-green: #4ec9b0;
+  --ansi-yellow: #dcdcaa;
+  --ansi-blue: #569cd6;
+  --ansi-magenta: #c678dd;
+  --ansi-cyan: #56b6c2;
+  --ansi-white: #d4d4d4;
+  --ansi-bright-black: #808080;
+  --ansi-bright-red: #ff6b6b;
+  --ansi-bright-green: #6bffb8;
+  --ansi-bright-yellow: #ffffa0;
+  --ansi-bright-blue: #7cc3ff;
+  --ansi-bright-magenta: #ff8cff;
+  --ansi-bright-cyan: #8cffff;
+  --ansi-bright-white: #ffffff;
 }
 @media print {
   * {
@@ -836,6 +907,9 @@ body:not(.logmode-console) .book-bottom-panel {
   position: relative;
 }
 .cell-output.hide-horizontal {
+  visibility: hidden;
+}
+.cell-logging.hide-horizontal {
   visibility: hidden;
 }
 .show-horizontal {
@@ -1928,7 +2002,7 @@ body:not(.logmode-console) .book-bottom-panel {
   font-size: 1.1em;
   font-weight: 600;
 }
-.interactive-error-widget pre {
+.interactive-error-widget pre, .cell-error {
   font-family: SFMono-Regular, Consolas, Liberation Mono, Menlo, Courier, monospace;
   font-size: var(--font-size-sm);
   line-height: 1.4;
@@ -1938,6 +2012,8 @@ body:not(.logmode-console) .book-bottom-panel {
   padding: var(--spacing-md);
   border-radius: var(--spacing-xs);
   border: 1px solid rgba(220, 53, 69, 0.2);
+  background-color: var(--error-bg);
+  color: var(--error-text);
 }
 .interactive-error-widget .collapsible-content > div > div {
   margin: 2px 0;
@@ -1947,7 +2023,11 @@ body:not(.logmode-console) .book-bottom-panel {
   font-size: var(--font-size-xs);
   line-height: 1.4;
   border-radius: 0 4px 4px 0;
+  background-color: var(--error-frame-bg);
   transition: background-color 0.2s ease;
+}
+.interactive-error-widget .collapsible-content > div > div:hover {
+  background-color: var(--error-frame-hover-bg);
 }
 .error-file-link {
   color: var(--accent-blue);
@@ -2060,12 +2140,12 @@ body:not(.logmode-console) .book-bottom-panel {
     display: none;
   }
 }
-</style></div><div style="display:contents" data-jscall-id="24"><script data-jscall-id="25" type="module">Bonito.init_session("929a0548-47c3-42ac-a238-876730614f03", null, "sub", false);
-</script><span data-jscall-id="19"></span></div></div></div><div data-jscall-id="26"><div class=" bs-136057b7471a4427" style="" data-jscall-id="27"><div class=" bs-ae9fc6c4e4ae87c5" style="" data-jscall-id="28"><div data-jscall-id="29"><div class="book-main-menu" data-jscall-id="30"><div class="saving small-menu-bar" data-jscall-id="31"><a class="small-button" href="../../bonito/bin/f3f5d3f0a96b57b34ec3b0e4f8dc31fea561ab61-11455815285662021696.bin" data-jscall-id="32" download="post.md" aria-label="Download Markdown notebook"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="33" src="../../bonito/svg/markdown5122053856860942473.svg" /></a><button onclick="" class="small-button" data-jscall-id="34" type="button" aria-label="Print, or save as PDF"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="35" src="../../bonito/svg/file-pdf10350221278639379597.svg" /></button></div></div><div data-jscall-id="36"><div class="cell-editor-container editor-collapsed" id="1" data-jscall-id="37"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="38" id="1-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="39"><div class="hover-buttons" id="1-hover" data-jscall-id="40"><div draggable="true" class="drag-handle small-button" data-jscall-id="41" title="Drag to move the cell"><img alt="" class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="42" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="43" title="Run cell (Shift+Enter)" type="button"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="44" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="45" title="Show or hide the code"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="46" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="47" title="Show or hide what the cell printed"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="48" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="49" title="Show or hide the output"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="50" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="51" title="Delete cell"><img alt="" class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="52" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor hide-vertical" id="1-card-content" data-jscall-id="53" style="position: relative;"><div data-jscall-id="54"><div class="monaco-editor-div language-markdown hide-horizontal" data-jscall-id="55"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="57"><div class="terminal-output" style="" data-jscall-id="58"><span data-jscall-id="59"></span></div></div><img alt="" class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="60" src="../../bonito/svg/markdown5122053856860942473.svg" /></div><div data-jscall-id="61" tabindex="0"><div class="cell-output cell-output-markdown " data-jscall-id="56"><div style="display:contents" data-jscall-id="149"><div class="bonito-fragment" id="8e5f0d96-626f-4ee1-a793-d17efebb974f" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="150"><style data-jscall-id="151"></style></div><div style="display:contents" data-jscall-id="152"><script data-jscall-id="153" type="module">Bonito.init_session("8e5f0d96-626f-4ee1-a793-d17efebb974f", Bonito.fetch_binary('../../bonito/bin/1b3849113923b2426d828a6a4fa0f817ce71ec26-14984734109660266170.bin'), "sub", false);
-</script><span data-jscall-id="62"><div class="markdown-body" data-jscall-id="63"><h1 id="" data-jscall-id="64">Plugin System, Language Extensions &#38; Simplified Styling</h1><p data-jscall-id="65">This release adds notebook layout plugins, support for custom language evaluators, and a single style file for configuring a notebook.</p><h2 id="1. Plugin System: Transform Your Notebooks" data-jscall-id="66">1. Plugin System: Transform Your Notebooks</h2><p data-jscall-id="67">A plugin is a Julia module that defines a custom book type and how Bonito renders it.</p><h3 id="Creating a Plugin" data-jscall-id="68">Creating a Plugin</h3><p data-jscall-id="69">Plugins live in <code data-jscall-id="70">.name-bbook/book.jl</code> or a shared <code data-jscall-id="71">.bbook/book.jl</code>:</p><div data-jscall-id="72"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="73"></div></div><p data-jscall-id="74">See the <a href="https://bonitobook.org/website/howto/bonitobook-plugin/" data-jscall-id="75">plugin guide</a>.</p><h3 id="Built-in Plugin Examples" data-jscall-id="76">Built-in Plugin Examples</h3><p data-jscall-id="77">We&#39;ve included three example plugins showcasing different use cases:</p><p data-jscall-id="78"><strong data-jscall-id="79">Slideshow Plugin</strong> - <a href="https://bonitobook.org/website/examples/slideshow_example/" data-jscall-id="80">Turn notebooks into presentations</a></p><p data-jscall-id="81"><strong data-jscall-id="82">Draggable Plugin</strong> - <a href="https://bonitobook.org/website/examples/draggable_example/" data-jscall-id="83">Interactive drag-and-drop layouts</a></p><p data-jscall-id="84"><strong data-jscall-id="85">Book Plugin</strong> - <a href="https://bonitobook.org/website/examples/book-example/" data-jscall-id="86">Custom book layout with a table of contents</a></p><h2 id="2. Extensible Language Evaluators" data-jscall-id="87">2. Extensible Language Evaluators</h2><p data-jscall-id="88">BonitoBook now supports an extensible evaluator system for any language. We&#39;ve moved language-specific code into extensions and made it easy to add new languages. Python support now needs using PythonCall.jl and CondaPkg:</p><div data-jscall-id="89"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="90"></div></div><p data-jscall-id="91">Variables are automatically transferred between Python and Julia scopes, and the Python environment persists across cells.</p><h3 id="Creating Custom Language Evaluators" data-jscall-id="92">Creating Custom Language Evaluators</h3><p data-jscall-id="93">See the <a href="https://bonitobook.org/website/howto/language-evaluator/" data-jscall-id="94">language evaluator guide</a> for registration and an example evaluator.</p><div data-jscall-id="95"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="96"></div></div><h3 id="Dependency Reduction" data-jscall-id="97">Dependency Reduction</h3><p data-jscall-id="98">As part of this refactoring, we&#39;ve moved WGLMakie to an extension, significantly reducing BonitoBook&#39;s dependency footprint and load times. Makie is still fully supported but only loaded when needed.</p><h2 id="3. Simplified Styling System" data-jscall-id="99">3. Simplified Styling System</h2><p data-jscall-id="100">Use <code data-jscall-id="101">generate_style&#40;&#41;</code> to set the notebook&#39;s colors, spacing, and sizes in <code data-jscall-id="102">style.jl</code>.</p><h3 id="Before and After" data-jscall-id="103">Before and After</h3><p data-jscall-id="104"><strong data-jscall-id="105">Before</strong>: Styles scattered across <code data-jscall-id="106">styles/style.jl</code> with hardcoded values everywhere</p><p data-jscall-id="107"><strong data-jscall-id="108">After</strong>: Single <code data-jscall-id="109">style.jl</code> file with 70&#43; optional parameters:</p><div data-jscall-id="110"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="111"></div></div><h3 id="Lazy File Loading" data-jscall-id="112">Lazy File Loading</h3><p data-jscall-id="113">The new folder structure uses lazy initialization:</p><pre data-jscall-id="114"><code data-jscall-id="115">.name-bbook/
+</style></div><div style="display:contents" data-jscall-id="25"><script data-jscall-id="26" type="module">Bonito.init_session("781a100d-d8fa-4786-9bf8-8ecc80930ea3", null, "sub", false);
+</script><span data-jscall-id="20"></span></div></div></div><div data-jscall-id="27"><div class=" bs-136057b7471a4427" style="" data-jscall-id="28"><div class=" bs-ae9fc6c4e4ae87c5" style="" data-jscall-id="29"><div class="inline-book" data-jscall-id="30"><div class="book-main-menu" data-jscall-id="31"><div class="saving small-menu-bar" data-jscall-id="32"><a class="small-button" href="../../bonito/bin/9edb0e14f5846445cce2dcc50c58e503e70e93c3-14393094213003950744.bin" data-jscall-id="33" download="post.md" aria-label="Download Markdown notebook"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="34" src="../../bonito/svg/markdown5122053856860942473.svg" /></a><button onclick="" class="small-button" data-jscall-id="35" type="button" aria-label="Print, or save as PDF"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="36" src="../../bonito/svg/file-pdf10350221278639379597.svg" /></button></div></div><div data-jscall-id="37"><div class="cell-editor-container editor-collapsed" id="1" data-jscall-id="38"><div class="bb-cell bs-40ea8d9dc94dfb12" style="" data-jscall-id="39" id="1-container" tabindex="0"><div class=" bs-40ea8d9dc94dfb12" style="" data-jscall-id="40"><div class="hover-buttons" id="1-hover" data-jscall-id="41"><div draggable="true" class="drag-handle small-button" data-jscall-id="42" title="Drag to move the cell"><img alt="" class="codicon  bs-19f483fbb6c5ce30" style="" data-jscall-id="43" src="../../bonito/svg/gripper6654239731075170489.svg" /></div><button onclick="" class="small-button run-cell" data-jscall-id="44" title="Run cell (Shift+Enter)" type="button"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="45" src="../../bonito/svg/play16090247316807891061.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="46" title="Show or hide the code"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="47" src="../../bonito/svg/code18139302498156533340.svg" /></button><button onclick="" class="small-button toggle-button" data-jscall-id="48" title="Show or hide what the cell printed"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="49" src="../../bonito/svg/terminal3126302118537120484.svg" /></button><button onclick="" class="small-button toggle-button active" data-jscall-id="50" title="Show or hide the output"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="51" src="../../bonito/svg/graph187889671474048740.svg" /></button><button onclick="" class="small-button" data-jscall-id="52" title="Delete cell"><img alt="" class="codicon  bs-9c777f0b86629822" style="" data-jscall-id="53" src="../../bonito/svg/close17235711529866555203.svg" /></button></div><div class="cell-editor hide-vertical" id="1-card-content" data-jscall-id="54" style="position: relative;"><div data-jscall-id="55"><div class="monaco-editor-div language-markdown hide-horizontal" data-jscall-id="56"></div></div><div class="cell-logging hide-horizontal" data-jscall-id="58"><div class="terminal-output" style="" data-jscall-id="59"><span data-jscall-id="60"></span></div></div><img alt="" class="codicon small-language-icon bs-78d0b3dbbccb1506" style="" data-jscall-id="61" src="../../bonito/svg/markdown5122053856860942473.svg" /></div><div data-jscall-id="62" tabindex="0"><div class="cell-output cell-output-markdown " data-jscall-id="57"><div style="display:contents" data-jscall-id="150"><div class="bonito-fragment" id="ec0d916e-832d-4360-9077-fbdea8f4c431" data-jscall-id="subsession-application-dom" style="display:contents"><div style="display:contents" data-jscall-id="151"><style data-jscall-id="152"></style></div><div style="display:contents" data-jscall-id="153"><script data-jscall-id="154" type="module">Bonito.init_session("ec0d916e-832d-4360-9077-fbdea8f4c431", Bonito.fetch_binary('../../bonito/bin/4c4825ede54d6337e969ad8793c68a0f81412aa2-9282137578104807562.bin'), "sub", false);
+</script><span data-jscall-id="63"><div class="markdown-body" data-jscall-id="64"><h1 id="" data-jscall-id="65">Plugin System, Language Extensions &#38; Simplified Styling</h1><p data-jscall-id="66">This release adds notebook layout plugins, support for custom language evaluators, and a single style file for configuring a notebook.</p><h2 id="1. Plugin System: Transform Your Notebooks" data-jscall-id="67">1. Plugin System: Transform Your Notebooks</h2><p data-jscall-id="68">A plugin is a function that takes the notebook and returns a custom book type, which defines how Bonito renders it.</p><h3 id="Creating a Plugin" data-jscall-id="69">Creating a Plugin</h3><p data-jscall-id="70">A notebook&#39;s plugin lives in <code data-jscall-id="71">.name-bbook/book.jl</code> or a shared <code data-jscall-id="72">.bbook/book.jl</code>. The file evaluates to the plugin:</p><div data-jscall-id="73"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="74"></div></div><p data-jscall-id="75">See the <a href="https://bonitobook.org/website/howto/bonitobook-plugin/" data-jscall-id="76">plugin guide</a>.</p><h3 id="Built-in Plugin Examples" data-jscall-id="77">Built-in Plugin Examples</h3><p data-jscall-id="78">We&#39;ve included three example plugins showcasing different use cases:</p><p data-jscall-id="79"><strong data-jscall-id="80">Slideshow Plugin</strong> - <a href="https://bonitobook.org/website/examples/slideshow_example/" data-jscall-id="81">Turn notebooks into presentations</a></p><p data-jscall-id="82"><strong data-jscall-id="83">Draggable Plugin</strong> - <a href="https://bonitobook.org/website/examples/draggable_example/" data-jscall-id="84">Interactive drag-and-drop layouts</a></p><p data-jscall-id="85"><strong data-jscall-id="86">Book Plugin</strong> - <a href="https://bonitobook.org/website/examples/book-example/" data-jscall-id="87">Custom book layout with a table of contents</a></p><h2 id="2. Extensible Language Evaluators" data-jscall-id="88">2. Extensible Language Evaluators</h2><p data-jscall-id="89">BonitoBook now supports an extensible evaluator system for any language. We&#39;ve moved language-specific code into extensions and made it easy to add new languages. Python support now needs using PythonCall.jl and CondaPkg:</p><div data-jscall-id="90"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="91"></div></div><p data-jscall-id="92">Variables are automatically transferred between Python and Julia scopes, and the Python environment persists across cells.</p><h3 id="Creating Custom Language Evaluators" data-jscall-id="93">Creating Custom Language Evaluators</h3><p data-jscall-id="94">See the <a href="https://bonitobook.org/website/howto/language-evaluator/" data-jscall-id="95">language evaluator guide</a> for registration and an example evaluator.</p><div data-jscall-id="96"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="97"></div></div><h3 id="Dependency Reduction" data-jscall-id="98">Dependency Reduction</h3><p data-jscall-id="99">As part of this refactoring, we&#39;ve moved WGLMakie to an extension, significantly reducing BonitoBook&#39;s dependency footprint and load times. Makie is still fully supported but only loaded when needed.</p><h2 id="3. Simplified Styling System" data-jscall-id="100">3. Simplified Styling System</h2><p data-jscall-id="101">Use <code data-jscall-id="102">generate_style&#40;&#41;</code> to set the notebook&#39;s colors, spacing, and sizes in <code data-jscall-id="103">style.jl</code>.</p><h3 id="Before and After" data-jscall-id="104">Before and After</h3><p data-jscall-id="105"><strong data-jscall-id="106">Before</strong>: Styles scattered across <code data-jscall-id="107">styles/style.jl</code> with hardcoded values everywhere</p><p data-jscall-id="108"><strong data-jscall-id="109">After</strong>: Single <code data-jscall-id="110">style.jl</code> file with 70&#43; optional parameters:</p><div data-jscall-id="111"><div class="monaco-editor-div markdown-inline-code language-julia" data-jscall-id="112"></div></div><h3 id="Lazy File Loading" data-jscall-id="113">Lazy File Loading</h3><p data-jscall-id="114">The new folder structure uses lazy initialization:</p><pre data-jscall-id="115"><code data-jscall-id="116">.name-bbook/
 ├── book.jl      # Plugin definition &#40;optional&#41;
 ├── style.jl     # Styling &#40;lazy-loaded from template&#41;
 ├── include.jl   # Optional include file, with code run on start
 ├── data/        # Data files
 └── meta.toml    # Version tracking
-</code></pre><p data-jscall-id="116">Files are only created when you edit them - until then, they&#39;re loaded from templates. This makes updates easier, keeps your repository clean while maintaining full customizability. We also fixed <code data-jscall-id="117">include</code> and added an optional <code data-jscall-id="118">include</code> file you can add to the notebook, which will run all code inside it on startup.</p><h2 id="4. Usability Improvements" data-jscall-id="119">4. Usability Improvements</h2><p data-jscall-id="120">Beyond the major features, numerous small improvements enhance the daily experience:</p><ul data-jscall-id="121"><li data-jscall-id="122"><p data-jscall-id="123"><strong data-jscall-id="124">Inline slider values</strong>: <code data-jscall-id="125">&#64;manipulate</code> now shows current values next to sliders using flexbox</p></li><li data-jscall-id="126"><p data-jscall-id="127"><strong data-jscall-id="128">File tab tooltips</strong>: Hover over tabs to see full file paths</p></li><li data-jscall-id="129"><p data-jscall-id="130"><strong data-jscall-id="131">Better mobile styling</strong>: Improved responsive design for tablets and phones</p></li><li data-jscall-id="132"><p data-jscall-id="133"><strong data-jscall-id="134">Consistent spacing</strong>: All UI components now use the CSS variable system</p></li><li data-jscall-id="135"><p data-jscall-id="136"><strong data-jscall-id="137">New cell menu</strong>: It was quite annoying that the new cell menu changed the whole layout, so now it&#39;s fixed and opens a non obstructive hover menu</p></li><li data-jscall-id="138"><p data-jscall-id="139"><strong data-jscall-id="140">More Tooltips</strong>: Added quite a few Tooltips to explain the UI</p></li><li data-jscall-id="141"><p data-jscall-id="142"><strong data-jscall-id="143">fixed include</strong>: include wasn&#39;t working which should be fixed now</p></li></ul><h2 id="Migration Guide" data-jscall-id="144">Migration Guide</h2><p data-jscall-id="145">Upgrading is straightforward:</p><p data-jscall-id="146">Keep the notebook&#39;s data and plugin files. Back up <code data-jscall-id="147">style.jl</code> before updating it, then use the <a href="https://bonitobook.org/website/howto/customize-styling/" data-jscall-id="148">current styling guide</a> to bring across custom settings.</p></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="154"></div></div></div><div class="new-cell-menu" data-jscall-id="155"><div data-jscall-id="156"><div class="tooltip-container" data-jscall-id="157"><button onclick="" class="new-cell-plus" data-jscall-id="158" type="button" aria-label="Add a Markdown cell (same as above)">&#43;</button><div class="tooltip-text tooltip-top" data-jscall-id="159">Add a Markdown cell &#40;same as above&#41;</div></div></div><div class="new-cell-buttons" data-jscall-id="160"><div data-jscall-id="161"><div class="tooltip-container" data-jscall-id="162"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="163" type="button" aria-label="Add a Julia cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="164" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="165">Add a Julia cell</div></div></div><div data-jscall-id="166"><div class="tooltip-container" data-jscall-id="167"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="168" type="button" aria-label="Add a Python cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="169" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="170">Add a Python cell</div></div></div><div data-jscall-id="171"><div class="tooltip-container" data-jscall-id="172"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="173" type="button" aria-label="Add a Markdown cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="174" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="175">Add a Markdown cell</div></div></div></div></div></div></div></div></div></div></div></div></main></div></div></body></html>
+</code></pre><p data-jscall-id="117">Files are only created when you edit them - until then, they&#39;re loaded from templates. This makes updates easier, keeps your repository clean while maintaining full customizability. We also fixed <code data-jscall-id="118">include</code> and added an optional <code data-jscall-id="119">include</code> file you can add to the notebook, which will run all code inside it on startup.</p><h2 id="4. Usability Improvements" data-jscall-id="120">4. Usability Improvements</h2><p data-jscall-id="121">Beyond the major features, numerous small improvements enhance the daily experience:</p><ul data-jscall-id="122"><li data-jscall-id="123"><p data-jscall-id="124"><strong data-jscall-id="125">Inline slider values</strong>: <code data-jscall-id="126">&#64;manipulate</code> now shows current values next to sliders using flexbox</p></li><li data-jscall-id="127"><p data-jscall-id="128"><strong data-jscall-id="129">File tab tooltips</strong>: Hover over tabs to see full file paths</p></li><li data-jscall-id="130"><p data-jscall-id="131"><strong data-jscall-id="132">Better mobile styling</strong>: Improved responsive design for tablets and phones</p></li><li data-jscall-id="133"><p data-jscall-id="134"><strong data-jscall-id="135">Consistent spacing</strong>: All UI components now use the CSS variable system</p></li><li data-jscall-id="136"><p data-jscall-id="137"><strong data-jscall-id="138">New cell menu</strong>: It was quite annoying that the new cell menu changed the whole layout, so now it&#39;s fixed and opens a non obstructive hover menu</p></li><li data-jscall-id="139"><p data-jscall-id="140"><strong data-jscall-id="141">More Tooltips</strong>: Added quite a few Tooltips to explain the UI</p></li><li data-jscall-id="142"><p data-jscall-id="143"><strong data-jscall-id="144">fixed include</strong>: include wasn&#39;t working which should be fixed now</p></li></ul><h2 id="Migration Guide" data-jscall-id="145">Migration Guide</h2><p data-jscall-id="146">Upgrading is straightforward:</p><p data-jscall-id="147">Keep the notebook&#39;s data and plugin files. Back up <code data-jscall-id="148">style.jl</code> before updating it, then use the <a href="https://bonitobook.org/website/howto/customize-styling/" data-jscall-id="149">current styling guide</a> to bring across custom settings.</p></div></span></div></div></div></div></div></div><div class="cell-menu-proximity-area" data-jscall-id="155"></div></div></div><div class="new-cell-menu" data-jscall-id="156"><div data-jscall-id="157"><div class="tooltip-container" data-jscall-id="158"><button onclick="" class="new-cell-plus" data-jscall-id="159" type="button" aria-label="Add a Markdown cell (same as above)">&#43;</button><div class="tooltip-text tooltip-top" data-jscall-id="160">Add a Markdown cell &#40;same as above&#41;</div></div></div><div class="new-cell-buttons" data-jscall-id="161"><div data-jscall-id="162"><div class="tooltip-container" data-jscall-id="163"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="164" type="button" aria-label="Add a Julia cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="165" src="../../bonito/svg/julia-logo6096055169479630173.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="166">Add a Julia cell</div></div></div><div data-jscall-id="167"><div class="tooltip-container" data-jscall-id="168"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="169" type="button" aria-label="Add a Python cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="170" src="../../bonito/svg/python-logo17342239244210238319.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="171">Add a Python cell</div></div></div><div data-jscall-id="172"><div class="tooltip-container" data-jscall-id="173"><button onclick="" aria-disabled="false" class="small-button " data-jscall-id="174" type="button" aria-label="Add a Markdown cell"><img alt="" class="codicon  bs-fa1885e11312a8cf" style="" data-jscall-id="175" src="../../bonito/svg/markdown5122053856860942473.svg" /></button><div class="tooltip-text tooltip-top" data-jscall-id="176">Add a Markdown cell</div></div></div></div></div></div></div></div></div></div></div></div></main><footer class="bonitobook-footer" data-jscall-id="177"><div class="footer-content" data-jscall-id="178"><span data-jscall-id="179">BonitoBook is open source under the <a href="https://github.com/SimonDanisch/BonitoBook.jl/blob/main/LICENSE" data-jscall-id="180">MIT license</a>.</span><a href="https://github.com/SimonDanisch/BonitoBook.jl" data-jscall-id="181">Source on GitHub</a></div></footer></div></div></body></html>
