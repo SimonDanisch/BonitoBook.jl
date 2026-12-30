@@ -533,6 +533,9 @@ function Bonito.jsrender(session::Session, editor::CellEditor)
     editor.editor.js_init_func[] = js"""
     (editor) => {
         return $(Monaco).then(Monaco => {
+            // A cell that was deleted before Monaco was ready has no elements to set up,
+            // and registering it would keep its editor in the page for good
+            if (document.getElementById($container_id) === null) return;
             Monaco.register_cell_editor(editor, $(editor.uuid))
             Monaco.setup_cell_editor(
                 editor,

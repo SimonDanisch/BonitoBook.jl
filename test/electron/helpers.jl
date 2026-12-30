@@ -496,6 +496,36 @@ function wait_for_native(win, predicate_js::AbstractString;
     return false
 end
 
+"""
+    throttle_cpu(ctx, rate)
+
+Slow the page's CPU down `rate` times (1 for full speed), as on a busy CI
+machine. Races between the page and Julia that a fast machine hides show up.
+"""
+function throttle_cpu(ctx, rate::Integer)
+    id = ctx.disp.window.window.id
+    run(ctx.disp.window.app, """(async () => {
+        const contents = electron.BrowserWindow.fromId($id).webContents;
+        if (!contents.debugger.isAttached()) contents.debugger.attach('1.3');
+        await contents.debugger.sendCommand('Emulation.setCPUThrottlingRate', {rate: $rate});
+        return true;
+    })()""")
+    return nothing
+end
+
+"""
+    registered_editors(ctx)
+
+How many cell editors the page's Monaco module keeps (`BOOK.editors`).
+"""
+function registered_editors(ctx)
+    return run(ctx.disp.window, """(async () => {
+        const url = performance.getEntriesByType('resource').map(entry => entry.name).find(name => name.includes('Monaco.bundled.js'));
+        const module = await import(url);
+        return Object.keys(module.BOOK.editors).length;
+    })()""")
+end
+
 "Returns the JS error sink contents (empty list if no errors fired)."
 function js_errors(ctx)
     e = eval_js(ctx, "window.__errs || []")
