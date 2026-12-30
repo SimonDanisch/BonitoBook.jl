@@ -77,7 +77,28 @@ book -> NotesBook(book, "Lab notes")
 
 `book.jl` has a module of its own, so the notebook's cells do not see what it defines. If you wrap your code in a `module` there, load the packages with `using BonitoBook, BonitoBook.Bonito`, which works without Bonito in your project. Code that the cells should use goes into `include.jl` in the same folder. BonitoBook loads that file into the notebook before its cells run.
 
-A plugin you use for many notebooks can live in a package. Its notebooks then need only the one line in `book.jl`, or `plugin = ...` when you open them.
+A notebook opens without running its cells. A plugin that shows their results, like the book layout, runs them when it is created:
+
+```julia
+book -> NotesBook(BonitoBook.run_all!(book), "Lab notes")
+```
+
+`run_all!` works however the notebook runs its cells. A separate Julia process, the default of `BonitoBook.book`, starts when the page opens, so the cells are queued and run then.
+
+## Use a plugin for many notebooks
+
+A plugin is a function, so there is nothing to register or install. There are three ways to have one at hand:
+
+- **For a folder of notebooks.** A folder named `.bbook/` next to the notebooks holds the configuration for all of them, and its `book.jl` is their plugin.
+- **In a file.** Keep the plugin in one file, for example a copy of an example's `book.jl`, and include it from the `book.jl` of each notebook:
+
+  ```julia
+  include(joinpath(homedir(), "bonitobook", "realbook.jl"))
+  book -> RealBooks.RealBook(book; author = "Me")
+  ```
+
+  After a change to the shared file, save `book.jl` again or restart Julia, so that BonitoBook evaluates it again.
+- **In a package.** Put the plugin into a package of your own. It does not have to be registered, `Pkg.develop(path = "MyPlugins")` adds it to a project. Then `book.jl` is `using MyPlugins` and the plugin, or you pass it when you open a notebook: `BonitoBook.book("notes.md"; plugin = MyPlugins.RealBook)`.
 
 ## Style a plugin
 

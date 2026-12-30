@@ -262,6 +262,8 @@ end
 function Base.close(runner::AsyncRunner)
     close(runner.task_queue)
     kernel = detach_kernel!(runner)
+    # Cells that still wait for a page are dropped
+    notify(runner.process.page)
     kernel === nothing || (@async close(kernel))
     return nothing
 end
@@ -366,6 +368,8 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
     process = ProcessExecution(execution)
     taskref = spawnat(1) do
         for task in task_queue
+            # The notebook's separate process starts with its page: until then the cells wait
+            process.mode[] === :subprocess && wait(process.page)
             task.generation == process.generation || continue
             # Update attribution before eval — bytes the cell prints
             # land in the listener above tagged with this task's id.
@@ -503,11 +507,6 @@ function enqueue_cell!(runner::AsyncRunner, editor::EvalEditor)
     # Visibility is now driven solely by the cell's own
     # `show_logging` attribute; the runner doesn't touch it.
     empty!(editor.terminal_output)
-    deregister = nothing
-    deregister = on(editor.output) do _
-        editor.loading[] = false
-        off(deregister)
-    end
     put!(runner.task_queue, RunnerTask(editor.source[], editor.output, editor.logging,
                                        editor.language, editor.cell_id[], runner.process.generation))
     return

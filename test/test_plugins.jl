@@ -135,6 +135,54 @@ using Test, Bonito, BonitoBook
             @test_throws "A plugin is a function" BonitoBook.create_book(file)
         end
 
+        @testset "book.jl includes a plugin that notebooks share" begin
+            write(joinpath(dir, "shared_plugin.jl"), """
+            struct SharedBook <: BonitoBook.AbstractBook
+                book::BonitoBook.Book
+            end
+            Bonito.jsrender(session::Session, shared::SharedBook) = Bonito.jsrender(session, shared.book)
+            """)
+            for name in ("shared-one", "shared-two")
+                file, folder = new_notebook(dir, name)
+                write(joinpath(folder, "book.jl"), "include($(repr(joinpath(dir, "shared_plugin.jl"))))\nSharedBook\n")
+                @test nameof(typeof(BonitoBook.create_book(file))) == :SharedBook
+            end
+            # a path relative to book.jl
+            file, folder = new_notebook(dir, "shared-relative")
+            write(joinpath(folder, "layout.jl"), "layout(book) = SlideshowBook(book; branding_text = \"Relative\")\n")
+            write(joinpath(folder, "book.jl"), "include(\"layout.jl\")\nlayout\n")
+            @test BonitoBook.create_book(file).branding_text == "Relative"
+        end
+
+        @testset "a plugin runs all cells" begin
+            julia_cells(book) = [cell.editor for cell in book.cells if cell.editor.language == "julia"]
+            run_all = book -> SlideshowBook(BonitoBook.run_all!(book))
+            file, _ = new_notebook(dir, "run-all")
+            slides = BonitoBook.create_book(file; plugin = run_all)
+            @test only(julia_cells(slides.book)).output[].value == 2
+            close(slides)
+            @test !isopen(slides.book.runner.task_queue)
+
+            # A separate process starts with the page: before, the cells wait and nothing fails
+            file, _ = new_notebook(dir, "run-all-process")
+            slides = BonitoBook.create_book(file; plugin = run_all, execution = :subprocess)
+            editor = only(julia_cells(slides.book))
+            @test editor.loading[]
+            @test isnothing(editor.output[])
+            @test isnothing(slides.book.runner.process.kernel)
+            close(slides)
+            @test Bonito.wait_for(() -> istaskdone(slides.book.runner.thread); timeout = 10) === :success
+
+            # Running one cell before the page says what to call instead
+            book = BonitoBook.create_book(file; execution = :subprocess)
+            editor = only(julia_cells(book))
+            BonitoBook.run_sync!(editor)
+            message = sprint(show, MIME"text/plain"(), editor.output[])
+            @test occursin("run_all", message)
+            @test !occursin("TaskFailedException", message)
+            close(book)
+        end
+
         @testset "the book.jl of the examples" begin
             copy = joinpath(dir, "examples")
             cp(examples, copy)

@@ -11,12 +11,15 @@ mutable struct ProcessExecution
     kernel::Union{NotebookKernel,Nothing}
     starting::Union{Task,Nothing}
     generation::UInt
+    # Set once the notebook has a page. The separate process needs the page to show
+    # the outputs of the cells, so cells that are queued before wait for it.
+    page::Base.Event
 end
 
 function ProcessExecution(mode)
     mode in (:inprocess, :subprocess) ||
         throw(ArgumentError("execution must be :inprocess or :subprocess"))
-    return ProcessExecution(Observable(mode), Observable(""), nothing, nothing, UInt(0))
+    return ProcessExecution(Observable(mode), Observable(""), nothing, nothing, UInt(0), Base.Event())
 end
 
 struct WorkerWorkspace
@@ -175,7 +178,10 @@ end
 function launch_kernel!(book, generation)
     process = book.runner.process
     session = book.session
-    session isa Session || error("Subprocess execution requires an open BonitoBook page")
+    session isa Session || error(
+        "The cells of this notebook run in a separate Julia process, which starts when the page of the notebook opens. " *
+        "To run them before, for example in a plugin, call `BonitoBook.run_all!(book)`: it runs them as soon as the page is open."
+    )
     proxy = Bonito.listen_proxy(session)
     project = dirname(Base.active_project())
     worker = try
@@ -239,6 +245,10 @@ function detach_kernel!(runner)
     return kernel
 end
 
+# What a cell shows for an error of the request: the error of a failed task, not the task
+request_error(err::TaskFailedException) = request_error(current_exceptions(err.task)[end].exception)
+request_error(err) = err
+
 function run_remote!(book, task::RunnerTask)
     process = book.runner.process
     generation = task.generation
@@ -260,7 +270,7 @@ function run_remote!(book, task::RunnerTask)
         end
     catch err
         if generation == process.generation
-            task.result[] = DOM.pre(sprint(showerror, err); class="cell-error")
+            task.result[] = DOM.pre(sprint(showerror, request_error(err)); class="cell-error")
             process.status[] = "Julia process request failed"
         end
     end

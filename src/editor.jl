@@ -326,6 +326,12 @@ function EvalEditor(
     on(js_to_julia) do message
         process_message(editor, message)
     end
+    # A new output ends the loading state. The listener stays for the life of the cell:
+    # one that removes itself while the output is notified makes Observables skip the
+    # next listener, which is the one that updates the page if the cell was queued before it.
+    on(result) do _
+        loading[] = false
+    end
 
     return editor
 end

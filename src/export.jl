@@ -14,14 +14,27 @@ struct InlineBook
     book::AbstractBook
 end
 
-function run_all!(book::AbstractBook)
-    hasproperty(book, :book) && run_all!(book.book)
-    return book
+"""
+    run_all!(book)
+
+Run all cells of the notebook in order. A plugin that shows the results of
+every cell, like a book layout, calls it in its constructor.
+
+If the cells run in the current Julia process, they have run when `run_all!`
+returns. A separate Julia process starts when the page of the notebook opens.
+Before that, `run_all!` queues the cells and returns, and they run as soon as
+the page is open.
+"""
+function run_all!(shown::AbstractBook)
+    run_all!(notebook(shown))
+    return shown
 end
 
 function run_all!(book::Book)
-    for cell in book.cells
-        run_sync!(cell.editor)
+    if book.runner.process.mode[] === :subprocess && isnothing(book.session)
+        queue_all!(book)
+    else
+        foreach(cell -> run_sync!(cell.editor), book.cells)
     end
     return book
 end
@@ -44,6 +57,7 @@ function export_dom(::Session, book::AbstractBook)
 end
 
 function Bonito.jsrender(session::Session, inline_book::InlineBook)
+    register_notebook!(session, notebook(inline_book.book))
     return Bonito.jsrender(session, export_dom(session, inline_book.book))
 end
 
@@ -69,7 +83,7 @@ function export_dom(session::Session, book::Book; cells = book.cells)
         class = "saving small-menu-bar"
     ); class = "book-main-menu")
 
-    body = Centered(DOM.div(export_menu, cells))
+    body = Centered(DOM.div(export_menu, cells; class = "inline-book"))
     document = DOM.div(DOM.div(body; style = Styles("width" => "100%")))
     # Inject script to set export mode global variable and add CSS class
     export_mode_script = js"""
@@ -193,6 +207,11 @@ function export_md(file::AbstractString, book::Book)
     target = ispath(file) ? realpath(file) : abspath(file)
     is_book_source = abspath(file) == abspath(book.file)
     contents = sprint(export_md, book)
+    if isfile(target) && read(target, String) == contents
+        # Nothing to write: the file keeps its modification time
+        is_book_source && (book.last_save_hash[] = hash(codeunits(contents)))
+        return file
+    end
     mktempdir(dirname(target)) do staging
         temporary = joinpath(staging, basename(target))
         write(temporary, contents)

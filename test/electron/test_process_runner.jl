@@ -113,3 +113,26 @@ mktempdir() do directory
         TH.shutdown(ctx)
     end
 end
+
+# A plugin that shows the results of all cells runs them in its constructor,
+# before the notebook has a page. The separate process starts with the page.
+mktempdir() do directory
+    sources = ["getpid()", "6 * 7"]
+    body = join(TH.julia_cell(source; id) for (id, source) in enumerate(sources))
+    file = TH.write_book(directory, "run-all-before-page"; body)
+    book = BonitoBook.Book(file; execution=:subprocess)
+    BonitoBook.run_all!(book)
+    results = Pair{String,Bool}[]
+    push!(results, "Cells wait for the page" =>
+        (all(cell -> cell.editor.loading[], book.cells) && isnothing(book.runner.process.kernel)))
+    ctx = TH.open_book(book)
+    output(id) = "document.getElementById('$id-container').querySelector('.cell-output').innerText.trim()"
+    try
+        ran = TH.wait_for(ctx, "Number($(output(1))) > 0 && Number($(output(1))) !== $(getpid()) && $(output(2)) === '42'"; timeout=180.0)
+        push!(results, "Cells queued before the page run when it opens" => ran)
+        push!(results, "No browser errors" => isempty(TH.js_errors(ctx)))
+    finally
+        TH.report!("Run all before the page", results)
+        TH.shutdown(ctx)
+    end
+end

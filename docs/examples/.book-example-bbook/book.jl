@@ -24,9 +24,8 @@ function RealBook(
     author::String = "",
     toc_enabled::Bool = true,
 )
-    for cell in book.cells
-        BonitoBook.run_sync!(cell.editor)
-    end
+    # A book shows the results of all cells
+    BonitoBook.run_all!(book)
     return RealBook(
         book,
         title,

@@ -3,8 +3,8 @@
     AbstractBook
 
 What a notebook is shown as: the `Book` itself, or what a plugin returns for
-it. A plugin defines a subtype that holds the `Book`, and a `Bonito.jsrender`
-method for it.
+it. A plugin defines a subtype that holds the `Book` in a field named `book`,
+and a `Bonito.jsrender` method for it.
 """
 abstract type AbstractBook end
 
@@ -62,6 +62,45 @@ mutable struct Book <: AbstractBook
     # What a plugin returned for this book, `nothing` for the plain notebook.
     # `generate_style` uses it to include the plugin's style.
     plugin_book::Union{Nothing, AbstractBook}
+end
+
+"""
+    notebook(shown::AbstractBook)
+
+The `Book` that `shown` shows: the `Book` itself, or the field `book` of what a
+plugin returned.
+"""
+notebook(book::Book) = book
+notebook(shown::AbstractBook) = notebook(shown.book)
+
+"""
+    close(book)
+
+Stop what the notebook runs in the background: its cells, the separate Julia
+process if it has one, and the watchers of its files. A page closes its
+notebook. Code that opens a `Book` without a page, such as a build script,
+calls it when it is done.
+"""
+function Base.close(book::Book)
+    close(book.runner)
+    book.style_eval.close[] = true
+    isnothing(book.file_watcher) || (book.file_watcher.close[] = true)
+    return nothing
+end
+
+Base.close(shown::AbstractBook) = close(notebook(shown))
+
+"""
+    shown_notebooks(session)
+
+The notebooks that the page of `session` shows. `export_site` checks their cells.
+"""
+shown_notebooks(session::Session) = get!(() -> Book[], Bonito.root_session(session).metadata, :notebooks)::Vector{Book}
+
+function register_notebook!(session::Session, book::Book)
+    notebooks = shown_notebooks(session)
+    book in notebooks || push!(notebooks, book)
+    return book
 end
 
 # ── meta.toml helpers ────────────────────────────────────────────────────────
@@ -209,7 +248,7 @@ function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, compl
     # Set up style evaluation - use get_file_path to check custom then template
     style_path, is_custom = get_file_path(folder, "style.jl")
     # `style.jl` has a module of its own, so its variables and those of the cells do not collide
-    style_module = Module(:BookStyle)
+    style_module = file_module(:BookStyle)
     Core.eval(style_module, :(using BonitoBook, BonitoBook.Bonito, BonitoBook.Markdown))
     style_eval = EvalFileOnChange(style_path; module_context=style_module)
     # Load main styling implementation
@@ -293,9 +332,23 @@ The file gets a module of its own, with `BonitoBook` and `Bonito` loaded, so
 what it defines stays out of the module the notebook's cells run in.
 """
 function evaluate_plugin(file::AbstractString)
-    mod = Module(:BookPlugin)
+    mod = file_module(:BookPlugin)
     Core.eval(mod, :(using BonitoBook, BonitoBook.Bonito))
     return Base.include(mod, file)
+end
+
+"""
+    file_module(name)
+
+A module for a file of the notebook's folder, such as `book.jl` and `style.jl`.
+It has the `include` and `eval` that a `module` block defines, so the file can
+include others, for example a plugin that several notebooks share.
+"""
+function file_module(name::Symbol)
+    mod = Module(name)
+    Core.eval(mod, :(include(path::AbstractString) = Base.include($mod, path)))
+    Core.eval(mod, :(eval(expression) = Core.eval($mod, expression)))
+    return mod
 end
 
 """
@@ -569,10 +622,14 @@ end
 
 function run_book_from_newest!(session, book)
     sync_editor_sources!(session, book)
+    queue_all!(book)
+    return nothing
+end
+
+"Queue all cells of `book` to run in the order of its run mode."
+function queue_all!(book::Book)
     if book.runner.run_mode[] === :manual
-        for cell in book.cells
-            run!(cell.editor)
-        end
+        foreach(cell -> run!(cell.editor), book.cells)
     else
         run_planned!(book, [cell.editor for cell in book.cells])
     end
@@ -1168,6 +1225,20 @@ function setup_completions(session, book::Book)
 end
 
 """
+    open_page!(book::Book, session::Session)
+
+The page of `session` shows `book` from now on. Cells that were queued for the
+notebook's separate process before it had a page run now.
+"""
+function open_page!(book::Book, session::Session)
+    book.session = session
+    session.metadata[:current_book] = book
+    register_notebook!(session, book)
+    notify(book.runner.process.page)
+    return book
+end
+
+"""
     standard_setup!(session::Session, book::Book)
 
 Connect `book` to the page of `session` and return what every way of showing a
@@ -1176,8 +1247,7 @@ follow the theme of the browser and the order of the cells. A plugin puts the
 result into what its `Bonito.jsrender` returns, next to `book.cells`.
 """
 function standard_setup!(session::Session, book::Book)
-    book.session = session
-    session.metadata[:current_book] = book
+    open_page!(book, session)
 
     # Observable for receiving cell move messages from JS drag & drop
     move_cell_obs = Observable(Dict{String,Any}())
@@ -1240,13 +1310,7 @@ function standard_setup!(session::Session, book::Book)
         $(book.logging_mode).on(apply_logmode);
     """
     on(session.on_close) do closed
-        if closed
-            close(book.runner)
-            book.style_eval.close[] = true
-            if !isnothing(book.file_watcher)
-                book.file_watcher.close[] = true
-            end
-        end
+        closed && close(book)
         return
     end
     # Start watching the markdown file for external changes
@@ -1266,8 +1330,7 @@ function standard_setup!(session::Session, book::Book)
 end
 
 function Bonito.jsrender(session::Session, book::Book)
-    book.session = session
-    session.metadata[:current_book] = book
+    open_page!(book, session)
 
     file_editor = TabbedFileEditor()
     book.widgets["file_editor"] = file_editor
