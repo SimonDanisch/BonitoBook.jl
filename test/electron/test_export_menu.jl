@@ -113,6 +113,18 @@ try
         record("Six export buttons rendered", @TH.test_eq n 6)
     end
 
+    TH.section("A download leaves an open menu open") do
+        note = joinpath(tmp, "note.txt")
+        write(note, "a file to download")
+        TH.click_mouse(ctx, ".book-more-menu .bw-menu-trigger")
+        menu_open = "!!document.querySelector('.book-more-menu.bw-menu-open, .book-more-menu .bw-menu-open')"
+        record("the menu opens", TH.wait_for(ctx, menu_open))
+        BonitoBook.trigger_js_download(ctx.session, note)
+        record("the file is downloaded", wait_until(() -> isfile(joinpath(downloads, "note.txt.done"))))
+        record("the menu is still open", TH.eval_js(ctx, menu_open) === true)
+        TH.keyboard(ctx, "Escape")
+    end
+
     TH.section("Markdown button → export_md writes book.file") do
         # The handler overwrites `book.file` with the canonical export.
         # We can detect it by deleting the file beforehand and waiting

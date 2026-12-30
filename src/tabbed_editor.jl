@@ -142,6 +142,12 @@ using InteractiveUtils
 
 bedit(func, types) =  (func, types)
 
+"""
+    @bedit f(args...)
+
+Open the source of the method that `f(args...)` calls in the file editor of the
+notebook. Use it in a cell of a notebook opened with `execution = :inprocess`.
+"""
 macro bedit(expr)
     quote
         func, types = $(InteractiveUtils.gen_call_with_extracted_types(__module__, bedit, expr))

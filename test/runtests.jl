@@ -3,6 +3,7 @@ using BonitoBook
 
 include("test_import_ipynb.jl")
 include("test_markdown_sync.jl")
+include("test_console_log.jl")
 
 examples_src = normpath(joinpath(dirname(pathof(BonitoBook)), "..", "docs", "examples"))
 
@@ -24,8 +25,7 @@ mktempdir() do path
         for f in readdir(path; join=true)
             if endswith(f, ".md")
                 name = basename(splitext(f)[1])
-                replace_style = name in ["book-example", "draggable_example", "slideshow_example"]
-                b = BonitoBook.Book(f; replace_style=!replace_style)
+                b = BonitoBook.Book(f)
                 zip_path = joinpath(temppath, "$(name).zip")
                 BonitoBook.export_zip(b, zip_path)
                 b2 = BonitoBook.Book(zip_path)
@@ -50,3 +50,6 @@ include("test_export_md_with_results.jl")
 include("test_export_typst.jl")
 include("test_export_html.jl")
 include("test_run_modes.jl")
+include("test_plugins.jl")
+include("test_open_notebook.jl")
+include("test_site.jl")

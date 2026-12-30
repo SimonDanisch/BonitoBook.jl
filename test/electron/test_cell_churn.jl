@@ -96,16 +96,21 @@ try
         # map grow without bound (we check the latter explicitly).
         baseline = length(book.cells)
         max_seen_dom = 0
+        errors_before = length(TH.js_errors(ctx))
+        # A slow page deletes a cell before Monaco has set it up. A fast machine
+        # never gets there, so the page is slowed down on purpose.
+        TH.throttle_cpu(ctx, 8)
         for i in 1:N_INTERLEAVE
             e = TH.insert_julia_cell!(ctx, "i-$(i)"; pos=:end)
             # Wait for the DOM to acknowledge the insert before deleting.
             TH.wait_for(ctx,
                 "document.getElementById(\"$(e.uuid)\") !== null";
-                timeout = 5.0)
+                timeout = 15.0)
             max_seen_dom = max(max_seen_dom, ndom())
-            ok = TH.delete_cell!(ctx, e; timeout = 5.0)
+            ok = TH.delete_cell!(ctx, e; timeout = 15.0)
             ok || @warn "interleave iter $i: DOM didn't remove $(e.uuid)"
         end
+        TH.throttle_cpu(ctx, 1)
         record("count returns to baseline after interleave",
                @TH.test_eq length(book.cells) baseline)
         ok_dom3 = TH.wait_for(ctx,
@@ -114,14 +119,11 @@ try
         record("DOM count matches baseline after interleave", @TH.test_true ok_dom3)
         record("DOM never exceeded baseline + 1 during interleave",
                @TH.test_true (max_seen_dom <= baseline + 1))
-        # See the comment in Phase 2: the unbounded check would be too
-        # strict given the known Bonito sub-session race. We allow a
-        # small budget proportional to the iteration count — anything
-        # higher than this would indicate a real bug.
-        n_errs_interleave = length(TH.js_errors(ctx))
-        max_allowed = max(5, N_INTERLEAVE ÷ 5)
-        record("JS error budget during interleave ($(n_errs_interleave) <= $max_allowed)",
-               @TH.test_true (n_errs_interleave <= max_allowed))
+        # A deleted cell must not be set up afterwards: that threw
+        # "Cannot read properties of null (reading 'addEventListener')".
+        interleave_errors = TH.js_errors(ctx)[(errors_before + 1):end]
+        record("no JS errors during interleave", @TH.test_eq length(interleave_errors) 0)
+        foreach(println, "        " .* unique(interleave_errors))
     end
 
     TH.section("Phase 4: original cell still works") do
@@ -139,27 +141,14 @@ try
     end
 
     TH.section("JS-side editor registry doesn't leak") do
-        # `Monaco.BOOK.editors` is a uuid -> EvalEditor map. After all
-        # the churn it should contain exactly as many entries as we
-        # have Julia-side cells (give or take 1 for a not-yet-mounted
-        # cell). Without this assertion, the Monaco-side cleanup bug we
-        # have a comment about could silently grow this map.
-        n_js_editors = TH.eval_js(ctx, """
-            (() => {
-                if (!window.Monaco || !window.Monaco.BOOK) {
-                    // Module may not be exposed globally — fall back to counting wrapper DOMs.
-                    return -1;
-                }
-                return Object.keys(window.Monaco.BOOK.editors).length;
-            })()
-        """)
-        # The ES6 module isn't pinned on `window`, so the check above
-        # returns -1 — that's fine, we fall back to DOM count parity.
-        if n_js_editors === -1 || isnothing(n_js_editors)
-            n_js_editors = ndom()
-        end
-        record("JS-side editor count within ±1 of Julia-side cells",
-               @TH.test_true (abs(n_js_editors - length(book.cells)) <= 1))
+        # `Monaco.BOOK.editors` is a uuid -> EvalEditor map with one entry
+        # per cell that shows its editor (the editor of a Markdown cell is
+        # made when the cell is edited). A cell that was deleted before
+        # Monaco had set it up used to be registered afterwards and stayed
+        # in the page for good.
+        shown_editors = count(cell -> cell.editor.show_editor[], book.cells)
+        record("the page keeps one editor per cell that shows one",
+               @TH.test_eq TH.registered_editors(ctx) shown_editors)
     end
 
     TH.section("Insert after deleting every cell") do

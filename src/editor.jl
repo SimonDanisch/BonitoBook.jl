@@ -76,8 +76,7 @@ function MonacoEditor(
         :hideCursorInOverviewRuler => true,
         :mouseWheelScrollSensitivity => 0,
         :fastScrollSensitivity => 0,
-        :wordWrap => "bounded",
-        :wordWrapColumn => 80,
+        :wordWrap => "on",
         # Auto-indentation and formatting options
         :autoIndent => "full",
         :formatOnType => true,
@@ -327,6 +326,12 @@ function EvalEditor(
     on(js_to_julia) do message
         process_message(editor, message)
     end
+    # A new output ends the loading state. The listener stays for the life of the cell:
+    # one that removes itself while the output is notified makes Observables skip the
+    # next listener, which is the one that updates the page if the cell was queued before it.
+    on(result) do _
+        loading[] = false
+    end
 
     return editor
 end
@@ -528,6 +533,9 @@ function Bonito.jsrender(session::Session, editor::CellEditor)
     editor.editor.js_init_func[] = js"""
     (editor) => {
         return $(Monaco).then(Monaco => {
+            // A cell that was deleted before Monaco was ready has no elements to set up,
+            // and registering it would keep its editor in the page for good
+            if (document.getElementById($container_id) === null) return;
             Monaco.register_cell_editor(editor, $(editor.uuid))
             Monaco.setup_cell_editor(
                 editor,

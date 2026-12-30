@@ -63,7 +63,6 @@ function start_watch_loop!(efo::EvalFileOnChange)
                 @error "Error watching file $(efo.filepath): $(string(e))" exception = (e, catch_backtrace())
             end
         end
-        println("DONE WATCHING")
     end
 end
 
@@ -92,7 +91,7 @@ function EvalFileOnChange(filepath::String; module_context=Main)
             current_output[] = res
             last_valid_output[] = res
         catch e
-            @warn "Error evaluating file $filepath: $(string(e))" exception = (e, catch_backtrace())
+            @warn "Error evaluating $(efo.filepath)" exception = (e, catch_backtrace())
             current_output[] = e
         end
     end

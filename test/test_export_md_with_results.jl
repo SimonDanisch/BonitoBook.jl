@@ -443,6 +443,33 @@ end
         end
     end
 
+    @testset "a cell that failed: the report has the message of its error" begin
+        mktempdir() do tmp
+            src = joinpath(tmp, "failed.md")
+            write(src, """
+            ```julia (editor=true, logging=false, output=true)
+            error("boom")
+            ```
+            """)
+            book = BonitoBook.Book(src)
+            BonitoBook.run_sync!(book.cells[1].editor)
+            @test book.cells[1].editor.output[] isa BonitoBook.InteractiveError
+
+            out = joinpath(tmp, "report.md")
+            BonitoBook.export_md_with_results(out, book; output_dir = joinpath(tmp, "outputs"))
+            text = read(out, String)
+            @test occursin("boom", text)
+            # the message, and not the fields of the error, which include the book
+            @test sizeof(text) < 500
+
+            close(book.runner)
+        end
+    end
+
+    @testset "outside of a notebook's own process, current_book says where the Book is" begin
+        @test_throws "execution = :inprocess" BonitoBook.current_book()
+    end
+
     @testset "round-trip parity: export_md still produces parseable cells" begin
         # The refactor shares helpers between export_md and
         # export_md_with_results; this guards against the round-trip

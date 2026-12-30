@@ -14,7 +14,13 @@ using Observables
 using TOML
 import BonitoWidgets
 
-# Global constant defining all supported languages
+"""
+    ALL_LANGUAGES
+
+The languages a cell can be written in. Each entry has the icon of the
+language, whether it works without extra packages, what to tell the user
+otherwise, and the package extension that brings its evaluator.
+"""
 const ALL_LANGUAGES = Dict(
     "julia" => (icon = "julia-logo", always_available = true, activation_help = "", extension_module = nothing),
     "markdown" => (icon = "markdown", always_available = true, activation_help = "", extension_module = nothing),
@@ -76,10 +82,10 @@ include("book.jl")
 include("error-display.jl")
 include("runners.jl")
 include("export.jl")
+include("site.jl")
 include("import.jl")
 include("completions.jl")
 include("interact.jl")
-include("plugin_templates.jl")
 
 """
     current_book(session::Session)
@@ -90,16 +96,33 @@ function current_book(session::Session)
     return get(session.metadata, :current_book, nothing)
 end
 
-# Include plugins as submodules
+"""
+    current_book()
+
+The `Book` of the notebook, in a cell and in the notebook's `style.jl`. A cell
+that runs in a separate Julia process (`execution = :subprocess`, the default
+of `BonitoBook.book`) has no `Book`, which stays in the process that serves the
+notebook.
+"""
+current_book() = error(
+    "`current_book()` has no notebook here: the `Book` is in the Julia process that serves the notebook, " *
+    "and this code runs in another one. To use it in a cell, open the notebook with " *
+    "`BonitoBook.book(file; execution = :inprocess)`."
+)
+
+# The plugins that come with BonitoBook
 include("../plugins/Slideshow/book.jl")
+using .SlideshowBooks: SlideshowBook
 
 export Book, Collapsible, Components, LoggingWidget, export_zip, import_zip, InteractiveError
 export InlineBook, current_book
 export LanguageEval, JuliaEval, eval_code, get_language_evaluators
 export ALL_LANGUAGES
-export SlideshowBooks
-export PluginInfo, discover_plugins, get_plugin_info, list_plugins
-export create_book_from_plugin, initialize_plugin_template
+export SlideshowBook
+# Called with the module name, as in `BonitoBook.book("notebook.md")`
+public book, create_book, generate_style, AbstractBook, plugin_style, notebook_style, standard_setup!
+public export_md_with_results
+public run_all!, notebook_site, export_site, site_page, NotebookSite, SitePage
 
 function _MakieModule end
 

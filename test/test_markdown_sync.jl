@@ -44,3 +44,34 @@ using BonitoBook, Test
         end
     end
 end
+
+# A save stores the hash of the new file and then replaces the file. The watcher runs in
+# another task, on any thread, and must not see one without the other: it would take the
+# save for an edit from outside and set the cells back to the file it read.
+@testset "The watcher does not undo a save" begin
+    mktempdir() do directory
+        file = joinpath(directory, "save.md")
+        write(file, "```julia (editor=true, logging=false, output=true, id=1)\n0\n```\n")
+        book = BonitoBook.Book(file)
+        editor = only(book.cells).editor
+        running = Threads.Atomic{Bool}(true)
+        watcher = Threads.@spawn while running[]
+            BonitoBook.apply_file_changes!(book)
+            yield()
+        end
+        undone = 0
+        try
+            for round in 1:500
+                editor.source[] = string(round)
+                BonitoBook.save(book)
+                yield()
+                undone += editor.source[] != string(round)
+            end
+        finally
+            running[] = false
+            wait(watcher)
+            close(book)
+        end
+        @test undone == 0
+    end
+end

@@ -14,27 +14,39 @@ struct InlineBook
     book::AbstractBook
 end
 
-function run_all!(book::AbstractBook)
-    hasproperty(book, :book) && run_all!(book.book)
-    return book
+"""
+    run_all!(book)
+
+Run all cells of the notebook in order. A plugin that shows the results of
+every cell, like a book layout, calls it in its constructor.
+
+If the cells run in the current Julia process, they have run when `run_all!`
+returns. A separate Julia process starts when the page of the notebook opens.
+Before that, `run_all!` queues the cells and returns, and they run as soon as
+the page is open.
+"""
+function run_all!(shown::AbstractBook)
+    run_all!(notebook(shown))
+    return shown
 end
 
 function run_all!(book::Book)
-    for cell in book.cells
-        run_sync!(cell.editor)
+    if book.runner.process.mode[] === :subprocess && isnothing(book.session)
+        queue_all!(book)
+    else
+        foreach(cell -> run_sync!(cell.editor), book.cells)
     end
     return book
 end
 
 """
-    InlineBook(path; replace_style=false)
+    InlineBook(path; plugin=nothing)
 
 Open the notebook, run its cells, and render their results when embedded in a
-Bonito page. Use `replace_style=true` to replace the notebook's local style
-with its template.
+Bonito page. `plugin` works as in `book`.
 """
-function InlineBook(path::String; replace_style::Bool = false)
-    book = create_book(path; replace_style=replace_style)
+function InlineBook(path::String; plugin = nothing)
+    book = create_book(path; plugin)
     run_all!(book)
     return InlineBook(book)
 end
@@ -45,6 +57,7 @@ function export_dom(::Session, book::AbstractBook)
 end
 
 function Bonito.jsrender(session::Session, inline_book::InlineBook)
+    register_notebook!(session, notebook(inline_book.book))
     return Bonito.jsrender(session, export_dom(session, inline_book.book))
 end
 
@@ -70,7 +83,7 @@ function export_dom(session::Session, book::Book; cells = book.cells)
         class = "saving small-menu-bar"
     ); class = "book-main-menu")
 
-    body = Centered(DOM.div(export_menu, cells))
+    body = Centered(DOM.div(export_menu, cells; class = "inline-book"))
     document = DOM.div(DOM.div(body; style = Styles("width" => "100%")))
     # Inject script to set export mode global variable and add CSS class
     export_mode_script = js"""
@@ -190,10 +203,17 @@ visibility settings, ID, and other metadata. Open the file with `Book(file)` to
 restore the cell layout. Use `export_md_with_results` for a report that includes
 cell outputs.
 """
-function export_md(file::AbstractString, book::Book)
+export_md(file::AbstractString, book::Book) = lock(() -> write_md(file, book), book.file_lock)
+
+function write_md(file::AbstractString, book::Book)
     target = ispath(file) ? realpath(file) : abspath(file)
     is_book_source = abspath(file) == abspath(book.file)
     contents = sprint(export_md, book)
+    if isfile(target) && read(target, String) == contents
+        # Nothing to write: the file keeps its modification time
+        is_book_source && (book.last_save_hash[] = hash(codeunits(contents)))
+        return file
+    end
     mktempdir(dirname(target)) do staging
         temporary = joinpath(staging, basename(target))
         write(temporary, contents)
@@ -304,6 +324,14 @@ function cell_output_to_file(output_dir::String, cell_id::Int, value)
         show(io, MIME"text/plain"(), value)
     end
     return "cell_$(cell_id).txt"
+end
+
+# The output of a cell that ran in a separate Julia process: its value stays in that process
+function cell_output_to_file(::String, ::Int, ::Bonito.RemoteAppRef)
+    error(
+        "An export with results needs the values of the cells, which are in the notebook's separate Julia process. " *
+        "Open the notebook with `BonitoBook.book(file; execution = :inprocess)` to export it."
+    )
 end
 
 function _capture_output_png_from_browser(output_dir::String, cell_editor::CellEditor; timeout::Real = 5.0)

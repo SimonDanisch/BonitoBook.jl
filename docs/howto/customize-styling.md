@@ -10,7 +10,6 @@ Use the default theme as a starting point. The last expression in the file suppl
 using BonitoBook
 
 BonitoBook.generate_style(current_book();
-    light_theme = nothing,
     editor_width = "84ch",
     editor_font_size = 16,
     page_padding = "1.25rem",
@@ -45,6 +44,10 @@ Styles(base, extra)
 ```
 
 Render your component with `class="analysis-summary"`. Scope rules this way so style changes apply only where you use that class.
+
+## Style a notebook that a plugin shows
+
+The same `style.jl` applies when a [plugin](https://bonitobook.org/website/howto/bonitobook-plugin/) shows the notebook, for example as slides. `generate_style(current_book(), ...)` then includes the plugin's own style. The options you set win over the plugin's defaults, and your own rules are added after the plugin's.
 
 ## Update an older style file
 

@@ -13,21 +13,8 @@ end
 
 const LOGO = Asset(asset_path("bonitobook-logo.svg"))
 
-function notebook(path; replace_style=false)
-    inline = BonitoBook.InlineBook(path; replace_style)
-    book = inline.book
-    while !(book isa BonitoBook.Book) && hasproperty(book, :book)
-        book = book.book
-    end
-    if book isa BonitoBook.Book
-        for (index, cell) in enumerate(book.cells)
-            output = cell.editor.output[]
-            output isa BonitoBook.InteractiveError || continue
-            error("$(basename(path)), cell $index: $(sprint(showerror, output.error))")
-        end
-    end
-    return inline
-end
+# A notebook with the results of its cells. `export_site` fails the build if one of them threw.
+notebook(path) = BonitoBook.InlineBook(path)
 
 # Include components
 include("components.jl")
@@ -53,15 +40,7 @@ function create_routes()
 end
 
 function export_site(dir, routes=create_routes())
-    Bonito.export_static(dir, routes)
-    for (route, app) in routes.routes
-        session = app.session[]
-        isnothing(session) && error("Docs route $route did not render")
-        render_error = session.init_error[]
-        if !isnothing(render_error)
-            error("Docs route $route failed to render\n$(sprint(showerror, render_error))")
-        end
-    end
+    BonitoBook.export_site(dir, routes)
     export_katex_fonts(dir)
     font = Asset(asset_path("fonts", "source-sans-3.woff2"))
     font_dir = dirname(Bonito.url(AssetFolder(dir, dir), font))

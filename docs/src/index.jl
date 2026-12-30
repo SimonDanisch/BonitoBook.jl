@@ -36,7 +36,7 @@ function index()
         class="feature-overview"
     )
 
-    getting_started = notebook(joinpath(@__DIR__, "..", "examples", "intro.md"); replace_style=true)
+    getting_started = notebook(joinpath(@__DIR__, "..", "examples", "intro.md"))
     content = DOM.div(
         hero,
         overview,

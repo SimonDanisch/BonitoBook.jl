@@ -13,9 +13,11 @@ concurrency:
   cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
 jobs:
   test:
-    name: Julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }}
+    name: Julia ${{ matrix.version }} - ${{ matrix.os }}${{ matrix.optional && ' (optional)' || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # An optional job does not fail the run
+    continue-on-error: ${{ matrix.optional }}
     permissions: # needed to allow julia-actions/cache to proactively delete old caches that it has created
       actions: write
       contents: read
@@ -24,19 +26,27 @@ jobs:
       matrix:
         version:
           - '1.11'
+          - '1'
         os:
           - ubuntu-latest
-        arch:
-          - x64
+          - windows-latest
+        optional: [false]
+        include:
+          # GitHub is short of macOS machines and often cancels the job without one
+          - version: '1'
+            os: macos-latest
+            optional: true
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
-          arch: ${{ matrix.arch }}
       - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+        env:
+          # the notebook's tasks run on several threads, and so do the tests of their locks
+          JULIA_NUM_THREADS: 2
 
   electron:
     name: Electron interactions

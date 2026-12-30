@@ -127,6 +127,14 @@ try
         # so this is a deterministic check that the queueing path always
         # picks up the latest value.
         unwrap(v) = v isa BonitoBook.NoSplat ? v.value : v
+        # Who sets the source: this test, the file watcher, or a message of the page.
+        # A failed check prints it, to tell a stale run from a source that was set back.
+        changes = Tuple{String,String}[]
+        trace = on(sandbox.editor.source) do source
+            frames = stacktrace()
+            setter = findfirst(frame -> frame.func in (:apply_file_changes!, :process_message), frames)
+            push!(changes, (source, isnothing(setter) ? "test" : String(frames[setter].func)))
+        end
         for (src, expected) in [
             ("111",       111),
             ("222",       222),
@@ -134,9 +142,11 @@ try
         ]
             sandbox.editor.source[] = src
             TH.cell_run_sync!(sandbox)
-            record("source `$src` -> output $expected",
-                   @TH.test_eq unwrap(sandbox.editor.output[]) expected)
+            passed = @TH.test_eq unwrap(sandbox.editor.output[]) expected
+            passed || println("        source is ", repr(sandbox.editor.source[]), ", changes so far: ", changes)
+            record("source `$src` -> output $expected", passed)
         end
+        off(trace)
     end
 
     TH.section("Race 3: interrupt!() is best-effort, runner stays usable") do
