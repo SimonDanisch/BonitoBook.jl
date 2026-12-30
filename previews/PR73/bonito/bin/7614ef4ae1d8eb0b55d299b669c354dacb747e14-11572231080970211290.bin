@@ -1,0 +1,11 @@
+Èfk”Ù$cd471cdd-bd23-457c-8e29-95861a87c17b£subÇ1Ç.j“Ù$cd471cdd-bd23-457c-8e29-95861a87c17b£subÔÈ‘Èþk”Ù$cd471cdd-bd23-457c-8e29-95861a87c17b£subÇ>Ç;j“Ù$cd471cdd-bd23-457c-8e29-95861a87c17b£subÇ‘Ç	e’¥78266¡zÈŽ‚§payloadÈvf“´10441552499568087753Çh¥78266Úconst elem = Bonito.lookup_node("898");
+// uh, observable has better escaping for strings instead of interpolating it directly
+const source = __lookup_interpolated('10441552499568087753').value;
+const displayMode = false;
+import(new URL('../../bonito/js/katex.bundled10643070916223677628.js', window.location.href).href).then(Katex=> {
+        Katex.default.render(source, elem, {displayMode: displayMode});
+}).catch(e => {
+    console.warn("KaTeX loading error:", e);
+    elem.textContent = source; // Fallback to plain text
+});
+Ù?/home/runner/.julia/packages/Bonito/j3PHp/src/components.jl:625¨msg_type¡2
