@@ -3,6 +3,7 @@ using BonitoBook
 
 include("test_import_ipynb.jl")
 include("test_markdown_sync.jl")
+include("test_console_log.jl")
 
 examples_src = normpath(joinpath(dirname(pathof(BonitoBook)), "..", "docs", "examples"))
 

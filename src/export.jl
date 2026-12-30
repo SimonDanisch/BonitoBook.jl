@@ -203,7 +203,9 @@ visibility settings, ID, and other metadata. Open the file with `Book(file)` to
 restore the cell layout. Use `export_md_with_results` for a report that includes
 cell outputs.
 """
-function export_md(file::AbstractString, book::Book)
+export_md(file::AbstractString, book::Book) = lock(() -> write_md(file, book), book.file_lock)
+
+function write_md(file::AbstractString, book::Book)
     target = ispath(file) ? realpath(file) : abspath(file)
     is_book_source = abspath(file) == abspath(book.file)
     contents = sprint(export_md, book)

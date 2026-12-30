@@ -14,31 +14,49 @@ struct LogEntry
     time::Float64
 end
 
-# Soft cap on total characters held in `book.console_log`. We trim
-# from the front when this is exceeded so a long-running session
-# with chatty `println` doesn't grow memory unboundedly. 1 MB ≈ 10k
-# lines of typical log output; well above what a user reads in a
-# session, well below anything that would slow rendering.
-const CONSOLE_LOG_BYTE_CAP = 1_048_576
-
 """
-    push_console!(console_log, entry)
+    ConsoleLog(; byte_cap = 1_048_576)
 
-Append `entry` to the book's attributed console log, trimming oldest
-entries until the total HTML payload is at or below
-`CONSOLE_LOG_BYTE_CAP`. Notifies the observable exactly once so
-widgets watching it can rerender on the new state.
+The attributed console history of a notebook: one `LogEntry` per chunk of output. It holds
+at most `byte_cap` bytes of HTML and drops the oldest entries beyond that, so that a long
+session with much output does not grow without bound. 1 MB is about 10k lines.
+
+Several tasks on different threads append to it: the reader of the host's output and, for a
+notebook that runs in its own process, the relay of that process's output. Every access
+therefore holds `lock`, also while the listeners of `entries` run.
+
+`push!(log, entry)` appends, `empty!(log)` clears, and `log[]` is a copy of the entries.
 """
-function push_console!(console_log::Observable{Vector{LogEntry}}, entry::LogEntry)
-    entries = console_log[]
-    push!(entries, entry)
-    total = sum(sizeof(e.html) for e in entries; init = 0)
-    while total > CONSOLE_LOG_BYTE_CAP && length(entries) > 1
-        dropped = popfirst!(entries)
-        total -= sizeof(dropped.html)
+struct ConsoleLog
+    lock::ReentrantLock
+    entries::Observable{Vector{LogEntry}}
+    byte_cap::Int
+end
+
+ConsoleLog(; byte_cap = 1_048_576) = ConsoleLog(ReentrantLock(), Observable(LogEntry[]), byte_cap)
+
+Base.getindex(log::ConsoleLog) = lock(() -> copy(log.entries[]), log.lock)
+
+function Base.push!(log::ConsoleLog, entry::LogEntry)
+    lock(log.lock) do
+        entries = log.entries[]
+        push!(entries, entry)
+        total = sum(logged -> sizeof(logged.html), entries)
+        while total > log.byte_cap && length(entries) > 1
+            total -= sizeof(popfirst!(entries).html)
+        end
+        # notifies once, so that a widget renders the trimmed list
+        notify(log.entries)
     end
-    notify(console_log)
-    return entry
+    return log
+end
+
+function Base.empty!(log::ConsoleLog)
+    lock(log.lock) do
+        empty!(log.entries[])
+        notify(log.entries)
+    end
+    return log
 end
 
 """
@@ -93,20 +111,19 @@ end
 """
     ConsoleLogWidget(console_log)
 
-Renders a book's `Observable{Vector{LogEntry}}` (the attributed
-console history populated by the runner regardless of `logging_mode`)
-as a chronological list, with each entry prefixed by its cell id so
+Renders a book's `ConsoleLog` (the attributed console history
+populated by the runner regardless of `logging_mode`) as a
+chronological list, with each entry prefixed by its cell id so
 the user can tell which cell produced which output.
 
-The widget reactively re-renders only when new entries arrive, and
-auto-scrolls to the bottom so the freshest output is always in view.
-A clear button (visible when the user hovers) empties the buffer.
+The widget re-renders when new entries arrive, and scrolls to the
+bottom so the newest output is in view.
 """
 struct ConsoleLogWidget
-    console_log::Observable{Vector{LogEntry}}
+    console_log::ConsoleLog
 end
 
-function _format_entry(entry::LogEntry)
+function format_entry(entry::LogEntry)
     label = entry.cell_id == 0 ? "·" : string("cell ", entry.cell_id)
     # `entry.html` is already ANSI-converted; wrap it in a row that
     # carries the cell-id badge for attribution. We use raw HTML
@@ -123,18 +140,20 @@ function _format_entry(entry::LogEntry)
 end
 
 function Bonito.jsrender(session::Session, widget::ConsoleLogWidget)
-    # `map` over the Observable so the rendered list refreshes when
-    # `push_console!` notifies — Bonito's diffing makes this a cheap
-    # re-render rather than a full DOM reflow. The mapped output is a
-    # DOM tree (serialisable), so we don't need a msgpack mapping for
-    # `LogEntry` and can keep that type as a plain Julia struct.
-    rendered = map(widget.console_log) do entries
-        DOM.div([_format_entry(e) for e in entries];
-                class = "console-entries")
+    # `map` over the entries so the rendered list refreshes when an entry
+    # is appended. The mapped output is a DOM tree (serialisable), so we
+    # don't need a msgpack mapping for `LogEntry` and can keep that type
+    # as a plain Julia struct. The first list is built under the lock, like
+    # the later ones, so that no entry is appended while it is read.
+    log = widget.console_log
+    rendered = lock(log.lock) do
+        map(log.entries) do entries
+            DOM.div([format_entry(entry) for entry in entries]; class = "console-entries")
+        end
     end
     container = DOM.div(rendered; class = "console-log-widget")
     # Auto-scroll to bottom on new content. We can't watch the
-    # `console_log` observable from JS (`LogEntry` isn't MsgPack-able
+    # entries from JS (`LogEntry` isn't MsgPack-able
     # and there's no reason to ship the raw struct to the client when
     # the server already rendered the list). A MutationObserver on
     # the `.console-entries` subtree handles it cleanly.
@@ -150,16 +169,4 @@ function Bonito.jsrender(session::Session, widget::ConsoleLogWidget)
         requestAnimationFrame(scroll);
     """
     return Bonito.jsrender(session, DOM.div(container, scroll_to_bottom))
-end
-
-"""
-    clear_console!(book::AbstractBook)
-
-Empty the attributed console history. Wired to the "clear" button in
-the console widget, but also useful from Julia for tests.
-"""
-function clear_console!(console_log::Observable{Vector{LogEntry}})
-    empty!(console_log[])
-    notify(console_log)
-    return
 end

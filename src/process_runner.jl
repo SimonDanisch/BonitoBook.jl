@@ -164,7 +164,7 @@ function relay_worker_logs!(book, kernel)
                 elseif entry.cell_id == 0
                     book.runner.global_logger[] = entry.html
                 end
-                push_console!(book.console_log, entry)
+                push!(book.console_log, entry)
             end
         end
     catch err

@@ -181,10 +181,9 @@ end
 
 parse_source(runner::Nothing, source) = nothing
 
-# `LogEntry`, `CONSOLE_LOG_BYTE_CAP` and `push_console!` are defined in
-# book.jl (which is included before runners.jl) because `Book` itself
-# has a `console_log::Observable{Vector{LogEntry}}` field. The runner
-# uses them here once the chain has been wired.
+# `LogEntry` and `ConsoleLog` are defined in logging.jl (which is
+# included before runners.jl) because `Book` itself has a
+# `console_log::ConsoleLog` field.
 
 # `cell_id == 0` means "no book cell" — used for standalone EvalEditors
 # (e.g. FileEditor) or when a RunnerTask is built without explicit
@@ -238,9 +237,8 @@ struct AsyncRunner
     # Observable mirroring `book.logging_mode`. Lives on the runner so
     # any code path can route off it without a back-reference to Book.
     logging_mode::Observable{Symbol}
-    # Attributed log buffer (`Observable{Vector{LogEntry}}`) owned by
-    # the Book; `nothing` for standalone runners.
-    console_log::Any
+    # Attributed log owned by the Book; `nothing` for standalone runners.
+    console_log::Union{Nothing,ConsoleLog}
     # Single permanent sink fed by the stdout-redirect pipe. All
     # bytes the pipe reader copies in land here; a listener fans
     # them out to (current_logging[], console_log) so we don't have
@@ -360,7 +358,7 @@ function AsyncRunner(project::String, mod::Module=Module(gensym("BonitoBook"));
         end
         # 2) Attributed mirror into the book-wide console log.
         if console_log !== nothing
-            push_console!(console_log, LogEntry(current_cell_id[], chunk, time()))
+            push!(console_log, LogEntry(current_cell_id[], chunk, time()))
         end
     end
 

@@ -25,10 +25,8 @@ never loses data.
 """
 const LOGGING_MODES = (:respect_cell, :hide_all, :show_all, :console)
 
-# `LogEntry`, `CONSOLE_LOG_BYTE_CAP`, and `push_console!` are defined in
-# logging.jl (which loads before book.jl) because `ConsoleLogWidget`
-# there needs to reference `LogEntry` too. Everything that touches
-# `book.console_log` goes through them.
+# `LogEntry` and `ConsoleLog` are defined in logging.jl (which loads
+# before book.jl) because `ConsoleLogWidget` there needs them too.
 
 "Interactive book with code cells and execution runner."
 mutable struct Book <: AbstractBook
@@ -49,16 +47,19 @@ mutable struct Book <: AbstractBook
     completions::Bool
     cell_id_counter::Ref{Int}  # Counter for assigning unique cell IDs
     last_save_hash::Ref{UInt64}  # Hash of file after last save (prevents self-triggering)
+    # Held while the notebook writes its file and while it reads it back. Without it the
+    # watcher can see the new hash with the old file and take a save for an edit from outside.
+    file_lock::ReentrantLock
     file_watcher::Union{Nothing, EvalFileOnChange}  # Watches markdown file for external changes
     all_blocks_as_cell::Bool
     syncing_file::Bool
     logging_mode::Observable{Symbol}  # One of LOGGING_MODES; persisted in meta.toml
     # Attributed history of every stdout/stderr chunk a cell run produced
-    # since the book was opened. Capped at `CONSOLE_LOG_BYTE_CAP` bytes
-    # via `push_console!`. The console widget renders this; per-cell
-    # inline `terminal_output` still gets the same chunks in parallel,
-    # so the only thing `logging_mode` actually changes is visibility.
-    console_log::Observable{Vector{LogEntry}}
+    # since the book was opened, capped in size. The console widget
+    # renders this; per-cell inline `terminal_output` still gets the
+    # same chunks in parallel, so the only thing `logging_mode`
+    # actually changes is visibility.
+    console_log::ConsoleLog
     # What a plugin returned for this book, `nothing` for the plain notebook.
     # `generate_style` uses it to include the plugin's style.
     plugin_book::Union{Nothing, AbstractBook}
@@ -226,7 +227,7 @@ function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, compl
     # Attributed console history (cell_id, html, time per chunk).
     # Owned by the book, mirrored into the runner so the worker can
     # push directly without a back-reference to the Book.
-    console_log = Observable(LogEntry[])
+    console_log = ConsoleLog()
     logging_mode = Observable{Symbol}(load_logging_mode(folder))
 
     # The runner will cd into folder for code execution
@@ -271,7 +272,7 @@ function Book(user_file::String; folder=nothing, all_blocks_as_cell=false, compl
         markdown_file, folder, editors, runner, progress, nothing, Dict{String,Any}(),
         global_logging_widget, style_eval, spinner, current_cell, theme_preference, monaco_theme,
         Observable(14.0), completions,
-        cell_id_counter, Ref(UInt64(0)), nothing, all_blocks_as_cell, false, logging_mode, console_log,
+        cell_id_counter, Ref(UInt64(0)), ReentrantLock(), nothing, all_blocks_as_cell, false, logging_mode, console_log,
         nothing,
     )
     for cell in book.cells
@@ -739,7 +740,9 @@ Detect external changes to the markdown file and update the notebook.
 Uses cell IDs to match old cells to new cells, preserving execution state
 for unchanged cells.
 """
-function apply_file_changes!(book::Book)
+apply_file_changes!(book::Book) = lock(() -> read_file_changes!(book), book.file_lock)
+
+function read_file_changes!(book::Book)
     # Skip if this is our own save
     file_hash = hash(read(book.file))
     file_hash == book.last_save_hash[] && return
